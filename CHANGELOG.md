@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 Unreleased in the current development version (target v1.2.5):
 
 Complete list:
+- New `cmor-to-eccodes` fixer for CMOR variables needing sign or unit changes, and fixes to the eccodes convention (#3422)
 - DROP icechunk writer: adding a variable no longer wipes the other variables of the repo, and resume restarts after the exact last committed timestamp (no duplicated sub-daily records); a failed month now stops the variable and `write_variable` returns `False` (AQUA-001, AQUA-007 in #3233) (#3326)
 - Field statistics work with single precision coordinates: the area alignment tolerance follows the coordinate precision (#3421)
 - Timeseries plots no longer fail when a series has a single time step, e.g. one year of annual data (#3431)
