@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 Unreleased in the current development version (target v1.2.5):
 
 Complete list:
+- New `cmor-to-eccodes` fixer for CMOR variables needing sign or unit changes, and fixes to the eccodes convention (#3422)
 - New pure `pystac` backend: `Reader(url=...)` opens an asset of a STAC catalog, collection or item with xarray, selected with `collection`/`item`/`asset` or with `stac_path` (list of child/item ids ending with the asset key); the STAC ids are stored as `AQUA_catalog`/`AQUA_model`/`AQUA_exp`/`AQUA_source`. `model`/`exp`/`source`/`catalog` given with `path` are now stored as `AQUA_*` labels instead of being ignored (behaviour change); area/weight filenames of STAC data hash the href of the selected asset; `xarray_engine` overrides the asset engine and no longer clashes with the factory default for `path`; `Reader` chunks override the asset `xarray:open_kwargs`, `xarray:storage_options` are dropped for engines not accepting them, and the STAC tree is read once per `Reader`; `url` together with `path` raises a `ValueError`. `pystac` added as dependency and `conda-linux-64.lock` relocked (#3164)
 - Field statistics work with single precision coordinates: the area alignment tolerance follows the coordinate precision (#3421)
 - Timeseries plots no longer fail when a series has a single time step, e.g. one year of annual data (#3431)
