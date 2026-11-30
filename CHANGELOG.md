@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 Unreleased in the current development version (target v1.2.5):
 
 Complete list:
+- Graphics: longitude and latitude ticks at round values (#3426)
 - New `cmor-to-eccodes` fixer for CMOR variables needing sign or unit changes, and fixes to the eccodes convention (#3422)
 - Field statistics work with single precision coordinates: the area alignment tolerance follows the coordinate precision (#3421)
 - Timeseries plots no longer fail when a series has a single time step, e.g. one year of annual data (#3431)
