@@ -119,6 +119,8 @@ class TestRegridder:
         # couple of CDO grids
         assert gdh.normalize_grid_dict("n256") == {"path": {"2d": "n256"}}
         assert gdh.normalize_grid_dict("r100x50") == {"path": {"2d": "r100x50"}}
+        # HEALPix: CDO needs --force
+        assert gdh.normalize_grid_dict("hpr3") == {"path": {"2d": "hpr3"}, "cdo_options": "--force"}
 
         # test of errors
         with pytest.raises(ValueError, match="Grid name 'ciao' not found in the configuration."):
@@ -241,6 +243,18 @@ class TestRegridder:
         assert len(rgd.time) == 2
         assert cosine_weighted_mean(rgd["t"].isel(time=0, height=0)) == pytest.approx(207.20236, rel=APPROX_REL)
         assert cosine_weighted_mean(rgd["t"].isel(time=0, height=45)) == pytest.approx(215.01335, rel=APPROX_REL)
+
+    def test_grid_path_intake_params(self, tmp_path):
+        """Grid paths are rendered with the source intake parameters (e.g. {{ zoom }})"""
+        reader = Reader(model="ICON", exp="test-healpix", source="short", areas=False, loglevel=LOGLEVEL)
+        (tmp_path / "grids.yaml").write_text(
+            'grids:\n  test-healpix:\n    path: "{{ grids }}/ICON/icon_healpix{{ zoom }}.nc"\n    cdo_options: "--force"\n'
+        )
+        reader.grids_folder = tmp_path
+        reader.backend.kwargs = {"zoom": 0}  # fake intake parameter of the source
+
+        reader._configure_regridder(reader.machine_paths, areas=True)
+        assert reader.regridder.src_grid_path["2d"].endswith("/ICON/icon_healpix0.nc")
 
     @pytest.mark.xdist_group(name="regrid_fesom3d")  # same worker as the other user of the rebuilt weights
     def test_recompute_weights_fesom3d(self, fesom3d_r100_rebuilt):
@@ -465,17 +479,22 @@ class TestRegridder:
 
 
 @pytest.mark.aqua
-def test_non_latlon_interpolation():
-    """
-    Test interpolation to a non regular grid,
-    checking appropriate logging message
-    """
-    reader = Reader(model="IFS", exp="test-tco79", source="short", regrid="F80", fix=True, loglevel=LOGLEVEL, rebuild=True)
+@pytest.mark.parametrize(
+    "regrid, shape, first",
+    [
+        ("F80", (160, 320), 246.71156470963325),
+        # HEALPix zoom 3 nested: fails if --force is not passed to CDO for a HEALPix target
+        ("hpr3", (768,), 295.8759716912618),
+    ],
+)
+def test_non_latlon_interpolation(regrid, shape, first):
+    """Interpolation to a non regular grid fails if the target grid is not built or the weights are wrong."""
+    reader = Reader(model="IFS", exp="test-tco79", source="short", regrid=regrid, fix=True, loglevel=LOGLEVEL, rebuild=True)
 
     data = reader.retrieve(var="2t")["2t"].isel(time=0).aqua.regrid()
 
-    assert data.shape == (160, 320)
-    assert data.values[0, 0] == pytest.approx(246.71156470963325)
+    assert data.shape == shape
+    assert data.values.flat[0] == pytest.approx(first)
 
 
 @pytest.mark.aqua

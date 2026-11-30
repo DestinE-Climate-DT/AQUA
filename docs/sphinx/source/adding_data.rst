@@ -105,6 +105,7 @@ Finally, the ``metadata`` entry contains optional additional information useful 
     - ``source_grid_name``: the grid name defined in ``aqua-grids.yaml`` to be used for areas and regridding.
       if set to ``null`` or not specified, the regridder will try to guess the grid based on the data coordinates, but this can be costly and not always successful.
       if set to ``False``, the regridder will be disabled and no attempt to guess the grid will be done.
+      It can be templated on the source intake parameters, e.g. ``hpz{{ zoom }}-nested``: the Reader resolves it with the value it receives (``Reader(..., zoom=5)``).
     - ``fixer_name``: the name of the fixer defined in the fixes folder
     - ``deltat`` (optional): the cumulation window of fluxes in the dataset. This is a fixer option. If not present, the default is 1 second.
     - ``time_coder`` (optional): xarray builds on pandas, and pandas support a limited time range becuase time precision is based on nanoseconds.
@@ -391,12 +392,20 @@ Choose chunks that stay within a single day for ``timestyle: date`` or a single 
 crossing those boundaries is not handled here. Chunks must also align with the catalog's HPC/bridge availability boundaries.
 
 .. note::
-    When using the ``z3fdb`` engine, chunking is supported differently:
+    With ``z3fdb``, frequency chunks such as ``D``, ``MS`` and ``6h`` group
+    samples by calendar day, calendar month or six-hour interval, including
+    partial bins and bins spanning HPC/bridge periods. ``S`` gives single saved
+    frames. An integer ``time`` value groups that many samples. By default all
+    selected levels share a chunk; ``vertical`` (or ``level``) sets a level count.
 
-    * **Time direction**: A positive integer groups that many saved frames; by default each frame is a separate chunk.
-      Frequency strings do not select larger time chunks.
-    * **Level direction**: By default, all levels share a chunk. ``vertical`` (or ``level``) accepts a positive
-      integer chunk size; sizes that do not divide the number of levels fall back to single-level chunks.
+.. warning::
+    Fixed time counts must fit each native request part's time axis. Vertical
+    sizes must divide the selected level count; otherwise the driver warns and
+    uses single-level chunks. These native constraints come from `z3fdb's API
+    <https://sites.ecmwf.int/docs/fdb/develop/z3fdb/api.html>`_.
+    Frequency-based time chunks can also produce incompatible native read groups
+    and raise an error; the driver does not retry with single-timestep output
+    chunks. See :ref:`z3fdb-chunking` for examples and restrictions.
 
 .. option:: timestep
 
@@ -418,10 +427,12 @@ crossing those boundaries is not handled here. Chunks must also align with the c
 
 .. option:: timestyle
 
-    The timestyle parameter can be set to either ``date`` or ``yearmonth`` according to the FDB schema.
+    The timestyle parameter can be ``date``, ``step`` or ``yearmonth`` according to the FDB schema.
     Indeed, it determines how the time axis data is written in the FDB.
 
     The above examples have used ``date``, directly specifying both ``date`` and ``time`` in the request.
+    With ``step``, the reference date/time stays fixed at ``data_start_date`` and forecast steps
+    vary in units of ``timestep``. These styles are honored by both GSV and z3fdb.
     When using instead the ``yearmonth`` timestyle you do not have to set neither time or date in the request.
     On the contrary, the ``year`` and ``month`` keys need to be specified.
     The FDB module will then build the corresponding request.
@@ -430,7 +441,9 @@ crossing those boundaries is not handled here. Chunks must also align with the c
 
 .. option:: timeshift
 
-    Timeshift is a boolean parameter used exclusively for shifting the date of monthly data back by one month.
+    Timeshift is a legacy boolean parameter used exclusively for shifting the date of monthly data back by one month.
+    It works only with GSV, not z3fdb. With ``engine="z3fdb"``, leave it unset
+    or false; a true value raises an error.
 
     Implementing this correctly in a general case can be quite complex, so it was decided to implement only the monthly shift.
 
@@ -543,10 +556,10 @@ As an example, we use the healpix grid for ICON and tco1279 for IFS:
 
     icon-healpix:
         path:
-            2d: '{{grids}}/HealPix/icon_hpx{zoom}_atm_2d.nc'   # this is the default 2d grid
-            2dm: '{{grids}}/HealPix/icon_hpx{zoom}_oce_2d.nc'  # this is an additional and optional 2d grid used if data are masked
-            depth_full: '{{grids}}/HealPix/icon_hpx{zoom}_oce_depth_full.nc'
-            depth_half: '{{grids}}/HealPix/icon_hpx{zoom}_oce_depth_half.nc'
+            2d: '{{grids}}/HealPix/icon_hpx{{ zoom }}_atm_2d.nc'   # this is the default 2d grid
+            2dm: '{{grids}}/HealPix/icon_hpx{{ zoom }}_oce_2d.nc'  # this is an additional and optional 2d grid used if data are masked
+            depth_full: '{{grids}}/HealPix/icon_hpx{{ zoom }}_oce_depth_full.nc'
+            depth_half: '{{grids}}/HealPix/icon_hpx{{ zoom }}_oce_depth_half.nc'
         masked:   # This is the attribute used to distinguish variables which should go into the masked category
             component: ocean
         space_coord: ["cell"]
@@ -560,12 +573,9 @@ As an example, we use the healpix grid for ICON and tco1279 for IFS:
 
 .. note::
 
-    Two kinds of template replacement are available in the files contained in the ``aqua/core/config/grids`` folder.
-    The Jinja formatting ``{{ var }}`` is used to set variables as path that comes from the ``catalog.yaml`` file.
-    The default python formatting ``{}`` is used for file structure which comes
-    Reader arguments, as model, experiment or any other kwargs the user might set.
-    Please pay attention to which one you are using in your files.
-    In the future we will try to uniform this towards the Jinja formatting.
+    The files contained in the ``aqua/core/config/grids`` folder use the Jinja formatting ``{{ var }}``.
+    Variables are taken from the machine paths of the ``catalog.yaml`` file (e.g. ``{{ grids }}``)
+    and from the intake parameters of the source (e.g. ``{{ zoom }}``), including their catalog defaults.
 
 
 - ``path``: Path to the grid data file, can be a single file if the grid is 2d,
