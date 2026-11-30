@@ -18,11 +18,6 @@ on:
         required: false
         type: string
         default: failure
-      label:
-        description: "Issue label identifying the open issue to update (default: 'ci-failure:<test-name> :clown_face:')"
-        required: false
-        type: string
-        default: ''
       report-artifact:
         description: Name of an artifact holding a ready-made report.md, used as issue text instead of the junit report
         required: false
@@ -47,13 +42,12 @@ jobs:
       GH_REPO: ${{ github.repository }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
       TEST_NAME: ${{ inputs.test-name }}
-      INPUT_LABEL: ${{ inputs.label }}
       INPUT_TITLE: ${{ inputs.title }}
     steps:
       - name: Set issue label
         run: |
           # One label per test suite (e.g. 'ci-failure:nightly :clown_face:'), so failures of different suites do not mix
-          echo "LABEL=${INPUT_LABEL:-ci-failure:$(echo "$TEST_NAME" | tr '[:upper:]' '[:lower:]') :clown_face:}" >> "$GITHUB_ENV"
+          echo "LABEL=ci-failure:$(echo "$TEST_NAME" | tr '[:upper:]' '[:lower:]') :clown_face:" >> "$GITHUB_ENV"
 
       - name: Download test artifacts
         if: inputs.result == 'failure'
@@ -115,6 +109,11 @@ jobs:
             COUNT=$(echo "$EXISTING" | jq -r '.title | capture("\\((?<n>[0-9]+) failures?,").n // 1')
             COUNT=$((COUNT + 1))
             TITLE="${INPUT_TITLE:-[CI/CD] $TEST_NAME tests failed ($COUNT failures, last: $TODAY)}"
+            # A fixed title that is already set means the same failure was reported: do not repeat the comment
+            if [ "$(echo "$EXISTING" | jq -r .title)" = "$TITLE" ]; then
+              echo "Issue #$NUMBER already reports this failure: nothing to do"
+              exit 0
+            fi
             # Editing the title and commenting both bump "updated", so the issue tops the "Recently updated" sort
             gh issue edit "$NUMBER" --title "$TITLE"
             { echo "### Failure $TODAY - $RUN_URL"; echo; cat report.md; } > comment.md
