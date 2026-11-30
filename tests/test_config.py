@@ -102,7 +102,9 @@ def test_config_defaults_at_import(tmp_path, location, overrides, first_import):
     }
     if location != "missing" and overrides:
         expected.update(overrides)
-    script = f"{first_import}\nexpected = {expected!r}\n" + """
+    script = (
+        f"{first_import}\nexpected = {expected!r}\n"
+        + """
 import importlib
 from inspect import signature
 
@@ -127,6 +129,7 @@ for function, argument, name in (
 ):
     assert signature(function).parameters[argument].default == expected[name]
 """
+    )
     env = {**os.environ, "AQUA_CONFIG": str(tmp_path), "HOME": str(tmp_path)}
     result = subprocess.run([sys.executable, "-c", script], env=env, capture_output=True, text=True, timeout=60)
     assert result.returncode == 0, result.stderr
