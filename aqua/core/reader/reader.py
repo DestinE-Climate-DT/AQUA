@@ -24,9 +24,6 @@ from aqua.core.util import RegridderMetadata, load_multi_yaml, set_attrs
 from .trender import Trender
 from .vertinterpolator import VertInterpolator
 
-# set default options for xarray
-xr.set_options(keep_attrs=True)
-
 
 class Reader:
     """General reader for climate data."""
@@ -231,6 +228,11 @@ class Reader:
             **kwargs,
         )
 
+        # metadata templated on intake parameters (e.g. hpz{{ zoom }}-nested) resolve only in the backend entry
+        if getattr(self.backend, "metadata", None):
+            backend_factory.metadata = self.backend.metadata
+            self.src_grid_name = backend_factory.get_metadata()[1]
+
         # define tgt grid names
         self.tgt_grid_name = regrid
 
@@ -310,10 +312,9 @@ class Reader:
                 self.logger.warning("Grid metadata is False, regrid and areas disabled")
                 return False, False
 
-            # create the configuration dictionary
-            cfg_regrid = load_multi_yaml(
-                folder_path=self.grids_folder, definitions=machine_paths["paths"], loglevel=self.loglevel
-            )
+            # create the configuration dictionary: grid paths can use the source intake parameters (e.g. {{ zoom }})
+            definitions = {**getattr(self.backend, "kwargs", {}), **machine_paths["paths"]}
+            cfg_regrid = load_multi_yaml(folder_path=self.grids_folder, definitions=definitions, loglevel=self.loglevel)
             cfg_regrid = {**machine_paths, **cfg_regrid}
 
             if self.src_grid_name is None:
@@ -428,14 +429,12 @@ class Reader:
 
         data = self.backend.retrieve(var=var, level=level, level_coord=level_coord, startdate=startdate, enddate=enddate)
 
-        # This links the dataset accessor to this instance of the Reader class
-        # retrieve should always return a new dataset, so we set the default to this instance of the Reader class
-        # TODO: remove this -> if isinstance(data, xr.Dataset):
-        data.aqua.set_default(self)
+        data.aqua.set_default(self)  # Retrieval selects the global Reader for newly accessed objects.
 
         # Preprocessing function
         if self.preproc:
             data = self.preproc(data)
+            data.aqua._bind_reader(self)  # Preserve this output's Reader without changing the global default.
 
         return data
 
@@ -450,12 +449,13 @@ class Reader:
         """
         # We're keeping the fldstat call separate, however at the current stage there is
         # no difference in behavior between the src and tgt fldstat calls.
-        if _check_if_regridded(data) and self.tgt_fldstat:
-            return self.tgt_fldstat.select_area(data, lon=lon, lat=lat, **kwargs)
-        return self.src_fldstat.select_area(data, lon=lon, lat=lat, **kwargs)
+        fldstat = self.tgt_fldstat if _check_if_regridded(data) and self.tgt_fldstat else self.src_fldstat
+        data = fldstat.select_area(data, lon=lon, lat=lat, **kwargs)
+        data.aqua._bind_reader(self)  # Preserve this output's Reader without changing the global default.
+        return data
 
     def set_default(self):
-        """Sets this reader as the default for the accessor."""
+        """Set the global default for new accessors; existing bindings are unchanged."""
 
         Reader.instance = self  # Refresh the latest reader instance used
 
@@ -473,6 +473,7 @@ class Reader:
         out = set_attrs(
             out, {"AQUA_regridded": 1, "AQUA_source_grid": self.src_grid_name, "AQUA_target_grid": self.tgt_grid_name}
         )
+        out.aqua._bind_reader(self)  # Preserve this output's Reader without changing the global default.
         return out
 
     # def trend(self, data, dim='time', degree=1, skipna=False):
@@ -489,7 +490,7 @@ class Reader:
     #         DataArray or Dataset: The trend component.
     #     """
     #     final = self.trender.trend(data, dim=dim, degree=degree, skipna=skipna)
-    #     final.aqua.set_default(self)
+    #     final.aqua._bind_reader(self)
     #     return final
 
     def detrend(self, data, dim=None, degree=1, skipna=False):
@@ -507,7 +508,7 @@ class Reader:
         """
         dim = dim if dim is not None else self.coords.time
         final = self.trender.detrend(data, dim=dim, degree=degree, skipna=skipna)
-        final.aqua.set_default(self)
+        final.aqua._bind_reader(self)  # Preserve this output's Reader without changing the global default.
         return final
 
     def vertinterp(self, data, levels=None, level_coord=None, units=None, method="linear"):
@@ -531,7 +532,7 @@ class Reader:
 
         level_coord = level_coord if level_coord is not None else self.coords.isobaric
         data = self.vertinterpolator.vertinterp(data=data, levels=levels, level_coord=level_coord, units=units, method=method)
-        data.aqua.set_default(self)  # This links the dataset accessor to this instance of the Reader class
+        data.aqua._bind_reader(self)  # Preserve this output's Reader without changing the global default.
 
         return data
 
@@ -645,7 +646,7 @@ class Reader:
             **kwargs,
         )
 
-        data.aqua.set_default(self)
+        data.aqua._bind_reader(self)  # Preserve this output's Reader without changing the global default.
         return data
 
     # Field stats wrapper. If regridded, uses the target grid areas.
@@ -715,7 +716,7 @@ class Reader:
             center_time=center_time,
             **kwargs,
         )
-        data.aqua.set_default(self)  # accessor linking
+        data.aqua._bind_reader(self)  # Preserve this output's Reader without changing the global default.
         return data
 
     def timmean(self, data, **kwargs):
@@ -771,7 +772,9 @@ class Reader:
         """
         Wrapper for the histogram function
         """
-        return histogram(data, **kwargs)
+        data = histogram(data, **kwargs)
+        data.aqua._bind_reader(self)  # Preserve this output's Reader without changing the global default.
+        return data
 
     # Other convenience wrappers for reader methods
 
@@ -793,7 +796,9 @@ class Reader:
         Returns:
             xr.Dataset or xr.DataArray: Sliced data.
         """
-        return self.backend.seldate(data, *args, **kwargs)
+        data = self.backend.seldate(data, *args, **kwargs)
+        data.aqua._bind_reader(self)  # Preserve this output's Reader without changing the global default.
+        return data
 
 
 def _check_if_regridded(data):

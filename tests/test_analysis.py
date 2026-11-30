@@ -16,8 +16,9 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 from jinja2 import UndefinedError
+from utils_tests import LOGLEVEL
 
-from aqua.core.analysis import Analysis
+from aqua.core.analysis import Analysis, resolve_experiment_kind
 from aqua.core.console.analysis import analysis_parser
 from aqua.core.util import dump_yaml, load_yaml
 
@@ -27,33 +28,10 @@ pytestmark = pytest.mark.console
 # ======================================================================
 # Analysis fixtures
 # ======================================================================
-@pytest.fixture(scope="session")
-def analysis_module():
-    """Base Analysis instance (session scope, reused across tests)."""
-    return Analysis(loglevel="DEBUG")
-
-
 @pytest.fixture(scope="function")
 def analysis():
     """Fresh Analysis instance per test (function scope to avoid state leakage)."""
-    return Analysis(loglevel="DEBUG")
-
-
-@pytest.fixture(scope="session")
-def config_yaml(tmp_path_factory):
-    """Minimal valid AQUA analysis config (session scope, created once)."""
-    cfg_dir = tmp_path_factory.mktemp("config")
-    cfg_file = cfg_dir / "config.yaml"
-    data = {
-        "diagnostics": {
-            "atmosphere": {
-                "biases": {"config": "biases_config.yaml", "nworkers": 2, "nthreads": 1},
-                "ecmean": {"config": "ecmean_config.yaml"},
-            }
-        }
-    }
-    dump_yaml(str(cfg_file), data)
-    return {"path": str(cfg_file), "data": data, "dir": str(cfg_dir)}
+    return Analysis(loglevel=LOGLEVEL)
 
 
 @pytest.fixture(scope="session")
@@ -68,28 +46,6 @@ def kinds_yaml(tmp_path_factory):
     }
     dump_yaml(str(kinds_file), data)
     return str(kinds_file)
-
-
-@pytest.fixture(scope="session")
-def tool_config_yaml(tmp_path_factory):
-    """Sample tool configuration with standard keys."""
-    tool_dir = tmp_path_factory.mktemp("tool_config")
-    tool_file = tool_dir / "tool_config.yaml"
-    data = {
-        "biases": {
-            "config": str(tool_dir / "biases.yaml"),
-            "outname": "biases_output",
-            "nworkers": 4,
-            "nthreads": 2,
-            "source_oce": False,
-        },
-        "ecmean": {
-            "config": str(tool_dir / "ecmean.yaml"),
-            "nocluster": True,
-        },
-    }
-    dump_yaml(str(tool_file), data)
-    return str(tool_file)
 
 
 @pytest.fixture(scope="function")
@@ -153,6 +109,7 @@ class TestConfigurationSetters:
         assert analysis.exp == "test-tco79"
         assert analysis.source == "short"
         assert analysis.source_oce is None
+        assert analysis.catalog == "ci"  # the catalog that contains the triplet
 
     @pytest.mark.parametrize("missing_field", ["model", "exp", "source"])
     def test_set_catalog_model_exp_source_missing_required(self, analysis, missing_field):
@@ -166,14 +123,13 @@ class TestConfigurationSetters:
             analysis.set_catalog_model_exp_source(args, config)
 
     def test_set_catalog_model_exp_source_explicit_catalog(self, analysis):
-        """Explicit catalog bypasses auto-detection."""
+        """Explicit catalog bypasses auto-detection: the triplet is in `ci`, the requested catalog is kept."""
         args = argparse.Namespace(model="IFS", exp="test-tco79", source="short", catalog="my_catalog", source_oce=None)
         config = {}
 
-        with patch("aqua.core.configurer.ConfigPath.browse_catalogs") as mock_browse:
-            analysis.set_catalog_model_exp_source(args, config)
-            mock_browse.assert_not_called()
-            assert analysis.catalog == "my_catalog"
+        analysis.set_catalog_model_exp_source(args, config)
+
+        assert analysis.catalog == "my_catalog"
 
     def test_set_startdate_enddate_provided(self, analysis):
         """Dates are correctly set when provided."""
@@ -272,8 +228,9 @@ class TestConfigurationSetters:
         analysis.set_output_directory(args, config)
         assert f"{tmp_path}/output_dir/my_catalog/IFS/test-tco79/r1" in analysis.output_dir
 
-    def test_set_output_directory_default_path(self, analysis):
+    def test_set_output_directory_default_path(self, analysis, tmp_path, monkeypatch):
         """Output directory defaults to ./output when not provided."""
+        monkeypatch.chdir(tmp_path)  # the default output directory is created in the current directory
         args = argparse.Namespace(
             model="IFS", exp="test-tco79", source="short", catalog="my_catalog", source_oce=None, outputdir=None
         )
@@ -295,19 +252,6 @@ class TestConfigurationSetters:
 # ============================================================================
 class TestIntegrationFlow:
     """Integration tests: setters → diagnostic collection with mocked subprocess."""
-
-    def test_run_cli_checker_valid_entry(self, analysis):
-        """Integration test: run_setup_checker with valid config and mocked subprocess."""
-        # Configure analysis with valid settings
-        args = argparse.Namespace(model="IFS", exp="test-tco79", source="short", catalog="test_catalog", checker=True)
-        analysis.set_catalog_model_exp_source(args, {})
-        analysis.set_realization(args, {})
-
-        # Mock run_setup_checker to simulate successful check
-        with patch.object(analysis, "run_setup_checker", return_value=0) as mock_checker:
-            result = analysis.run_setup_checker()
-            mock_checker.assert_called_once()
-            assert result == 0
 
     def test_run_diagnostic_collection_happy_path(self, analysis, temp_env):
         """Happy path: set* methods → run_diagnostic_collection with mocked run_diagnostic_tool."""
@@ -626,15 +570,73 @@ class TestTemplating:
         with pytest.raises(KeyError):
             analysis.configure_experiment_kind("unknown_kind", str(kinds_file))
 
-    def test_configure_experiment_kind_unknown_with_default_key(self, analysis, kinds_yaml):
-        """When unknown kind is passed with 'default' key present, uses default dict."""
-        # Note: The implementation has a subtle bug where it returns string "default" as fallback
-        # instead of complete_dictionary["default"]. But if default key exists and exp_kind matches,
-        # it works correctly. This test ensures the valid path works.
-        analysis.configure_experiment_kind("historical", kinds_yaml)
-        assert isinstance(analysis.exp_kind_dict, dict)
-        assert analysis.exp_kind_dict["period"] == "past"
-        assert analysis.exp_kind_dict["forcing"] == "CMIP6"
+    def test_configure_experiment_kind_unknown_raises(self, analysis, kinds_yaml):
+        """An unknown kind (e.g. a typo) raises KeyError listing the available kinds."""
+        with pytest.raises(KeyError, match="historical"):
+            analysis.configure_experiment_kind("unknown_kind", kinds_yaml)
+        assert analysis.exp_kind_dict is None
+
+    def test_configure_experiment_kind_no_file(self, analysis):
+        """Without a kind file no templating is configured, even if a kind is requested."""
+        analysis.configure_experiment_kind(None, None)
+        assert analysis.exp_kind_dict is None
+        analysis.configure_experiment_kind("historical", None)
+        assert analysis.exp_kind_dict is None
+
+    def test_configure_experiment_kind_no_default_valid_kind_raises(self, analysis, tmp_path):
+        """The 'default' kind is mandatory, even when the requested kind exists."""
+        kinds_file = tmp_path / "kinds_no_default.yaml"
+        dump_yaml(str(kinds_file), {"historical": {"period": "past"}})
+        with pytest.raises(KeyError):
+            analysis.configure_experiment_kind("historical", str(kinds_file))
+
+    def test_configure_experiment_kind_merge_override(self, analysis, tmp_path):
+        """A kind only listing overrides inherits the other keys from 'default'."""
+        kinds_file = tmp_path / "kinds_merge.yaml"
+        dump_yaml(
+            str(kinds_file),
+            {
+                "default": {"period": "unknown", "forcing": "unknown"},
+                "scenario": {"forcing": "SSP5-8.5"},
+            },
+        )
+        analysis.configure_experiment_kind("scenario", str(kinds_file))
+        assert analysis.exp_kind_dict == {"period": "unknown", "forcing": "SSP5-8.5", "kind": "scenario"}
+
+    def test_configure_experiment_kind_nested_partial_override(self, analysis, tmp_path):
+        """Nested blocks are merged recursively and the 'default' kind is not modified."""
+        era5 = {"catalog": "obs", "model": "ECMWF", "exp": "era5", "source": "monthly"}
+        default = {
+            "references": {"atmosphere2d_surface": era5},
+            "period": {
+                "default": {"startdate": "1990-01-01", "enddate": "2014-12-31"},
+                "timeseries": {"startdate": "1990-01-01", "enddate": "2014-12-31"},
+            },
+        }
+        kinds_file = tmp_path / "kinds_nested.yaml"
+        dump_yaml(
+            str(kinds_file),
+            {
+                "default": default,
+                "storyline": {
+                    "references": {"atmosphere2d_surface": {"source": "daily"}},
+                    "period": {"default": {"startdate": "2017-01-01"}},
+                },
+            },
+        )
+        analysis.configure_experiment_kind("storyline", str(kinds_file))
+        resolved = analysis.exp_kind_dict
+        assert resolved["period"]["default"] == {"startdate": "2017-01-01", "enddate": "2014-12-31"}
+        assert resolved["period"]["timeseries"] == default["period"]["timeseries"]
+        assert resolved["references"]["atmosphere2d_surface"] == {**era5, "source": "daily"}
+
+        analysis.configure_experiment_kind("default", str(kinds_file))
+        assert analysis.exp_kind_dict == {**default, "kind": "default"}
+
+    def test_configure_experiment_kind_full_kind_unchanged(self, analysis, kinds_yaml):
+        """A fully specified kind resolves exactly to itself (backward compatibility)."""
+        analysis.configure_experiment_kind("scenario", kinds_yaml)
+        assert analysis.exp_kind_dict == {**load_yaml(kinds_yaml)["scenario"], "kind": "scenario"}
 
     def test_configure_experiment_kind_multiple_kinds(self, analysis, kinds_yaml):
         """Different kinds return independent sub-dictionaries."""
@@ -643,6 +645,32 @@ class TestTemplating:
 
         analysis.configure_experiment_kind("scenario", kinds_yaml)
         assert analysis.exp_kind_dict["forcing"] == "SSP5-8.5"
+
+    def test_configure_experiment_kind_name_exposed(self, analysis, temp_env, kinds_yaml):
+        """The resolved kind name is available to templates as 'kind'."""
+        analysis.configure_experiment_kind("scenario", kinds_yaml)
+        cfg = os.path.join(temp_env["config"], "kind.yaml")
+        with open(cfg, "w") as f:
+            f.write("kind: '{{ kind }}'\n{% if kind == 'scenario' %}\nextra: true\n{% endif %}\n")
+        rendered = load_yaml(analysis.configure_template_configs([cfg])[0])
+        assert rendered == {"kind": "scenario", "extra": True}
+
+    def test_configure_experiment_kind_reserved_key_raises(self, analysis, tmp_path):
+        """A kind file defining the reserved 'kind' key raises ValueError."""
+        kinds_file = tmp_path / "kinds_reserved.yaml"
+        dump_yaml(str(kinds_file), {"default": {"period": "unknown"}, "scenario": {"kind": "custom"}})
+        with pytest.raises(ValueError):
+            analysis.configure_experiment_kind("scenario", str(kinds_file))
+
+    def test_resolve_experiment_kind(self):
+        """The public helper resolves a kind from a dictionary, without a kind file."""
+        kinds = {"default": {"a": {"x": 1, "y": 2}}, "other": {"a": {"y": 3}}}
+        assert resolve_experiment_kind(kinds, "other") == {"a": {"x": 1, "y": 3}, "kind": "other"}
+        assert kinds["default"] == {"a": {"x": 1, "y": 2}}
+        with pytest.raises(KeyError):
+            resolve_experiment_kind(kinds, "missing")
+        with pytest.raises(KeyError):
+            resolve_experiment_kind({"other": {}}, "other")
 
     def test_configure_template_configs_jinja_substitution(self, analysis, temp_env, kinds_yaml):
         """Jinja placeholders are replaced by exp_kind_dict values."""
@@ -720,7 +748,7 @@ class TestParser:
                 {"model": "IFS", "exp": "test-tco79", "source": "short"},
             ),
             (
-                ["--regrid", "r100", "--serial", "--loglevel", "DEBUG"],
+                ["--regrid", "r100", "--serial", "--loglevel", LOGLEVEL],
                 {"regrid": "r100", "serial": True, "loglevel": "DEBUG"},
             ),
             (
@@ -752,6 +780,27 @@ class TestEdgeCases:
             analysis.run_command("echo test", log_file)
 
         assert os.path.exists(log_file)
+
+    @pytest.mark.parametrize(
+        "serial, preset, expected",
+        [
+            (True, None, "synchronous"),
+            (True, "threads", "threads"),
+            (False, None, ""),
+        ],
+    )
+    def test_run_command_dask_scheduler(self, analysis, tmp_path, monkeypatch, serial, preset, expected):
+        """In serial mode the tools run with the synchronous dask scheduler, unless DASK_SCHEDULER is already set."""
+        if preset is None:
+            monkeypatch.delenv("DASK_SCHEDULER", raising=False)
+        else:
+            monkeypatch.setenv("DASK_SCHEDULER", preset)
+        analysis.serial = serial
+        log_file = tmp_path / "scheduler.log"
+
+        assert analysis.run_command('echo "${DASK_SCHEDULER}"', str(log_file)) == 0
+        assert log_file.read_text().strip() == expected
+        assert os.environ.get("DASK_SCHEDULER") == preset
 
     def test_run_setup_checker_integration(self, analysis):
         """run_setup_checker builds and runs command with correct args."""

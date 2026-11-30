@@ -20,7 +20,6 @@ from time import time
 
 import dask
 import pandas as pd
-import xarray as xr
 
 from aqua.core.configurer import ConfigContext
 from aqua.core.daskcluster import DaskCluster
@@ -39,8 +38,6 @@ from .drop_util import move_tmp_files
 from .drop_writer_icechunk import IcechunkWriter
 from .drop_writer_netcdf import NetCDFWriter
 from .drop_writer_zarr import ZarrWriter
-
-xr.set_options(keep_attrs=True)
 
 # available statistics are synchronized with the TimStat class
 available_stats = TimStat.available_stats
@@ -79,6 +76,7 @@ class Drop:
         drop=False,
         overwrite=False,
         definitive=False,
+        validate_existing=True,
         performance_reporting=False,
         rebuild=False,
         regrid_first=False,
@@ -128,6 +126,8 @@ class Drop:
             definitive (bool, opt):  True to create the output file,
                                      False to just explore the reader
                                      operations, default is False
+            validate_existing (bool, opt): True to validate existing output files before skipping them,
+                                     invalid ones are regenerated (only reported in a dry run). Default is True.
             performance_reporting (bool, opt): True to save an html report of the
                                                dask usage, default is False. This will run a single month
                                                to collect the performance data.
@@ -149,7 +149,8 @@ class Drop:
                                          catalog entry generation is skipped.
             chunk_target (str, opt): Target size of the read chunks defined in a new catalog
                                      entry, e.g. '128MiB' or '0.2GiB', or 'auto' for Dask auto chunking.
-                                     Existing entries are not modified.
+                                     Existing entries are not modified. For zarr output it also sets the
+                                     size of the shards on disk, so that each read chunk is one shard.
                                      Default is DEFAULT_DROP_CHUNK_TARGET ('128MiB').
             **kwargs:                kwargs to be sent to the Reader, as 'zoom' or 'realization'
         """
@@ -172,6 +173,7 @@ class Drop:
         self.overwrite = overwrite
         self.exclude_incomplete = exclude_incomplete
         self.definitive = definitive
+        self.validate_existing = validate_existing
         self.nworkers = int(nworkers)
         self.nthreads = int(nthreads)
         self.rebuild = rebuild
@@ -257,8 +259,6 @@ class Drop:
         self._set_writer()
 
         # for data reading from FDB
-        self.last_record = None
-        self.check = False
 
         # stats file written in basedir (timestamped, with run details to avoid overwrites)
         _ts = pd.Timestamp.now().strftime("%Y%m%d_%H%M%S")
@@ -531,6 +531,7 @@ class Drop:
                 tmpdir=self.tmpdir,
                 outdir=self.outdir,
                 compact=self.compact,
+                chunk_target=self.chunk_target,
                 filename_builder=self.outbuilder,
                 loglevel=self.loglevel,
                 data_model=self.coords.data_model,
@@ -556,25 +557,6 @@ class Drop:
     def get_filename(self, var, year=None, month=None, level=None, tmp=False):
         """Create output filenames (delegates to writer)"""
         return self.writer.get_filename(var, year=year, month=month, level=level, tmp=tmp)
-
-    def check_integrity(self, varname, level=None):
-        """
-        To check if the DROP entry is fine before running (delegates to writer)
-
-        Args:
-            varname (str): Variable name to check
-            level (int, float, or list, opt): Level(s) to check, default is None (all levels)
-        """
-        result = self.writer.check_integrity(varname, level=level, overwrite=self.overwrite)
-        self.check = result["complete"]
-        self.last_record = result["last_record"]
-
-        if self.check:
-            self.logger.info("Data complete for var %s...", varname)
-            if self.last_record:
-                self.logger.info("Last record archived is %s...", self.last_record)
-        else:
-            self.logger.warning("Still need to run for var %s: %s", varname, result["message"])
 
     def _remove_regridded(self, data):
         """Remove regridded attribute to avoid issues with Reader on output files."""
@@ -659,6 +641,7 @@ class Drop:
             level=self.level,
             overwrite=self.overwrite,
             definitive=self.definitive,
+            validate_existing=self.validate_existing,
             dask=self.dask,
             performance_reporting=self.performance_reporting,
             stats_file=self.stats_file if self.definitive else None,

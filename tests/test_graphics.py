@@ -6,9 +6,11 @@ import numpy as np
 import pytest
 import xarray as xr
 from matplotlib.font_manager import FontProperties
+from matplotlib.layout_engine import ConstrainedLayoutEngine
 from utils_tests import DPI, LOGLEVEL
 
 from aqua import Reader
+from aqua.core.default import DEFAULT_FIGURE_WIDTH
 from aqua.core.graphics import (
     boxplot,
     index_plot,
@@ -22,6 +24,7 @@ from aqua.core.graphics import (
     plot_maps_diff,
     plot_seasonal_lat_lon_profiles,
     plot_seasonalcycle,
+    plot_seasonalcycle_difference,
     plot_single_map,
     plot_single_map_diff,
     plot_timeseries,
@@ -29,8 +32,7 @@ from aqua.core.graphics import (
     plot_vertical_profile,
     plot_vertical_profile_diff,
 )
-
-loglevel = LOGLEVEL
+from aqua.core.util import figure_size
 
 
 # Aliases with module scope for fixtures
@@ -104,10 +106,12 @@ class TestMaps:
             nyticks=5,
             ticks_rounding=1,
             cbar_ticks_rounding=1,
-            loglevel=loglevel,
+            loglevel=LOGLEVEL,
         )
         assert fig is not None
         assert ax is not None
+        # Default size: common width, height of a single map
+        assert tuple(fig.get_size_inches()) == pytest.approx(figure_size(0.8))
 
         fig.savefig(tmp_path / "test_plot_single_map.png")
         assert os.path.exists(tmp_path / "test_plot_single_map.png")
@@ -117,7 +121,7 @@ class TestMaps:
         Test the plot_single_map function with HPX data
         """
         data = data_era5["2t"].isel(time=0)
-        fig, ax = plot_single_map(data=data, return_fig=True, loglevel=loglevel)
+        fig, ax = plot_single_map(data=data, return_fig=True, loglevel=LOGLEVEL)
         assert fig is not None
         assert ax is not None
 
@@ -152,7 +156,7 @@ class TestMaps:
             nxticks=5,
             nyticks=5,
             gridlines=True,
-            loglevel=loglevel,
+            loglevel=LOGLEVEL,
         )
         assert fig is not None
         assert ax is not None
@@ -166,7 +170,7 @@ class TestMaps:
         """
         data = data_era5["2t"].isel(time=0)
         data_ref = data_era5["2t"].isel(time=1)
-        fig, ax = plot_single_map_diff(data=data, data_ref=data_ref, return_fig=True, loglevel=loglevel)
+        fig, ax = plot_single_map_diff(data=data, data_ref=data_ref, return_fig=True, loglevel=LOGLEVEL)
         assert fig is not None
         assert ax is not None
 
@@ -181,7 +185,7 @@ class TestMaps:
         plot_data = data_regrid["sst"].isel(time=0)
         plot_data2 = plot_data.copy()
 
-        fig, ax = plot_single_map_diff(data=plot_data, return_fig=True, data_ref=plot_data2, loglevel=loglevel)
+        fig, ax = plot_single_map_diff(data=plot_data, return_fig=True, data_ref=plot_data2, loglevel=LOGLEVEL)
 
         assert fig is not None
         assert ax is not None
@@ -205,7 +209,7 @@ class TestMaps:
             nxticks=5,
             nyticks=6,
             return_fig=True,
-            loglevel=loglevel,
+            loglevel=LOGLEVEL,
         )
         assert fig is not None
 
@@ -229,7 +233,7 @@ class TestMaps:
             nxticks=5,
             nyticks=6,
             return_fig=True,
-            loglevel=loglevel,
+            loglevel=LOGLEVEL,
         )
 
         assert fig2 is not None
@@ -266,7 +270,7 @@ class TestVerticalProfiles:
             nlevels=8,
             title="Test vertical profile",
             return_fig=True,
-            loglevel=loglevel,
+            loglevel=LOGLEVEL,
         )
 
         assert fig is not None
@@ -294,7 +298,7 @@ class TestVerticalProfiles:
             title="Test vertical profile diff",
             title_size=16,
             return_fig=True,
-            loglevel=loglevel,
+            loglevel=LOGLEVEL,
         )
 
         assert fig is not None
@@ -346,11 +350,25 @@ class TestTimeseries:
 
         assert fig is not None
         assert ax is not None
+        # The figure created by the function uses constrained layout (margins fitted to the labels)
+        assert isinstance(fig.get_layout_engine(), ConstrainedLayoutEngine)
 
         fig.savefig(tmp_path / "test_plot_timeseries.png", dpi=DPI)
 
         # Check the file was created
         assert os.path.exists(tmp_path / "test_plot_timeseries.png")
+
+    def test_plot_timeseries_single_annual_point(self):
+        """A one-point annual series is drawn as a marker; da.plot() would squeeze time and raise."""
+        t1_yearly = self.reader.timmean(self.t1, freq="YS", center_time=True).isel(time=[0])
+
+        _, ax = plot_timeseries(monthly_data=self.t1, annual_data=t1_yearly, ref_annual_data=t1_yearly, data_labels="t1")
+
+        single = [line for line in ax.get_lines() if len(line.get_xdata()) == 1]
+        assert len(single) == 2  # model and reference annual
+        assert all(line.get_marker() == "o" for line in single)
+        assert single[0].get_ydata()[0] == pytest.approx(float(t1_yearly.values[0]))
+        plt.close()
 
     def test_plot_seasonalcycle(self, tmp_path):
         """Test the plot_seasonalcycle function"""
@@ -365,7 +383,7 @@ class TestTimeseries:
             title="Seasonal cycle of temperature at two locations",
             data_labels="t1",
             ref_label="t2",
-            loglevel=loglevel,
+            loglevel=LOGLEVEL,
         )
 
         assert fig is not None
@@ -441,7 +459,7 @@ class TestHovmoller:
             nlevels=10,
             sym=True,
             title="Test hovmoller",
-            loglevel=loglevel,
+            loglevel=LOGLEVEL,
         )
 
         assert fig2 is not None
@@ -451,7 +469,7 @@ class TestHovmoller:
         assert os.path.exists(tmp_path / "test_hovmoller2.png")
 
         fig, _ = plot_hovmoller(
-            data=self.data, return_fig=True, contour=False, cmap="RdBu_r", invert_time=True, loglevel=loglevel
+            data=self.data, return_fig=True, contour=False, cmap="RdBu_r", invert_time=True, loglevel=LOGLEVEL
         )
 
         assert fig is not None
@@ -474,7 +492,7 @@ class TestHovmoller:
             data=data_2d,
             return_fig=True,
             dim=None,
-            loglevel=loglevel,
+            loglevel=LOGLEVEL,
         )
 
         assert fig is not None
@@ -490,7 +508,7 @@ class TestHovmoller:
             return_fig=True,
             cbar=False,
             cbar_label="explicit label",
-            loglevel=loglevel,
+            loglevel=LOGLEVEL,
         )
 
         assert fig is not None
@@ -507,7 +525,7 @@ class TestHovmoller:
             vmin=-10.0,
             vmax=10.0,
             sym=True,
-            loglevel=loglevel,
+            loglevel=LOGLEVEL,
         )
 
         assert fig is not None
@@ -530,7 +548,7 @@ def depth_section():
 @pytest.mark.graphics
 def test_plot_hovmoller_space_axis(depth_section):
     """The space axis is labelled with its units and leaves out the NaN-only band"""
-    _, ax = plot_hovmoller(data=depth_section, dim=None, invert_space_coord=True, return_fig=True, loglevel=loglevel)
+    _, ax = plot_hovmoller(data=depth_section, dim=None, invert_space_coord=True, return_fig=True, loglevel=LOGLEVEL)
     assert ax.get_ylabel() == "depth (m)"
     assert ax.get_ylim() == (3000.0, 5.0)
 
@@ -539,7 +557,7 @@ def test_plot_hovmoller_space_axis(depth_section):
 @pytest.mark.parametrize("vmin, vmax, extend", [(0, 1, "neither"), (0.2, 1, "min"), (0, 0.8, "max"), (0.2, 0.8, "both")])
 def test_plot_hovmoller_extend(depth_section, vmin, vmax, extend):
     """The colorbar is extended only on the sides where the data exceed vmin/vmax"""
-    _, ax = plot_hovmoller(data=depth_section, dim=None, vmin=vmin, vmax=vmax, return_fig=True, loglevel=loglevel)
+    _, ax = plot_hovmoller(data=depth_section, dim=None, vmin=vmin, vmax=vmax, return_fig=True, loglevel=LOGLEVEL)
     assert ax.collections[-1].extend == extend
 
 
@@ -547,7 +565,7 @@ def test_plot_hovmoller_extend(depth_section, vmin, vmax, extend):
 def test_plot_hovmoller_levels(depth_section):
     """Uneven levels replace vmin, vmax and nlevels"""
     levels = [0.1, 0.2, 0.5, 0.9]
-    _, ax = plot_hovmoller(data=depth_section, dim=None, levels=levels, return_fig=True, loglevel=loglevel)
+    _, ax = plot_hovmoller(data=depth_section, dim=None, levels=levels, return_fig=True, loglevel=LOGLEVEL)
     assert list(ax.collections[-1].levels) == levels
     assert ax.collections[-1].extend == "both"
 
@@ -572,7 +590,7 @@ class TestVerticalLines:
             title="Test vertical line",
             return_fig=True,
             invert_yaxis=True,
-            loglevel=loglevel,
+            loglevel=LOGLEVEL,
         )
 
         assert fig is not None
@@ -605,7 +623,7 @@ class TestLatLonProfiles:
     def test_plot_lat_lon_profiles_single(self, tmp_path):
         """Test plot_lat_lon_profiles with single DataArray"""
         fig, ax = plot_lat_lon_profiles(
-            data=self.lat_profile.isel(time=0), title="Latitude profile test", data_labels=["Test data"], loglevel=loglevel
+            data=self.lat_profile.isel(time=0), title="Latitude profile test", data_labels=["Test data"], loglevel=LOGLEVEL
         )
 
         assert fig is not None
@@ -617,7 +635,7 @@ class TestLatLonProfiles:
         data_list = [self.lat_profile.isel(time=0), self.lat_profile.isel(time=1)]
 
         fig, ax = plot_lat_lon_profiles(
-            data=data_list, data_labels=["Time 0", "Time 1"], title="Multiple latitude profiles", loglevel=loglevel
+            data=data_list, data_labels=["Time 0", "Time 1"], title="Multiple latitude profiles", loglevel=LOGLEVEL
         )
 
         assert fig is not None
@@ -637,7 +655,7 @@ class TestLatLonProfiles:
             data_labels=["Data"],
             ref_label="Reference",
             title="Profile with reference",
-            loglevel=loglevel,
+            loglevel=LOGLEVEL,
         )
 
         assert fig is not None
@@ -646,7 +664,7 @@ class TestLatLonProfiles:
 
     def test_plot_lon_profile(self, tmp_path):
         """Test plot_lat_lon_profiles with longitude profile"""
-        fig, ax = plot_lat_lon_profiles(data=self.lon_profile.isel(time=0), title="Longitude profile test", loglevel=loglevel)
+        fig, ax = plot_lat_lon_profiles(data=self.lon_profile.isel(time=0), title="Longitude profile test", loglevel=LOGLEVEL)
 
         assert fig is not None
         assert ax is not None
@@ -656,7 +674,7 @@ class TestLatLonProfiles:
         """Test plot_lat_lon_profiles with DataArray without spatial coordinates"""
         data_no_coords = xr.DataArray(np.random.rand(10), dims=["time"], coords={"time": range(10)})
 
-        fig, ax = plot_lat_lon_profiles(data=data_no_coords, title="No spatial coordinates test", loglevel=loglevel)
+        fig, ax = plot_lat_lon_profiles(data=data_no_coords, title="No spatial coordinates test", loglevel=LOGLEVEL)
 
         assert fig is not None
         assert ax is not None
@@ -688,7 +706,7 @@ class TestSeasonalMeans:
         seasonal_data = [self.djf, self.mam, self.jja, self.son]
 
         fig, axs = plot_seasonal_lat_lon_profiles(
-            seasonal_data=seasonal_data, title="Seasonal Profiles Test", data_labels=["Test data"], loglevel=loglevel
+            seasonal_data=seasonal_data, title="Seasonal Profiles Test", data_labels=["Test data"], loglevel=LOGLEVEL
         )
 
         assert fig is not None
@@ -698,6 +716,16 @@ class TestSeasonalMeans:
         fig.savefig(tmp_path / "test_seasonal_profiles.png", dpi=DPI)
         plt.close(fig)
         assert os.path.exists(tmp_path / "test_seasonal_profiles.png")
+
+    def test_plot_seasonal_lat_lon_profiles_figsize(self):
+        """Test the figsize argument of plot_seasonal_lat_lon_profiles"""
+
+        seasonal_data = [self.djf, self.mam, self.jja, self.son]
+
+        fig, _ = plot_seasonal_lat_lon_profiles(seasonal_data=seasonal_data, figsize=(10, 6.7), loglevel=LOGLEVEL)
+
+        assert tuple(fig.get_size_inches()) == pytest.approx((10, 6.7))
+        plt.close(fig)
 
     def test_plot_seasonal_lat_lon_profiles_with_ref(self, tmp_path):
         """Test plot_seasonal_lat_lon_profiles with reference data"""
@@ -714,7 +742,7 @@ class TestSeasonalMeans:
             title="Seasonal Profiles with Reference",
             data_labels=["Data"],
             ref_label="Reference",
-            loglevel=loglevel,
+            loglevel=LOGLEVEL,
         )
 
         assert fig is not None
@@ -739,7 +767,7 @@ class TestSeasonalMeans:
             seasonal_data=seasonal_data,
             title="Multiple Models Seasonal Profiles",
             data_labels=["Model 1", "Model 2"],
-            loglevel=loglevel,
+            loglevel=LOGLEVEL,
         )
 
         assert fig is not None
@@ -776,7 +804,7 @@ class TestSeasonalMeans:
             title="Seasonal with None ref_std",
             data_labels=["Data"],
             ref_label="Reference",
-            loglevel=loglevel,
+            loglevel=LOGLEVEL,
         )
 
         assert fig is not None
@@ -803,7 +831,7 @@ class TestHistogram:
 
     def test_plot_histogram_basic(self, tmp_path):
         """Test basic histogram plotting"""
-        fig, ax = plot_histogram(data=self.hist_data, title="Test Histogram", loglevel=loglevel)
+        fig, ax = plot_histogram(data=self.hist_data, title="Test Histogram", loglevel=LOGLEVEL)
 
         assert fig is not None
         assert ax is not None
@@ -825,7 +853,7 @@ class TestHistogram:
             smooth=True,
             smooth_window=3,
             xlogscale=True,
-            loglevel=loglevel,
+            loglevel=LOGLEVEL,
         )
 
         assert fig is not None
@@ -840,7 +868,7 @@ class TestHistogram:
         """Test histogram with data missing center_of_bin dimension"""
         bad_data = xr.DataArray(np.random.rand(10), dims=["time"])
 
-        fig, ax = plot_histogram(data=bad_data, loglevel=loglevel)
+        fig, ax = plot_histogram(data=bad_data, loglevel=LOGLEVEL)
 
         assert fig is not None
         assert ax is not None
@@ -853,7 +881,7 @@ class TestHistogram:
     def test_plot_histogram_auto_labels(self):
         """Test automatic label generation for histogram and PDF"""
         # Test histogram (counts) - already has center_of_bin.units from setup
-        fig, ax = plot_histogram(data=self.hist_data, loglevel=loglevel)
+        fig, ax = plot_histogram(data=self.hist_data, loglevel=LOGLEVEL)
         assert "Counts" in ax.get_ylabel()
         assert "m" in ax.get_xlabel() or "s" in ax.get_xlabel()
         plt.close(fig)
@@ -863,14 +891,14 @@ class TestHistogram:
         pdf_data.attrs["units"] = "probability density"
         pdf_data.center_of_bin.attrs["long_name"] = "Wind Speed"
 
-        fig, ax = plot_histogram(data=pdf_data, loglevel=loglevel)
+        fig, ax = plot_histogram(data=pdf_data, loglevel=LOGLEVEL)
         assert "Probability Density" in ax.get_ylabel()
         assert "Wind Speed" in ax.get_xlabel()
         plt.close(fig)
 
     def test_plot_histogram_custom_labels(self):
         """Test that custom labels override automatic ones"""
-        fig, ax = plot_histogram(data=self.hist_data, xlabel="Custom X", ylabel="Custom Y", loglevel=loglevel)
+        fig, ax = plot_histogram(data=self.hist_data, xlabel="Custom X", ylabel="Custom Y", loglevel=LOGLEVEL)
 
         assert ax.get_xlabel() == "Custom X"
         assert ax.get_ylabel() == "Custom Y"
@@ -881,7 +909,7 @@ class TestHistogram:
         # var_name without units -> xlabel without units bracket
         data_no_units = self.hist_data.copy()
         data_no_units.center_of_bin.attrs = {"long_name": "Speed"}
-        fig, ax = plot_histogram(data=data_no_units, loglevel=loglevel)
+        fig, ax = plot_histogram(data=data_no_units, loglevel=LOGLEVEL)
         assert ax.get_xlabel() == "Speed"
         plt.close(fig)
 
@@ -889,7 +917,7 @@ class TestHistogram:
         pdf_no_units = self.hist_data.copy()
         pdf_no_units.attrs["units"] = "probability density"
         pdf_no_units.center_of_bin.attrs = {}
-        fig, ax = plot_histogram(data=pdf_no_units, loglevel=loglevel)
+        fig, ax = plot_histogram(data=pdf_no_units, loglevel=LOGLEVEL)
         assert ax.get_ylabel() == "Probability Density"
         plt.close(fig)
 
@@ -922,7 +950,7 @@ class TestBoxplot:
             variable_names=["Temperature"],
             add_mean_line=False,
             title="Boxplot test",
-            loglevel=loglevel,
+            loglevel=LOGLEVEL,
         )
         base_collections = len(ax_no_mean.collections)
         plt.close(fig_no_mean)
@@ -934,7 +962,7 @@ class TestBoxplot:
             variable_names=["Temperature"],
             add_mean_line=True,
             title="Boxplot test",
-            loglevel=loglevel,
+            loglevel=LOGLEVEL,
         )
 
         assert fig is not None
@@ -965,7 +993,7 @@ class TestBoxplot:
             variables=["tas", "pr"],
             variable_names=["Temperature", "Precipitation"],
             add_mean_line=False,
-            loglevel=loglevel,
+            loglevel=LOGLEVEL,
         )
 
         assert ax.get_ylabel() == "Values (various units)"
@@ -983,8 +1011,8 @@ def test_gregory_time_colormap_is_applied_to_lines(plot_func):
     fig, ax = plot_func(t2m, net_toa, cmap="viridis")
 
     assert len(ax.collections) == 2
-    assert np.allclose(ax.collections[0].get_array(), [0.25, 0.75])
-    assert np.allclose(ax.collections[1].get_array(), [0.0, 0.5, 1.0])
+    assert np.asarray(ax.collections[0].get_array()) == pytest.approx([0.25, 0.75])
+    assert np.asarray(ax.collections[1].get_array()) == pytest.approx([0.0, 0.5, 1.0])
     assert len(fig.axes) == 1
     plt.close(fig)
 
@@ -1043,7 +1071,7 @@ class TestGregory:
             t2m_monthly_data=self.t2m,
             net_toa_monthly_data=self.net_toa,
             title="Monthly Gregory Plot",
-            loglevel=loglevel,
+            loglevel=LOGLEVEL,
         )
 
         assert fig is not None
@@ -1062,7 +1090,7 @@ class TestGregory:
             labels=["Model"],
             ref_label="Reference",
             title="Monthly Gregory Plot with Reference",
-            loglevel=loglevel,
+            loglevel=LOGLEVEL,
         )
 
         assert fig is not None
@@ -1080,7 +1108,7 @@ class TestGregory:
             t2m_annual_data=t2m_annual,
             net_toa_annual_data=net_toa_annual,
             title="Annual Gregory Plot",
-            loglevel=loglevel,
+            loglevel=LOGLEVEL,
         )
 
         assert fig is not None
@@ -1105,7 +1133,7 @@ class TestGregory:
             net_toa_std=net_toa_std,
             labels=["Model"],
             title="Annual Gregory Plot with Reference",
-            loglevel=loglevel,
+            loglevel=LOGLEVEL,
         )
 
         assert fig is not None
@@ -1133,7 +1161,7 @@ class TestIndexPlot:
             title="Index Plot Test",
             ylabel="Temperature Index",
             label="SKT Index",
-            loglevel=loglevel,
+            loglevel=LOGLEVEL,
         )
 
         assert fig is not None
@@ -1148,7 +1176,7 @@ class TestIndexPlot:
             index=self.index,
             ylim=(-2, 2),
             title="Index Plot with ylim",
-            loglevel=loglevel,
+            loglevel=LOGLEVEL,
         )
 
         assert fig is not None
@@ -1169,7 +1197,7 @@ class TestIndexPlot:
             labels=["SKT", "SKT scaled"],
             suptitle="Multiple Indexes",
             ylabel="Index Value",
-            loglevel=loglevel,
+            loglevel=LOGLEVEL,
         )
 
         assert fig is not None
@@ -1179,3 +1207,121 @@ class TestIndexPlot:
         fig.savefig(tmp_path / "test_indexes_plot.png", dpi=DPI)
         plt.close(fig)
         assert os.path.exists(tmp_path / "test_indexes_plot.png")
+
+
+# Small synthetic coordinates, enough for every plot function to build its default figure
+TEST_COORDS = {
+    "time": np.arange("2000-01", "2002-01", dtype="datetime64[M]").astype("datetime64[ns]"),
+    "month": np.arange(1, 13),
+    "lat": np.linspace(-90, 90, 19),
+    "lon": np.arange(0, 360, 10.0),
+    "plev": np.array([100000.0, 85000.0, 50000.0, 20000.0, 10000.0]),
+    "center_of_bin": np.linspace(0, 10, 20),
+}
+
+
+def _field(*dims, seed=0):
+    """Random DataArray over the given TEST_COORDS dimensions"""
+    values = np.random.default_rng(seed).normal(size=[len(TEST_COORDS[d]) for d in dims])
+    return xr.DataArray(
+        values,
+        dims=dims,
+        coords={d: TEST_COORDS[d] for d in dims},
+        name="tas",
+        attrs={"long_name": "Test field", "units": "K"},
+    )
+
+
+# Every core plot function, called without fig, ax and figsize, so that it creates its default figure
+DEFAULT_FIGURES = {
+    "single_map": lambda: plot_single_map(_field("lat", "lon"), return_fig=True, loglevel=LOGLEVEL),
+    "single_map_diff": lambda: plot_single_map_diff(
+        _field("lat", "lon"), _field("lat", "lon", seed=1), return_fig=True, loglevel=LOGLEVEL
+    ),
+    "maps": lambda: plot_maps([_field("lat", "lon"), _field("lat", "lon", seed=1)], return_fig=True, loglevel=LOGLEVEL),
+    "maps_diff": lambda: plot_maps_diff(
+        [_field("lat", "lon"), _field("lat", "lon", seed=1)],
+        [_field("lat", "lon", seed=2), _field("lat", "lon", seed=3)],
+        return_fig=True,
+        loglevel=LOGLEVEL,
+    ),
+    "timeseries": lambda: plot_timeseries(monthly_data=_field("time"), loglevel=LOGLEVEL),
+    "seasonalcycle": lambda: plot_seasonalcycle(data=_field("month"), data_labels=["model"], loglevel=LOGLEVEL),
+    "seasonalcycle_difference": lambda: plot_seasonalcycle_difference(
+        data=_field("month"), ref_data=_field("month", seed=1), loglevel=LOGLEVEL
+    ),
+    "lat_lon_profiles": lambda: plot_lat_lon_profiles(data=_field("lat"), loglevel=LOGLEVEL),
+    "seasonal_lat_lon_profiles": lambda: plot_seasonal_lat_lon_profiles(
+        seasonal_data=[_field("lat", seed=s) for s in range(4)], loglevel=LOGLEVEL
+    ),
+    "histogram": lambda: plot_histogram(data=_field("center_of_bin"), loglevel=LOGLEVEL),
+    "hovmoller": lambda: plot_hovmoller(data=_field("time", "lat", "lon"), return_fig=True, loglevel=LOGLEVEL),
+    "vertical_profile": lambda: plot_vertical_profile(_field("plev", "lat"), var="tas", return_fig=True, loglevel=LOGLEVEL),
+    "vertical_profile_diff": lambda: plot_vertical_profile_diff(
+        _field("plev", "lat"), _field("plev", "lat", seed=1), var="tas", return_fig=True, loglevel=LOGLEVEL
+    ),
+    "vertical_lines": lambda: plot_vertical_lines(_field("plev"), labels=["model"], loglevel=LOGLEVEL),
+    "boxplot": lambda: boxplot(fldmeans=[_field("time").to_dataset()], model_names=["model"], variables=["tas"]),
+    "index_plot": lambda: index_plot(_field("time"), loglevel=LOGLEVEL),
+    "indexes_plot": lambda: indexes_plot([_field("time"), _field("time", seed=1)], loglevel=LOGLEVEL),
+    "gregory_monthly": lambda: plot_gregory_monthly(_field("time"), _field("time", seed=1), loglevel=LOGLEVEL),
+    "gregory_annual": lambda: plot_gregory_annual(_field("time"), _field("time", seed=1), loglevel=LOGLEVEL),
+}
+
+
+@pytest.mark.graphics
+@pytest.mark.parametrize("make_figure", DEFAULT_FIGURES.values(), ids=DEFAULT_FIGURES.keys())
+def test_default_figure_width_and_layout(make_figure):
+    """Every default figure has the common width and a constrained (or compressed) layout engine"""
+    result = make_figure()
+    fig = result[0] if isinstance(result, tuple) else result
+
+    assert fig.get_figwidth() == DEFAULT_FIGURE_WIDTH
+    assert isinstance(fig.get_layout_engine(), ConstrainedLayoutEngine)
+    plt.close(fig)
+
+
+# Core plot functions with a legend_fontsize argument, called with one labelled line
+LEGEND_FIGURES = {
+    "timeseries": lambda **kw: plot_timeseries(monthly_data=_field("time"), data_labels=["model"], loglevel=LOGLEVEL, **kw),
+    "seasonalcycle": lambda **kw: plot_seasonalcycle(data=_field("month"), data_labels=["model"], loglevel=LOGLEVEL, **kw),
+    "lat_lon_profiles": lambda **kw: plot_lat_lon_profiles(data=_field("lat"), data_labels=["model"], loglevel=LOGLEVEL, **kw),
+    "histogram": lambda **kw: plot_histogram(data=_field("center_of_bin"), data_labels=["model"], loglevel=LOGLEVEL, **kw),
+}
+
+
+@pytest.mark.graphics
+@pytest.mark.parametrize("make_figure", LEGEND_FIGURES.values(), ids=LEGEND_FIGURES.keys())
+def test_legend_fontsize(make_figure):
+    """The legend follows the style size, unless legend_fontsize is given"""
+    fig, ax = make_figure()
+    style_size = FontProperties(size=plt.rcParams["legend.fontsize"]).get_size_in_points()
+    assert ax.get_legend().get_texts()[0].get_fontsize() == style_size
+    plt.close(fig)
+
+    fig, ax = make_figure(legend_fontsize="medium")
+    assert ax.get_legend().get_texts()[0].get_fontsize() == FontProperties(size="medium").get_size_in_points()
+    plt.close(fig)
+
+
+@pytest.mark.graphics
+def test_plot_seasonalcycle_difference_values():
+    """The bottom panel draws data minus reference, in the same colour as the top panel, around a zero line"""
+    data, ref = _field("month"), _field("month", seed=1)
+    fig, (ax, ax_diff) = plot_seasonalcycle_difference(
+        data=data,
+        ref_data=ref,
+        std_data=_field("month", seed=2) ** 2,
+        data_labels=["model"],
+        ref_label="obs",
+        loglevel=LOGLEVEL,
+    )
+
+    # Lines are cycle-extended: December first, January last
+    diff_line, zero_line = ax_diff.get_lines()
+    assert diff_line.get_ydata()[1:13] == pytest.approx((data - ref).values)
+    assert zero_line.get_ydata() == pytest.approx(np.zeros(14))
+    assert diff_line.get_color() == ax.get_lines()[0].get_color()
+    assert ax_diff.get_title() == "Difference from obs"
+    assert ax_diff.get_legend() is None
+    plt.close(fig)
