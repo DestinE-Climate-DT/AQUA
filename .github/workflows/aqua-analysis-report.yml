@@ -1,6 +1,6 @@
 name: AQUA analysis report
 
-# Every day, take the report of the latest run of the AQUA analysis monitor
+# Every day, take the errors reported by the latest run of the AQUA analysis monitor
 # (https://climate-web.polito.it/aqua-analysis/), the one written by `aqua analysis`, and open an issue with it.
 # If the issue is already open it is updated (new title with the run date, report as a comment).
 # If the latest run has no errors the open issue is closed.
@@ -39,10 +39,12 @@ jobs:
           fi
           echo "result=failure" >> "$GITHUB_OUTPUT"
           echo "title=$(echo "$RUN" | jq -r '"[Analysis] Errors in the \(.model) \(.exp) run of \(.run_start[:10])"')" >> "$GITHUB_OUTPUT"
-          # The report is public in the issue: drop the lines with user, host and run directory, and any path of the HPC machine
+          # The issue is about the errors: keep only the tools with problems and drop the output and memory sections.
+          # The report is public: drop the lines with user, host and run directory, and any path of the HPC machine.
           mkdir report
           curl -fsS -u "$AQUA_MONITOR_USER:$AQUA_MONITOR_PASSWORD" "$DATA/reports/$ID.md" \
-            | sed -E '/^\| (Config|Run directory|Host|User) \|/d; s#/(pfs|users|home|scratch)/[^[:space:]`)]*#<path>#g' > report/report.md
+            | sed -E '/^\| (Config|Run directory|Host|User) \|/d; /^\| ✅ OK \|/d; s#/(pfs|users|home|scratch)/[^[:space:]`)]*#<path>#g' \
+            | awk '/^## /{skip = ($0 == "## Output files" || $0 == "## Memory and wall time")} !skip' > report/report.md
 
       - name: Upload the report
         if: steps.report.outputs.result == 'failure'
