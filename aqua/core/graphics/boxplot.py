@@ -162,6 +162,21 @@ def boxplot(
     else:
         ax.set_ylabel("Values (various units)", labelpad=12)
 
-    ax.legend(loc="upper right", fontsize="medium")
+    _legend_above(fig, ax)
     ax.grid(True)
     return fig, ax
+
+
+def _legend_above(fig, ax):
+    """Models in one row between the title and the boxes, with a smaller text if the row is wider than the axes."""
+    ncol = len(ax.get_legend_handles_labels()[1])
+    kwargs = {"loc": "lower center", "bbox_to_anchor": (0.5, 1), "ncol": ncol, "frameon": False}
+    legend = ax.legend(fontsize="medium", **kwargs)
+    legend.set_in_layout(False)  # otherwise the layout shrinks the axes to fit a row wider than them
+    fig.draw_without_rendering()  # the axes width is known only after the layout
+    ratio = ax.get_window_extent().width / legend.get_window_extent().width
+    if ratio < 1:  # 5% margin, as text widths do not scale exactly with the font size
+        legend = ax.legend(fontsize=0.95 * ratio * plt.rcParams["font.size"], **kwargs)
+    # matplotlib does not raise the title above a legend
+    legend_top = (legend.get_window_extent().y1 - ax.get_window_extent().y1) * 72 / fig.dpi
+    ax.set_title(ax.get_title(), pad=plt.rcParams["axes.titlepad"] + legend_top)
