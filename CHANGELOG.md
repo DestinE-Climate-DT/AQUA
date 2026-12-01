@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 Unreleased in the current development version (target v1.2.5):
 
 Complete list:
+- Single maps with symmetric colorbar take vmin/vmax from the 99th percentile (#3435)
 - Graphics: longitude and latitude ticks at round values (#3426)
 - New `cmor-to-eccodes` fixer for CMOR variables needing sign or unit changes, and fixes to the eccodes convention (#3422)
 - Field statistics work with single precision coordinates: the area alignment tolerance follows the coordinate precision (#3421)
