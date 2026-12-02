@@ -1,0 +1,54 @@
+---
+name: review-tests
+description: Independent review of the tests added or changed by a pull request, run by a reviewer that did not write them. Use when asked to review the tests of a PR or branch.
+---
+
+# Review tests (independent reviewer)
+
+Procedure for principle 8 of the Test Design Principles in `AGENTS.common.md`. The rules live there; this file only says how to apply them. You review and propose. You do not edit the tests or the source of the pull request.
+
+## 1. Inputs (nothing else)
+
+- The linked issue and its acceptance criteria.
+- The public API diff: changed signatures, docstrings, `CHANGELOG.md`.
+- The added or changed tests.
+- The existing `tests/` tree and `tests/conftest.py`.
+
+Do not read the author's description of the tests, the commit narrative or the implementation to decide what a test should assert. Read the implementation only in step 5, to choose the lines to break. If the issue has no acceptance criteria, report it and derive the behaviours from the public API, labelling them as inferred.
+
+## 2. Behaviour map
+
+List the behaviours the issue requires. For each test, name the behaviour it protects. A test that maps to none is a candidate for `drop`.
+
+## 3. Redundancy
+
+For each new test, search `tests/` for an existing test that already owns the behaviour (same entry point, same dataset). Verdict `merge into <test>` when it can be extended or parametrized.
+
+## 4. Oracle independence
+
+Flag tests that copy logic from the source to compute the expected value, regenerate references from the new code, widen a tolerance, mock the unit under test, or assert only that something ran (`is not None`, no value).
+
+## 5. Sensitivity (manual mutation)
+
+1. Create a scratch worktree of the branch; never edit the checkout of the author. Select code with `PYTHONPATH` as in the worktree rules; do not install into a shared environment.
+2. Choose 3–5 changed source lines that carry behaviour: a comparison, a constant, an operator, a condition, a skipped call such as `log_history`.
+3. For each line, break it with one small edit, run only the tests that should cover it, record pass or fail, then restore with `git checkout -- <file>`.
+4. A mutation that no test catches is a finding: name the line, the edit and the behaviour left unprotected.
+5. Remove the scratch worktree with `git worktree remove`. Confirm the branch is untouched with `git status`.
+
+## 6. Cost and rules
+
+Heavy retrievals or `rebuild=True` for one assertion, `sleep`, unseeded random data, missing or wrong marker, writes outside `tmp_path`, non-parametrized grids.
+
+## 7. Report
+
+One table, one row per test, sorted by priority:
+
+| Test | Behaviour | Verdict | Priority | Confidence | Why |
+|---|---|---|---|---|---|
+
+- Verdict: `keep`, `merge into <test>`, `drop` or `strengthen`.
+- Priority: serious, high, low, negligible.
+- Confidence: Verified, High, Medium or Low with its basis, as in "Reporting Confidence" in `AGENTS.common.md`. A sensitivity result you ran is Verified; a redundancy judgment from reading is High at most.
+
+After the table add a short list of unprotected behaviours found in step 5 and of acceptance criteria with no test. If everything is fine, say so in one line; do not invent findings.

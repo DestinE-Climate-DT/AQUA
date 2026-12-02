@@ -282,7 +282,7 @@ New and refactored tests verify behaviour, not coverage. Coverage is a diagnosti
 4. **No change to scientific results**
    - Reference values come from `main` before the change and are never regenerated from the new code. Tolerances are tight and never widened to make a test pass; compute the oracle in the dtype of the code under test instead.
    - Source fixes go in separate pull requests. A bug exposed by a test is left failing (never edited to pass, never `xfail`), with its docstring pointing to an issue that documents it.
-   - A test must be able to fail: break the covered source line by hand (or run mutation testing, e.g. `mutmut`, on the changed lines) and see it fail. Surviving mutants on changed lines are listed in the pull request as untested behaviour.
+   - A test must be able to fail: break the covered source line by hand (never committed) and see it fail. Mutations that no test catches are listed in the pull request as untested behaviour.
 5. **Integration over unit**
    - Default to the public entry points with real collaborators on the existing test data; assert the result and its provenance (`history`, `units`, `AQUA_*` attributes).
    - Unit tests are for pure functions with many cheap cases, error branches the pipeline cannot reach, and exact synthetic oracles. Do not test `_private` methods.
@@ -297,9 +297,10 @@ New and refactored tests verify behaviour, not coverage. Coverage is a diagnosti
    - Prefer oracles that do not come from the code under test: references from `main`, exact synthetic cases, invariants and metamorphic relations (e.g. regridding a constant field returns the constant; a conservative regrid preserves the global mean). A snapshot of current output is allowed only when it comes from `main`. Property-based tests (Hypothesis) only after the dependency is agreed (see [External Dependencies](#external-dependencies)).
 8. **Independent test review on every pull request that touches tests**
    - A separate agent (new session, not the author) reviews the tests. Input: the issue, the public API diff, the tests and the existing `tests/` tree; not the author's reasoning or summary. A human can ask for it at any time.
-   - It checks, in this order: (a) redundancy with existing tests; (b) each test maps to a requirement, not just to lines; (c) oracle independence; (d) sensitivity: breaking a changed source line, or mutation testing on the changed lines, makes the test fail; (e) cost: heavy retrievals, sleeps, unseeded randomness; (f) repository test rules (markers, `tmp_path`).
+   - It checks, in this order: (a) redundancy with existing tests; (b) each test maps to a requirement, not just to lines; (c) oracle independence; (d) sensitivity: it breaks a few changed source lines by hand (3–5, in a scratch worktree, restored afterwards) and checks that the relevant tests fail; (e) cost: heavy retrievals, sleeps, unseeded randomness; (f) repository test rules (markers, `tmp_path`).
    - Report: one table, one row per test, verdict `keep`, `merge into <test>`, `drop` or `strengthen`, with priority (serious, high, low, negligible) and a confidence label (see [Reporting Confidence](#reporting-confidence)). The reviewer proposes; it does not edit the tests.
    - The author addresses or rebuts each row before the pull request is marked ready for review.
+   - The procedure is the `review-tests` skill, kept in the AQUA-core repository (`.claude/skills/review-tests/SKILL.md`, read it directly if your agent does not load skills; [raw URL](https://raw.githubusercontent.com/DestinE-Climate-DT/AQUA/main/.claude/skills/review-tests/SKILL.md) from other repositories).
 
 Repository-specific details (tolerances, markers, fixtures, grids, coverage tooling) live in each repository's `AGENTS.repo.md`.
 
