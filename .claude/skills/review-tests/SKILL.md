@@ -7,6 +7,15 @@ description: Independent review of the tests added or changed by a pull request,
 
 Procedure for principle 8 of the Test Design Principles in `AGENTS.common.md`. The rules live there; this file only says how to apply them. You review and propose. You do not edit the tests or the source of the pull request.
 
+## 0. Rules to read first
+
+Do not rely on them being already in your context. Before anything else read, from this repository's checkout and only these sections, not the whole files:
+
+- `AGENTS.common.md`: "Test Design Principles" and "Reporting Confidence".
+- `AGENTS.repo.md`: "Test Design Principles" (tolerances, isolation, markers) and "Test Assets and CI Selection".
+
+If a file or section cannot be read, report it and stop. The rules are not copied into this skill on purpose: they would diverge.
+
 ## 1. Inputs (nothing else)
 
 - The linked issue and its acceptance criteria: `gh pr view <n> --json closingIssuesReferences`, then `gh issue view <issue>`. Use the PR text only if no issue is linked, and label the criteria as inferred.
