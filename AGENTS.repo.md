@@ -35,33 +35,15 @@ These instructions apply only to the AQUA-core repository. Read them after
 
 ## Test Design Principles
 
-New and refactored tests follow six principles (rationale and batch plan: issue #3309). A test must fail when the code is wrong; raising coverage is not enough.
+Follow the eight Test Design Principles of `AGENTS.common.md` (rationale and batch plan: issue #3309). AQUA-core specifics, by principle (P1–P8):
 
-1. **Easy to review, minimal mocks**
-   - Mock only the network, FDB and clock. Never mock the unit under test or its internal methods; use `monkeypatch`, not global `patch`.
-   - Every assertion checks a value (hard-coded reference or independent oracle). Errors use `pytest.raises(..., match=)`.
-   - The test name states the behaviour; a one-line docstring says what wrong code would make it fail.
-   - Tests write only under `tmp_path` and never touch the installed `~/.aqua`, the current directory or the network. The session runs on a private `AQUA_CONFIG` (`tests/utils_tests/config.py`) and fails if new files appear in the repository root.
-   - One batch of changes is one PR, tests only, within the size budget of `AGENTS.common.md`.
-2. **Time maintained or reduced**
-   - Retrieve once, in a session fixture. No new heavy retrieval or `rebuild=True` for a single assertion.
-   - No `sleep`, no unseeded random data: each test passes alone, in random order and under `-n --dist loadgroup`.
-3. **Coverage maintained or increased**
-   - Per-module branch coverage must not go down. Delete or merge a test only if the coverage diff shows nothing is lost, and say which test covers it now.
-   - A branch that no public path reaches gets a small unit test, or is reported as dead code.
-   - A missing optional dependency (FDB, network) gives an explicit skip with a reason, never a silent pass.
-4. **No change to scientific results**
-   - Reference values come from `main` before the refactoring and are never regenerated from the new code. Tolerances are tight and never widened to make a test pass. Compare numbers and arrays with `pytest.approx` and xarray objects with `xr.testing.assert_equal` (or `assert_allclose` with its defaults); no `np.allclose`, `np.isclose`, `np.testing.assert_allclose` or hand-written `abs(a - b) < tol`. Use only three tolerances, defined in `tests/utils_tests`: the pytest default (`pytest.approx(value)`, rel=1e-6) first; `rel=APPROX_REL` (1e-4) only when 1e-6 is not achievable (regridding weights, dask reductions, platform floating point); `abs=APPROX_ABS` (1e-3) for machine-dependent fractions such as land fractions. Never use a tolerance that covers the difference between the values the test must distinguish; any other value is an exception that needs a comment explaining why. Compute the oracle in the dtype of the code under test (e.g. float64 when it promotes float32 data), instead of widening the tolerance.
-   - Source fixes go in separate PRs; a bug exposed by a test is left failing (never edited to pass, never `xfail`), with its docstring pointing to an issue that documents the problem, never hidden by a weaker assertion.
-   - Check a new assertion by breaking the source line it covers by hand and seeing the test fail.
-5. **Integration over unit**
-   - Default to the public entry points (`Reader`, the accessor, `Drop`, the console in-process) with real collaborators on the existing test data; assert the result and its provenance (`history`, `units`, `AQUA_*` attributes).
-   - Unit tests are for pure functions with many cheap cases, error branches the pipeline cannot reach, and exact synthetic oracles. Do not test `_private` methods.
-   - Graphics is the exception: call the plot function and assert on the `Axes`.
-6. **Reduce the number of tests and avoid redundancy**
-   - One behaviour, one owning test: before adding a test, search for an existing one and extend or parametrize it.
-   - If an integration test already covers a branch, do not add a unit test for it. A test never re-implements the source logic to compute its expected value.
-   - Shared setup lives once in a session fixture in `tests/conftest.py`: no alias fixtures, no second copy of the same dataset or `Reader`.
+- **P1 Review and isolation**: tests write only under `tmp_path` and never touch the installed `~/.aqua`, the current directory or the network. The session runs on a private `AQUA_CONFIG` (`tests/utils_tests/config.py`) and fails if new files appear in the repository root.
+- **P2 Time**: no `rebuild=True` for a single assertion; tests must pass under `-n --dist loadgroup`.
+- **P3 Coverage**: per-module branch coverage must not go down.
+- **P4 Scientific results**: compare numbers and arrays with `pytest.approx` and xarray objects with `xr.testing.assert_equal` (or `assert_allclose` with its defaults); no `np.allclose`, `np.isclose`, `np.testing.assert_allclose` or hand-written `abs(a - b) < tol`. Use only three tolerances, defined in `tests/utils_tests`: the pytest default (`pytest.approx(value)`, rel=1e-6) first; `rel=APPROX_REL` (1e-4) only when 1e-6 is not achievable (regridding weights, dask reductions, platform floating point); `abs=APPROX_ABS` (1e-3) for machine-dependent fractions such as land fractions. Never use a tolerance that covers the difference between the values the test must distinguish; any other value is an exception that needs a comment explaining why. Compute the oracle in the dtype of the code under test (e.g. float64 when it promotes float32 data).
+- **P5 Integration**: public entry points are `Reader`, the accessor, `Drop` and the console in-process. Graphics is the exception: call the plot function and assert on the `Axes`.
+- **P6 Redundancy**: shared fixtures live in `tests/conftest.py`.
+- **P8 Independent review**: besides the common checks, the reviewer verifies the markers of [Test Assets and CI Selection](#test-assets-and-ci-selection) and that the grids are parametrized.
 
 ## Integration Checklist
 
