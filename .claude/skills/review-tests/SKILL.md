@@ -9,10 +9,12 @@ Procedure for principle 8 of the Test Design Principles in `AGENTS.common.md`. T
 
 ## 1. Inputs (nothing else)
 
-- The linked issue and its acceptance criteria.
+- The linked issue and its acceptance criteria: `gh pr view <n> --json closingIssuesReferences`, then `gh issue view <issue>`. Use the PR text only if no issue is linked, and label the criteria as inferred.
 - The public API diff: changed signatures, docstrings, `CHANGELOG.md`.
 - The added or changed tests.
 - The existing `tests/` tree and `tests/conftest.py`.
+
+Get the diff restricted to tests and public API, never the whole commit: `git diff <base>..<head> -- tests/ CHANGELOG.md <public API files>` (a plain `git show` or `git diff` also prints the implementation and the commit narrative).
 
 Do not read the author's description of the tests, the commit narrative or the implementation to decide what a test should assert. Read the implementation only in step 5, to choose the lines to break. If the issue has no acceptance criteria, report it and derive the behaviours from the public API, labelling them as inferred.
 
@@ -30,9 +32,11 @@ Flag tests that copy logic from the source to compute the expected value, regene
 
 ## 5. Sensitivity (manual mutation)
 
-1. Create a scratch worktree of the branch; never edit the checkout of the author. Select code with `PYTHONPATH` as in the worktree rules; do not install into a shared environment.
-2. Choose 3–5 changed source lines that carry behaviour: a comparison, a constant, an operator, a condition, a skipped call such as `log_history`.
-3. For each line, break it with one small edit, run only the tests that should cover it, record pass or fail, then restore with `git checkout -- <file>`.
+1. Create a scratch worktree of the branch (`git worktree add <path> <commit> --detach`); never edit the checkout of the author. Select code with `PYTHONPATH` as in the worktree rules; do not install into a shared environment.
+   - Before mutating, run `python -c "import aqua.core; print(aqua.core.__file__)"` with that `PYTHONPATH`: it must print the scratch worktree. If the import fails because the environment has an older `smmregrid`, add the `smmregrid` checkout to `PYTHONPATH` (read-only) and say so in the report.
+   - Test assets: symlink the main clone's `AQUA_tests` into the worktree (it must be listed in `.git/info/exclude`) and remove the symlink before `git worktree remove`.
+2. Choose 3–5 changed source lines that carry behaviour, and vary the kind of mutation: flip a comparison, swap `min`/`max`, change a constant up and down, drop a guard or a call such as `log_history`, pick the wrong operand or dtype. Prefer parameter-space mutations (constants, dtype or operand choice) over cosmetic ones.
+3. For each line, break it with one small edit, run only the tests that should cover it (e.g. `pytest -k <class> -q -p no:cacheprovider`), record pass or fail, then restore with `git checkout -- <file>`. A small script that replaces a string (asserting it occurs exactly once) and restores with `git checkout` is faster and safer than manual edits.
 4. A mutation that no test catches is a finding: name the line, the edit and the behaviour left unprotected.
 5. Remove the scratch worktree with `git worktree remove`. Confirm the branch is untouched with `git status`.
 
@@ -42,7 +46,7 @@ Heavy retrievals or `rebuild=True` for one assertion, `sleep`, unseeded random d
 
 ## 7. Report
 
-One table, one row per test, sorted by priority:
+One table, one row per added or changed test, sorted by priority. Add rows marked "existing" for tests already in the tree that also constrain the changed behaviour, since they decide whether a mutation is caught:
 
 | Test | Behaviour | Verdict | Priority | Confidence | Why |
 |---|---|---|---|---|---|
