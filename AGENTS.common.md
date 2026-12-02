@@ -262,6 +262,68 @@ def method(self, arg1, arg2=None):
 - Favour `pytest.mark.parametrize` over duplicated test bodies
 - Verify that Dataset-level attributes (especially `history`) survive slicing (`.sel()`) and are present in written output files — attribute loss through slicing or DataArray→Dataset conversion is a common silent failure
 
+### Test Design Principles
+
+New and refactored tests verify behaviour, not coverage. Coverage is a diagnostic, never a goal: a test exists because a behaviour users rely on must not break, not because a line is unexecuted. A test must fail when the code is wrong.
+
+1. **Easy to review, minimal mocks**
+   - Mock only the network, FDB and clock. Never mock the unit under test or its internal methods; use `monkeypatch`, not global `patch`.
+   - Every assertion checks a value (hard-coded reference or independent oracle). Errors use `pytest.raises(..., match=)`.
+   - The test name states the behaviour; a one-line docstring says what wrong code would make it fail.
+   - One batch of changes is one pull request, tests only, within the size budget of [Scope and size](#scope-and-size).
+2. **Time maintained or reduced**
+   - Retrieve once, in a session fixture. No new heavy retrieval for a single assertion.
+   - No `sleep`, no unseeded random data: each test passes alone, in random order and in parallel.
+3. **Coverage as a regression guard, not a target**
+   - Coverage must not go down, but it is never the reason to add a test, and a coverage percentage is not evidence of test quality.
+   - Delete or merge a test only if the coverage diff shows nothing is lost, and say which test covers it now.
+   - A branch that no public path reaches gets a small unit test, or is reported as dead code.
+   - A missing optional dependency (FDB, network) gives an explicit skip with a reason, never a silent pass.
+4. **No change to scientific results**
+   - Reference values come from `main` before the change and are never regenerated from the new code. Tolerances are tight and never widened to make a test pass; compute the oracle in the dtype of the code under test instead.
+   - Source fixes go in separate pull requests. A bug exposed by a test is left failing (never edited to pass, never `xfail`), with its docstring pointing to an issue that documents it.
+   - A test must be able to fail: break the covered source line by hand (never committed) and see it fail. Mutations that no test catches are listed in the pull request as untested behaviour.
+5. **Integration over unit**
+   - Default to the public entry points with real collaborators on the existing test data; assert the result and its provenance (`history`, `units`, `AQUA_*` attributes).
+   - Unit tests are for pure functions with many cheap cases, error branches the pipeline cannot reach, and exact synthetic oracles. Do not test `_private` methods.
+6. **Reduce the number of tests and avoid redundancy**
+   - One behaviour, one owning test: before adding a test, search for an existing one and extend or parametrize it.
+   - If an integration test already covers a branch, do not add a unit test for it. A test never re-implements the source logic to compute its expected value.
+   - Shared setup lives once in a session fixture: no alias fixtures, no second copy of the same dataset or `Reader`.
+7. **Design from behaviour**
+   - Derive tests from requirements (the linked issue, its acceptance criteria, the docstring, the public API), not from the implementation, a coverage report or the lines of the diff.
+   - Write a test plan in the pull request before the tests: behaviour → oracle → owning test (existing, extended or new). No row, no test.
+   - Where possible write the tests before the implementation and confirm they fail on `main` for the right reason.
+   - Prefer oracles that do not come from the code under test: references from `main`, exact synthetic cases, invariants and metamorphic relations (e.g. regridding a constant field returns the constant; a conservative regrid preserves the global mean). A snapshot of current output is allowed only when it comes from `main`. Property-based tests (Hypothesis) only after the dependency is agreed (see [External Dependencies](#external-dependencies)).
+8. **Independent test review on every pull request that touches tests**
+   - A separate agent (new session, not the author) reviews the tests. Input: the issue, the public API diff, the tests and the existing `tests/` tree; not the author's reasoning or summary. A human can ask for it at any time.
+   - It checks, in this order: (a) redundancy with existing tests; (b) each test maps to a requirement, not just to lines; (c) oracle independence; (d) sensitivity: it breaks a few changed source lines by hand (3–5, in a scratch worktree, restored afterwards) and checks that the relevant tests fail; (e) cost: heavy retrievals, sleeps, unseeded randomness; (f) repository test rules (markers, `tmp_path`).
+   - Report: one table, one row per test, verdict `keep`, `merge into <test>`, `drop` or `strengthen`, with priority (serious, high, low, negligible) and a confidence label (see [Reporting Confidence](#reporting-confidence)). The reviewer proposes; it does not edit the tests.
+   - The author addresses or rebuts each row before the pull request is marked ready for review.
+   - The procedure is the `review-tests` skill, kept in the AQUA-core repository (`.claude/skills/review-tests/SKILL.md`, read it directly if your agent does not load skills; [raw URL](https://raw.githubusercontent.com/DestinE-Climate-DT/AQUA/main/.claude/skills/review-tests/SKILL.md) from other repositories).
+
+Repository-specific details (tolerances, markers, fixtures, grids, coverage tooling) live in each repository's `AGENTS.repo.md`.
+
+---
+
+## Reporting Confidence
+
+Every non-trivial claim about code, behaviour, a change or a test result carries a confidence label and its basis, so humans know what to check first.
+
+| Label | Meaning | Typical basis |
+|---|---|---|
+| **Verified** (~100%) | Observed in this session | Ran the code or test and saw the result; read the exact lines |
+| **High** (>90%) | Strongly supported, not executed | Read the relevant code and traced it; documented behaviour |
+| **Medium** (60–90%) | Plausible inference | Pattern from similar code; partial reading |
+| **Low** (<60%) | Guess or recall | Memory, no check made |
+
+- Format: `claim — [High: read reader.py:210, not run]`. Short and inline, not a separate essay.
+- Always state the basis (ran / read file:line / inferred / remembered). A label without a basis is not valid.
+- Do not inflate: "Verified" only for what was actually run or read in this session. Never present memory of an API or a library behaviour as Verified.
+- For Medium or Low claims, say the cheapest check that would raise confidence.
+- Apply the labels to: root-cause diagnoses, "this change does not affect X" statements, test outcomes, scientific-result equivalence and review findings. Skip them for trivial or purely descriptive statements.
+- In pull request bodies add one line `Confidence:` listing what was Verified and what remains unverified (e.g. not run on HPC, not run with real FDB data).
+
 ---
 
 ## Integration Checklist
