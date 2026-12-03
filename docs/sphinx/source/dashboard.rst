@@ -78,12 +78,6 @@ Additional options
     Alternate config file for make_contents (default is ``config.grouping.yaml`` in the ``analysis`` folder
     of the project, see :ref:`aqua_analysis_project`, under ``AQUA_CONFIG`` or ``~/.aqua``).
 
-.. option:: -p <project>, --project <project>
-
-    Take the default config file from the ``analysis`` folder of this project instead of the active one.
-    It is ignored when ``-c`` is given; without ``-c``, it stops with an error on an installation that predates
-    project support.
-
 .. option:: --no-ensemble
 
     Compatibility flag to process experiments with old 3-level structure (``catalog/model/experiment``).

@@ -12,7 +12,7 @@ Complete list:
 - New `aqua project set` and `aqua project list` commands to select the active project, and `ConfigContext.project` to read it (#3410)
 - Breaking: plugins must declare the plugin contract v2 and are installed in per-project folders; new `aqua check` command to validate an installation (#3412)
 - New `aqua project add`, `update` and `remove` commands, with extra project files; breaking: `aqua install` only installs core and diagnostics (#3416)
-- `aqua analysis` and `aqua push` read the configuration of the active project, selectable with `-p/--project` (#3418)
+- `aqua analysis` and `aqua push` read the configuration of the active project (#3418)
 - The `project` key of `config-aqua.yaml` lists the installed projects, the active one first, as `catalog` does (#3414)
 - Plugin contract keys named after the owner: `project` (`analysis`, `collections`: `~/.aqua/<dir>/<project>`), `exclusive` (whole folders of one project) and `shared` (entries added to `tools`, `templates`), replacing `config`, `flat`, `files` and `templates`. `tools` is no longer per project: `~/.aqua/tools/<tool>`, read whatever the active project. Any project can add its `templates` entries, and core installs all of its own: the analysis templates are now in `~/.aqua/templates/analysis`; an update stops if a shared entry belongs to another package (#3414)
 - Grids, fixes and styles are read in layers: `core` (always), the active project and `custom` (files added with `aqua grids|fixes|styles add`, kept by updates); an entry defined twice is an error; the `reader.fixer` and `reader.regrid` keys of `config-aqua.yaml` are removed; installations made before the layers must be created again with `aqua install` (#3447)

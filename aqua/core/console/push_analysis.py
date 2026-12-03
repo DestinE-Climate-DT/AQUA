@@ -18,7 +18,6 @@ from dateutil.tz import tzlocal
 
 from aqua import __version__ as aqua_version
 from aqua.core.configurer import ConfigContext
-from aqua.core.configurer.context import PROJECT_ENV
 from aqua.core.logger import log_configure
 
 from .make_contents import main as make_contents
@@ -35,7 +34,6 @@ def push_parser(parser=None):
     parser.add_argument("exps", help="Experiment path or a text file listing experiments")
     parser.add_argument("-b", "--bucket", default="aqua-web", help="Name of the S3 bucket to publish to")
     parser.add_argument("-c", "--config", help="Configuration file path (default: config.grouping.yaml of the project)")
-    parser.add_argument("-p", "--project", help="Project whose grouping file is used, instead of the active one")
     parser.add_argument("--no-ensemble", action="store_true", help="Do not assume ensemble structure")
     parser.add_argument("-f", "--format", default=",".join(FORMATS), help=f"Formats to publish (default: {','.join(FORMATS)})")
     parser.add_argument(
@@ -230,8 +228,6 @@ def push_options(args):
     formats = tuple(fmt.strip() for fmt in args.format.split(","))
     if not formats or any(fmt not in FORMATS for fmt in formats):
         raise ValueError(f"--format must be a comma-separated selection of {', '.join(FORMATS)}")
-    if args.project:
-        os.environ[PROJECT_ENV] = args.project  # overrides the active project
     config = args.config
     if config is None:
         config = os.path.join(ConfigContext(loglevel=args.loglevel).get_project_folder("analysis"), "config.grouping.yaml")

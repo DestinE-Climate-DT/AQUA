@@ -69,13 +69,6 @@ so that the script can be used in a batch job or in a workflow. These override c
     in the ``analysis`` folder of the project, see :ref:`aqua_analysis_project`.
     An explicit config file wins over the project folder.
 
-.. option:: -p <project>, --project <project>
-
-    The project to use for this run instead of the active one: the default config file is taken from
-    ``analysis/<project>`` and ``AQUA_PROJECT`` is set to ``<project>`` for the diagnostic tools.
-    Without ``--config``, it stops with an error on an installation that predates project support:
-    run ``aqua install`` to upgrade it.
-
 .. option:: --regrid <target_grid>
 
     The target grid to use for regridding the data.
@@ -186,15 +179,16 @@ Projects
 An installation can hold the configuration of several projects, each in its own subfolder of the
 project-scoped configuration folders (e.g. ``~/.aqua/analysis/<project>``); one of them is the active project
 (see :ref:`aqua-project-context`).
-``aqua analysis`` takes its default configuration file from the ``analysis`` folder of the active project,
-or of the installed project selected with ``-p/--project``.
+``aqua analysis`` takes its default configuration file from the ``analysis`` folder of the active project:
+to run another installed project, make it active with ``aqua project set <project>``, or give its configuration
+file with ``--config``.
 
 Before reading the configuration file, ``aqua analysis`` exports the project name (e.g. ``diagnostics``) as
 ``AQUA_PROJECT``: the file can use it as ``${AQUA_PROJECT}``, and the diagnostic tools inherit it, so they read
 the configuration of the same project.
 On an installation that predates project support (no ``project`` key in ``config-aqua.yaml``)
-only an explicit ``--config`` works: the default configuration file is refused, and ``-p`` only sets ``AQUA_PROJECT``,
-which such an installation ignores. Run ``aqua install`` to upgrade the installation.
+only an explicit ``--config`` works: the default configuration file is refused. Run ``aqua install`` to upgrade
+the installation.
 
 Configuration file
 ------------------
