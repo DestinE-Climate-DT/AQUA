@@ -41,3 +41,23 @@ grids:
     path: "{{ grids }}/HealPix/hpz8_nested_atm.nc"
     space_coord: ["cell"]
     cdo_options: "--force"
+
+  # HEALPix grids built by CDO from their name: no grid file to download, any land-sea mask
+  # (also varying in time or along the vertical) is taken from the data by smmregrid skipna.
+  # The same grid serves atmosphere and ocean data, 2d and 3d.
+  hpz3-nested-skipna:
+    path:
+      skipna: hp8_nested
+    cdo_options: "--force"
+  hpz7-nested-skipna:
+    path:
+      skipna: hp128_nested
+    cdo_options: "--force"
+  hpz9-nested-skipna:
+    path:
+      skipna: hp512_nested
+    cdo_options: "--force"
+  hpz10-nested-skipna:
+    path:
+      skipna: hp1024_nested
+    cdo_options: "--force"

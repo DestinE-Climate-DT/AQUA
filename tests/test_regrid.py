@@ -8,6 +8,7 @@ from utils_tests import APPROX_ABS, APPROX_REL, LOGLEVEL
 from aqua import Reader, Regridder
 from aqua.core.regridder.filename_handler import FilenameHandler
 from aqua.core.regridder.grid_dict_handler import GridDictHandler
+from aqua.core.util import load_multi_yaml
 
 
 @pytest.fixture(
@@ -330,6 +331,47 @@ class TestRegridder:
             xr.testing.assert_allclose(skipna.where(both), masked.where(both))
         # the mask still varies with the level
         assert rgd.avg_so.isel(level=6).isnull().sum() > rgd.avg_so.isel(level=0).isnull().sum()
+
+    @pytest.mark.parametrize(
+        "zoom, cdo_name", [(3, "hp8_nested"), (7, "hp128_nested"), (9, "hp512_nested"), (10, "hp1024_nested")]
+    )
+    def test_hpz_skipna_grid_definition(self, zoom, cdo_name):
+        """The hpz<zoom>-nested-skipna grid is the CDO HEALPix name of its nside: a wrong nside would fail"""
+        reader = Reader(model="FESOM", exp="hpz3", source="monthly-2d", areas=False, loglevel=LOGLEVEL)
+        cfg = load_multi_yaml(folder_path=reader.grids_folder, definitions=reader.machine_paths["paths"])
+
+        grid = GridDictHandler(cfg, loglevel=LOGLEVEL).normalize_grid_dict(f"hpz{zoom}-nested-skipna")
+        assert grid["path"] == {"skipna": cdo_name}
+        assert grid["cdo_options"] == "--force"
+
+    def test_hpz_skipna_grid_matches_ocean_grid_file(self, tmp_path):
+        """FESOM hpz3 on the CDO-name skipna grid reproduces the regridding with the ocean grid file (its land mask)"""
+        reader = Reader(
+            model="FESOM",
+            exp="hpz3",
+            source="monthly-2d",
+            regrid="r100",
+            regrid_method="ycon",
+            rebuild=True,
+            loglevel=LOGLEVEL,
+        )
+        data = reader.retrieve()
+        ref = reader.regrid(data)
+
+        cfg = load_multi_yaml(folder_path=reader.grids_folder, definitions=reader.machine_paths["paths"])
+        cfg["paths"] = {"weights": str(tmp_path), "areas": str(tmp_path)}
+        regridder = Regridder(cfg, src_grid_name="hpz3-nested-skipna", data=data.isel(time=0), loglevel=LOGLEVEL)
+        assert regridder.skipna and not regridder.error
+        regridder.weights(tgt_grid_name="r100", regrid_method="ycon", rebuild=True)
+        rgd = regridder.regrid(data)
+
+        assert list(regridder.smmregridder) == ["skipna"]
+        assert rgd.sizes["lon"] == 360 and rgd.sizes["lat"] == 180
+        for var in ref.data_vars:
+            # same land mask, up to the cells at the border of the mask: the values agree where both are defined
+            assert float(rgd[var].isnull().mean()) == pytest.approx(float(ref[var].isnull().mean()), abs=APPROX_ABS)
+            both = rgd[var].notnull() & ref[var].notnull()
+            xr.testing.assert_allclose(rgd[var].where(both), ref[var].where(both))
 
     def test_skipna_combined_keys(self):
         """The 'skipna' path key cannot be combined with other keys"""

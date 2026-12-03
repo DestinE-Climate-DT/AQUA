@@ -593,6 +593,9 @@ As an example, we use the healpix grid for ICON and tco1279 for IFS:
   A path value can be the reserved word ``data``: the grid is then taken from the dataset itself,
   as for grids without ``path``. ``path: {skipna: data}`` is the default ``lon-lat-skipna`` grid
   (regular lon-lat data with missing values varying in time).
+  A path value can also be a CDO grid name, as in the ``hpz3-nested-skipna``, ``hpz7-nested-skipna``,
+  ``hpz9-nested-skipna`` and ``hpz10-nested-skipna`` grids (``path: {skipna: hp128_nested}``): CDO builds the HEALPix grid
+  so there is no grid file to download, and the same grid serves atmosphere and ocean data, 2d and 3d.
 - ``space_coord``: The space coordinate how coordinates are defined and used for interpolation.
   There is an automatic guessing routine, but this is a bit costly so it is better to specify this if possible.
 - ``masked``: (if applicable): Keys to define variables which are masked.
