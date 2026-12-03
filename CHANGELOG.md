@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 Unreleased in the current development version (target v1.2.5):
 
 Complete list:
+- New `hpz3-nested-skipna`, `hpz7-nested-skipna`, `hpz9-nested-skipna` and `hpz10-nested-skipna` HEALPix grids built by CDO from their name: no grid file to download, land-sea mask taken from the data (#3450)
 - Graphics: boxplot legend in one row between the title and the boxes, with a smaller text when wider than the axes (#3442)
 - Graphics: implementation of the official ClimateDT font (#3440)
 - Single maps with symmetric colorbar take vmin/vmax from the 99th percentile (#3435)
