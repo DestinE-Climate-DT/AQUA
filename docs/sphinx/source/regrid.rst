@@ -98,7 +98,7 @@ The idea of the regridder is first to generate the weights for the interpolation
 then to use them for each regridding operation.
 The ``Reader`` generates the regridding weights automatically (with CDO) if not already
 existent and stored in a directory specified in the ``config/catalogs/<catalog-name>/machine.yaml`` file
-or set with the ``aqua grids set <path>`` command (see :ref:`aqua-grids`).
+or set with the ``aqua grids path <path>`` command (see :ref:`aqua-grids`).
 If the ``machine.yaml`` is used, a ``default`` argument will be used as path if no machine name match is found.
 
 In other words, weights are computed externally by CDO (an operation that needs to be done only once) and
@@ -161,7 +161,9 @@ The list is available in the ``aqua/core/config/grids/default.yaml`` file.
     an s to the corresponding convention defined above (e.g. ``r100s`` ).
 
 .. note::
-    Inside the ``aqua/core/config/grids`` directory, it is possible to define custom grids that can be used in the regridding process.
+    Custom grids can be defined in a YAML file added with ``aqua grids add <file>``, in the ``custom`` layer of the grids
+    (see :ref:`aqua-layers`), and then used in the regridding process. A grid already defined by AQUA core or by the
+    active project cannot be redefined: give it a new name, or propose the change to AQUA with a pull request.
     Grids supported by CDO can be used directly as target grids. CDO options needed by the target grid (``cdo_options``) are used
     when generating the weights.
 

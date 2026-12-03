@@ -75,7 +75,7 @@ To add a new catalog to the AQUA catalog we need to create a
 new folder that will contain the configuration files.
 
 You can create the folder where you prefer and then add it to the
-available catalogs with the ``aqua add`` command (see :ref:`aqua-add`).
+available catalogs with the ``aqua catalog add`` command (see :ref:`aqua-add`).
 This will copy or link the required files, allowing to have your custom catalog
 folder under version control if needed.
 
@@ -140,11 +140,11 @@ More informations about how to add them can be found in the :ref:`add-data` sect
 Adding the catalog to the AQUA package
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-This is done with the ``aqua add`` command.
+This is done with the ``aqua catalog add`` command.
 
 .. code-block:: bash
 
-    aqua add new_catalog -e /path/to/your/catalog/new_catalog
+    aqua catalog add new_catalog -e /path/to/your/catalog/new_catalog
 
 .. note::
     This command will create a symbolic link to the new catalog in the ``$AQUA/config/catalogs`` directory.
@@ -368,6 +368,60 @@ This can be done by adding the following line to your `.bashrc` or `.bash_profil
     export AQUA_CONFIG=/path/to/config_files
 
 This will make clear for the code where to find the AQUA catalog and the configuration files.
+
+.. _aqua-project-context:
+
+Active project and project folders
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+The configuration folders ``analysis`` and ``collections`` are project folders:
+each project installs its files in ``<configdir>/<folder>/<project>`` (see :ref:`aqua-project`).
+The ``tools`` and ``templates`` folders are instead shared by core and by all the projects, and do not depend
+on the active one: the files of a tool are in ``<configdir>/tools/<tool>``.
+The ``project`` key of ``config-aqua.yaml`` (written by ``aqua install`` and the ``aqua project`` verbs) lists the
+installed projects, as a single name or a list: the first one is the active project, unless the ``AQUA_PROJECT``
+environment variable selects another installed one. ``AQUA_PROJECT`` is the way to run one command on another
+project without changing the active one (e.g. two ``aqua analysis`` in parallel on two projects): it applies to
+everything that reads the configuration, the Reader and DROP included.
+Installations that predate project support (no ``project`` key, flat ``<configdir>/<folder>`` layout)
+have no project, whatever ``AQUA_PROJECT`` says, and are not supported: they must be upgraded with ``aqua install``.
+
+.. _aqua-layers:
+
+Grids, fixes and styles: the layers
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+The ``grids``, ``fixes`` and ``styles`` folders are made of layers, each a subfolder:
+
+- ``core``: installed by AQUA core and always read; ``aqua update`` replaces it;
+- ``<project>``: one per project shipping grids, fixes or styles, read only for the active project;
+- ``custom``: your files, added with ``aqua grids|fixes|styles add`` (see :ref:`aqua-fixes`) or written by
+  ``aqua grids build``; read if present, whatever the active project, and never touched by ``aqua update``.
+
+The Reader, the fixer and the graphics read the existing layers together (``ConfigContext.get_layered_folders``).
+There is no priority between layers: a grid or fix defined in two of them (same section, same name), or a style
+file present in two of them, is an error naming both files. An entry of AQUA core cannot be overridden locally:
+add yours under a new name, and propose a change of AQUA core with a pull request. The console checks this for every
+installed project when a file is added, a project is added, updated or set, and in ``aqua check``.
+An installation made before the layers (flat ``grids``, ``fixes`` or ``styles``) is refused with a message:
+save your own files, create the installation again with ``aqua install`` and add them back with ``aqua <noun> add``. The ``default.yaml`` files of core
+(``grids/core/default.yaml``, ``fixes/core/default.yaml``) are read from the core layer only.
+
+In Python code, the active project and its folders are resolved by ``ConfigContext``:
+
+.. code-block:: python
+
+    from aqua.core.configurer import ConfigContext
+
+    context = ConfigContext()
+    context.projects                      # installed projects, the active one first, e.g. ["diagnostics", "claima"]
+    context.project                       # e.g. "diagnostics", or None for an installation without project
+    context.get_project_folder("analysis")  # <configdir>/analysis/<project>
+
+``get_project_folder`` accepts only ``analysis`` and ``collections`` (``catgen`` and ``tools`` are not project folders)
+and raises ``FileNotFoundError`` if no project is set, asking to run ``aqua install``, if the active project is not
+among the installed ones (e.g. a wrong ``AQUA_PROJECT``), or if the folder does not exist, naming the folder and the
+active project: there is no fallback from one project to another.
 
 Add new catalogs as developer
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

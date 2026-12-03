@@ -8,6 +8,7 @@ import os
 import shutil
 import sys
 
+from aqua.core.configurer.context import CUSTOM_LAYER, LAYERED_FOLDERS
 from aqua.core.gridbuilder import GridDeployer
 from aqua.core.lock import SafeFileLock
 from aqua.core.util import dump_yaml, load_multi_yaml, load_yaml
@@ -16,27 +17,29 @@ from aqua.core.util import dump_yaml, load_multi_yaml, load_yaml
 class FilesMixin:
     """Mixin for AQUA file operations"""
 
-    def fixes_add(self, args):
-        """Add a fix file
+    def file_add(self, args):
+        """Add a grids, fixes or styles file, as given by the noun of the command
 
         Args:
             args (argparse.Namespace): arguments from the command line
         """
-        compatible = self._check_file(kind="fixes", file=args.file)
-        if compatible:
-            self._file_add(kind="fixes", file=args.file, link=args.editable)
+        # _check_file logs the reason: as for the other nouns, nothing added is a failure
+        if not self._check_file(kind=args.command, file=args.file):
+            sys.exit(1)
+        self._file_add(kind=args.command, file=args.file, link=args.editable)
 
-    def grids_add(self, args):
-        """Add a grid file
+    def file_list(self, args):
+        """List the grids, fixes or styles files read by AQUA, layer by layer: core, active project, custom
 
         Args:
             args (argparse.Namespace): arguments from the command line
         """
-        compatible = self._check_file(kind="grids", file=args.file)
-        if compatible:
-            self._file_add(kind="grids", file=args.file, link=args.editable)
+        self._check()
+        for folder in self.configurer.get_layered_folders(args.command):
+            print(f"AQUA current installed {args.command} in {folder}:")
+            self._list_folder(folder)
 
-    def grids_set(self, args):
+    def grids_path(self, args):
         """
         Set the grids (and concurrently the weights and areas) paths in the config-aqua.yaml
         This will override the grids paths defined in the individual catalogs
@@ -79,7 +82,7 @@ class FilesMixin:
         Deploy the grids selected by the user, which can specify a source_grid_name.
 
         Since by default every catalog has is own grids folder,
-        this utility allows to deploy the grids only if the grids_set method has been
+        this utility allows to deploy the grids only if the grids_path method has been
         used to set the grids path in the config-aqua.yaml file.
 
         Args:
@@ -89,10 +92,10 @@ class FilesMixin:
         grid_deployer.deploy(source_grid_name=args.source_grid_name)
 
     def _file_add(self, kind, file, link=False):
-        """Add a personalized file to the fixes/grids folder
+        """Add a personalized file to the fixes/grids/styles folder
 
         Args:
-            kind (str): the kind of file to be added, either 'fixes' or 'grids'
+            kind (str): the kind of file to be added: 'fixes', 'grids' or 'styles'
             file (str): the file to be added
             link (bool): whether to add the file as a link or not
         """
@@ -100,8 +103,9 @@ class FilesMixin:
         file = os.path.abspath(file)
         self._check()
         basefile = os.path.basename(file)
-        pathfile = f"{self.configpath}/{kind}/{basefile}"
+        pathfile = os.path.join(self.configpath, kind, CUSTOM_LAYER, basefile)
         if not os.path.exists(pathfile):
+            os.makedirs(os.path.dirname(pathfile), exist_ok=True)
             if link:
                 self.logger.info("Linking %s to %s", file, pathfile)
                 os.symlink(file, pathfile)
@@ -112,59 +116,84 @@ class FilesMixin:
             self.logger.error("%s for file %s already installed, or a file with the same name exists", kind, file)
             sys.exit(1)
 
-    def remove_file(self, args):
-        """Add a personalized file to the fixes/grids folder
+    def file_remove(self, args):
+        """Remove a grids, fixes or styles file, as given by the noun of the command
 
         Args:
-            kind (str): the kind of file to be added, either 'fixes' or 'grids'
-            file (str): the file to be added
+            args (argparse.Namespace): arguments from the command line
         """
 
         self._check()
         kind = args.command
         file = os.path.basename(args.file)
-        pathfile = f"{self.configpath}/{kind}/{file}"
-        if os.path.exists(pathfile):
-            self.logger.info("Removing %s", pathfile)
-            if os.path.islink(pathfile):
-                os.unlink(pathfile)
-            else:
-                os.remove(pathfile)
+        pathfile = os.path.join(self.configpath, kind, CUSTOM_LAYER, file)
+        # lexists: an editable file whose source is gone is a dangling link, still to be removed
+        if os.path.lexists(pathfile):
+            self._remove_target(pathfile)
         else:
             self.logger.error("%s file %s is not installed in AQUA, cannot remove it", kind, file)
             sys.exit(1)
 
-    def _check_file(self, kind, file=None):
+    def _check_file(self, kind, file):
         """
-        Check if a new file can be merged with AQUA load_multi_yaml()
-        It works also without a new file to check that the existing files are compatible
+        Check if a new file can be added to the custom layer: it must exist (a matplotlib ``.mplstyle`` file for
+        styles), and no entry, or style name, may then be defined twice for any installed project.
 
         Args:
-            kind (str): the kind of file to be added, either 'fixes' or 'grids'
+            kind (str): the kind of file to be added: 'fixes', 'grids' or 'styles'
             file (str): the file to be added
         """
-        if kind not in ["fixes", "grids"]:
-            raise ValueError("Kind must be either fixes or grids")
+        if kind not in LAYERED_FOLDERS:
+            raise ValueError("Kind must be fixes, grids or styles")
 
         self._check()
-        try:
-            _ = (
-                load_multi_yaml(folder_path=f"{self.configpath}/{kind}", filenames=[file])
-                if file is not None
-                else load_multi_yaml(folder_path=f"{self.configpath}/{kind}")
-            )
-
-            if file is not None:
-                self.logger.debug("File %s is compatible with the existing files in %s", file, kind)
-
-            return True
-        except Exception as e:
-            if file is not None:
-                if not os.path.exists(file):
-                    self.logger.error("%s is not a valid file!", file)
-                else:
-                    self.logger.error("It is not possible to add the file %s to the %s folder", file, kind)
-            else:
-                self.logger.error("Existing files in the %s folder are not compatible", kind)
-            self.logger.error(e)
+        if not os.path.isfile(file) or (kind == "styles" and not file.endswith(".mplstyle")):
+            self.logger.error("%s is not a valid %s file!", file, "matplotlib style (.mplstyle)" if kind == "styles" else kind)
             return False
+        errors = self._layer_clashes(kind=kind, file=file)
+        for error in errors:
+            self.logger.error("Cannot add %s: %s", file, error)
+        return not errors
+
+    def _layer_clashes(self, projects=None, kind=None, file=None):
+        """What reading grids, fixes and styles would refuse: entries (or style files) defined in more than one layer.
+
+        Args:
+            projects (list, optional): projects whose layer is read in turn; default: every installed one, or none.
+            kind (str, optional): layered folder where ``file`` is added to the custom layer.
+            file (str, optional): a file about to be added.
+
+        Returns:
+            list: one error message per folder and project
+        """
+        errors = []
+        for project in projects if projects is not None else self._installed_projects() or [None]:
+            for folder in LAYERED_FOLDERS:
+                try:
+                    layers = self.configurer.get_layered_folders(folder, project=project)
+                except FileNotFoundError as e:  # an installation made before the layers
+                    errors.append(str(e))
+                    continue
+                new = [file] if file and folder == kind else []
+                if folder == "styles":
+                    names = [os.path.basename(f) for f in new]
+                    names += [name for layer in layers for name in os.listdir(layer) if name.endswith(".mplstyle")]
+                    twice = sorted({name for name in names if names.count(name) > 1})
+                    error = f"style {', '.join(twice)} defined in more than one layer" if twice else None
+                else:
+                    try:
+                        load_multi_yaml(folder_path=layers, filenames=new or None, check_duplicates=True)
+                        error = None
+                    except Exception as e:  # a duplicated entry, or a file that cannot be merged
+                        error = str(e)
+                if error:
+                    errors.append(f"{folder}{f' with project {project}' if project else ''}: {error}")
+        return errors
+
+    def _exit_on_layer_clashes(self, what, **kwargs):
+        """Exit with the errors of ``_layer_clashes``, if any, each prefixed by ``what``."""
+        errors = self._layer_clashes(**kwargs)
+        for error in errors:
+            self.logger.error("%s: %s", what, error)
+        if errors:
+            sys.exit(1)
