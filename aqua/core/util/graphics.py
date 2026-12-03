@@ -346,7 +346,7 @@ def set_ticks(
         data (xr.DataArray): Data to plot.
         fig (matplotlib.figure.Figure): Figure.
         ax (matplotlib.axes._subplots.AxesSubplot): Axes.
-        nticks (tuple): Number of ticks for x and y axes.
+        nticks (tuple): Maximum number of ticks for x and y axes, placed at round values within the data range.
         lon_name (str): Name of the longitude coordinate.
         lat_name (str): Name of the latitude coordinate.
         ticks_rounding (int, optional): Number of digits to round the ticks.
@@ -371,9 +371,9 @@ def set_ticks(
         logger.critical("No longitude coordinate found, setting default values")
         lon_min = -180
         lon_max = 180
-    step = (lon_max - lon_min) / (nxticks - 1)
-    xticks = np.arange(lon_min, lon_max + 1, step)
+    xticks = cticker.LongitudeLocator(nbins=nxticks - 1).tick_values(lon_min, lon_max)
     xticks = ticks_round(ticks=xticks, round_to=ticks_rounding)
+    xticks = xticks[(xticks >= lon_min) & (xticks <= lon_max)]
     logger.debug("Setting longitude ticks to %s", xticks)
     ax.set_xticks(xticks, crs=proj)
     lon_formatter = cticker.LongitudeFormatter()
@@ -394,9 +394,9 @@ def set_ticks(
         logger.critical("No latitude coordinate found, setting default values")
         lat_min = -90
         lat_max = 90
-    step = (lat_max - lat_min) / (nyticks - 1)
-    yticks = np.arange(lat_min, lat_max + 1, step)
+    yticks = cticker.LatitudeLocator(nbins=nyticks - 1).tick_values(lat_min, lat_max)
     yticks = ticks_round(ticks=yticks, round_to=ticks_rounding)
+    yticks = yticks[(yticks >= lat_min) & (yticks <= lat_max)]
     logger.debug("Setting latitude ticks to %s", yticks)
     ax.set_yticks(yticks, crs=proj)
     lat_formatter = cticker.LatitudeFormatter()
@@ -517,6 +517,27 @@ def prettify_levels(vmin: float, vmax: float, nlevels: int) -> np.ndarray:
     levels = np.arange(start, vmax + best_step * 0.5, best_step)
 
     return np.round(levels, decimals=get_decimals(best_step))
+
+
+def prettify_limit(limit: float, nlevels: int = 11) -> float:
+    """
+    Round up a symmetric colorbar limit so that its level boundaries are round numbers.
+
+    Args:
+        limit (float): Positive limit of the colorbar ``[-limit, limit]``.
+        nlevels (int): Number of colorbar levels. Defaults to 11.
+
+    Returns:
+        float: The rounded limit, at most a third larger. Non-positive values are returned unchanged.
+    """
+    if not np.isfinite(limit) or limit <= 0:
+        return limit
+    # The boundaries are multiples of limit / nlevels: round it to a short number.
+    # The tolerance keeps a step that is already round, e.g. 0.06 / 0.01 = 5.999999999999999
+    raw_step = limit / nlevels
+    magnitude = 10 ** np.floor(np.log10(raw_step))
+    step = next(m * magnitude for m in [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10] if m * magnitude >= raw_step * (1 - 1e-9))
+    return float(f"{step * nlevels:.12g}")
 
 
 def get_decimals(step: float) -> int:

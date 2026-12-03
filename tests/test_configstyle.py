@@ -1,5 +1,9 @@
+import os
+
 import matplotlib
+import matplotlib.pyplot as plt
 import pytest
+from matplotlib import font_manager
 
 from aqua.core.graphics import ConfigStyle
 from aqua.core.util import dump_yaml
@@ -51,3 +55,34 @@ class TestConfigStyle:
         (tmp_path / "styles" / "core" / "mine.mplstyle").write_text("lines.linewidth: 2\n")
         with pytest.raises(ValueError, match="Style mine is defined in more than one layer"):
             ConfigStyle(style="mine", configdir=str(tmp_path))
+
+    def test_default_style_uses_climatedt_font(self):
+        """Fails if the shipped Rajdhani font is not the default family or is added again at every plot."""
+        cs = ConfigStyle()
+        registered = len(font_manager.fontManager.ttflist)
+        ConfigStyle()
+        assert len(font_manager.fontManager.ttflist) == registered
+
+        # a set: matplotlib adds each SemiBold file twice, with the family name and its legacy name (e.g. "Rajdhani SemiBold")
+        fonts = font_manager.fontManager.ttflist
+        shipped = {os.path.basename(font.fname) for font in fonts if font.fname.startswith(cs.configdir)}
+        assert shipped == {"Rajdhani-Regular.ttf", "Rajdhani-SemiBold.ttf", "FiraSans-Regular.ttf", "FiraSans-SemiBold.ttf"}
+
+        for weight, expected in [
+            ("normal", "Rajdhani-Regular.ttf"),
+            (plt.rcParams["axes.titleweight"], "Rajdhani-SemiBold.ttf"),
+        ]:
+            font = font_manager.findfont(font_manager.FontProperties(weight=weight), fallback_to_default=False)
+            assert os.path.basename(font) == expected
+
+    def test_default_style_draws_glyphs_missing_in_rajdhani(self, recwarn, caplog):
+        """Fails if Greek letters and superscripts, missing in Rajdhani, are not drawn with Fira Sans,
+        or if a font of the list has no semibold weight for the titles."""
+        ConfigStyle()
+        fig, ax = plt.subplots()
+        # a size used nowhere else: matplotlib caches the font lookups and warns only at the first one
+        ax.set_title("ERA5 ±2σ ΔT [m² s⁻¹]", fontsize=17.3)
+        fig.canvas.draw()
+        plt.close(fig)
+        assert not [str(w.message) for w in recwarn if "missing from font" in str(w.message)]
+        assert not [record.message for record in caplog.records if "Failed to find font weight" in record.message]

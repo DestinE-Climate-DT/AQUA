@@ -12,6 +12,8 @@ AQUA supports in the available graphical functions the matplotlib styles.
 A default for the plot appearance is present in the ``aqua.mplstyle`` file (in ``aqua/core/config/styles``),
 and this includes all the default settings for the plot functions.
 This file can be modified to change the default appearance of the plots.
+The default font is Rajdhani, the Climate DT font, with Fira Sans for the lacking characters (e.g. Greek letters).
+Both are in the ``fonts`` subfolder of the styles, where other fonts (``.ttf``) for custom styles can be added.
 Font sizes (titles, axis labels, ticks, legends and figure titles) are set only there:
 they are relative to ``font.size``, so changing it rescales all the text of the figures.
 All figures share the same width, ``DEFAULT_FIGURE_WIDTH`` in ``aqua.core.default``, so that text looks equally large

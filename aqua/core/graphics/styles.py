@@ -1,8 +1,10 @@
 """Class to load the choosen style for graphical utilities."""
 
+import glob
 import os
 
 import matplotlib.pyplot as plt
+from matplotlib import font_manager
 
 from aqua.core.configurer import ConfigContext
 from aqua.core.logger import log_configure
@@ -40,13 +42,25 @@ class ConfigStyle(ConfigContext):
                 self.style = "aqua"
 
         # the style file is looked up in the layers of the styles folder: no priority, so at most one has it
-        candidates = [os.path.join(layer, self.style + ".mplstyle") for layer in self.get_layered_folders("styles")]
+        layers = self.get_layered_folders("styles")
+        candidates = [os.path.join(layer, self.style + ".mplstyle") for layer in layers]
         found = [file for file in candidates if os.path.exists(file)]
         if len(found) > 1:
             raise ValueError(f"Style {self.style} is defined in more than one layer: {', '.join(found)}")
         self.style_file = found[0] if found else candidates[0]
         self.logger.debug("Style file: %s", self.style_file)
+        for layer in layers:
+            self._register_fonts(os.path.join(layer, "fonts"))
         self.load_style()
+
+    def _register_fonts(self, font_dir: str):
+        """Make the fonts of a layer of the styles folder (e.g. the Climate DT font of core) available to matplotlib."""
+        # ConfigStyle runs at every plot: add each font once, as matplotlib would store duplicates
+        registered = {font.fname for font in font_manager.fontManager.ttflist}
+        for font_file in glob.glob(os.path.join(font_dir, "*.ttf")):
+            if font_file not in registered:
+                font_manager.fontManager.addfont(font_file)
+                self.logger.debug("Font %s added to matplotlib", font_file)
 
     def load_style(self):
         """Load the choosen style."""
