@@ -63,7 +63,7 @@ yaml.SafeLoader.add_constructor("tag:yaml.org,2002:merge", construct_yaml_merge)
 
 
 def load_multi_yaml(
-    folder_path: str | None = None,
+    folder_path: str | list | None = None,
     filenames: list | None = None,
     definitions: str | dict | None = None,
     check_duplicates: bool = False,
@@ -73,16 +73,17 @@ def load_multi_yaml(
     Load and merge yaml files.
     If a filenames list of strings is provided, only the yaml files with
     the matching full path will be merged.
-    If a folder_path is provided, all the yaml files in the folder will be merged.
+    If a folder_path is provided, all the yaml files in the folder will be merged;
+    a list of folders is merged in order.
 
     Args:
-        folder_path (str, optional): the path of the folder containing the yaml
+        folder_path (str or list, optional): the path of the folder (or folders) containing the yaml
                                         files to be merged.
         filenames (list, optional): the list of the yaml files to be merged.
         definitions (str or dict, optional): name of the section containing string template
                                                 definitions or a dictionary with the same
         check_duplicates (bool, optional): if True, raise a ValueError when the same entry is defined
-                                           in more than one file of the folder, since the result would
+                                           in more than one file of the folder(s), since the result would
                                            depend on the (arbitrary) file order. Default is False.
 
     Keyword Args:
@@ -203,7 +204,7 @@ def dump_yaml(outfile=None, cfg=None, typ="rt"):
 
 
 def _load_merge(
-    folder_path: str | None = None,
+    folder_path: str | list | None = None,
     filenames: list | None = None,
     definitions: str | dict | None = None,
     merged_dict: dict | None = None,
@@ -216,13 +217,13 @@ def _load_merge(
     or a list of yaml files into a dictionary.
 
     Args:
-        folder_path (str, optional):         the path of the folder containing the yaml
-                                             files to be merged.
+        folder_path (str or list, optional): the path of the folder (or folders, merged in order)
+                                             containing the yaml files to be merged.
         filenames (list, optional):          the list of the yaml files to be merged.
         definitions (str or dict, optional): name of the section containing string template
                                              definitions or a dictionary with the same content
         merged_dict (dict, optional):        the dictionary to be updated with the yaml files
-        check_duplicates (bool, optional):   raise if an entry is defined in more than one file of the folder
+        check_duplicates (bool, optional):   raise if an entry is defined in more than one file of the folder(s)
         loglevel (str, optional):            the loglevel to be used, default is 'WARNING'
 
     Returns:
@@ -230,7 +231,7 @@ def _load_merge(
 
     Raises:
         ValueError: if both folder_path and filenames are None or if both are not None,
-                    or if check_duplicates is True and an entry is defined in more than one file of the folder.
+                    or if check_duplicates is True and an entry is defined in more than one file of the folder(s).
     """
     logger = log_configure(log_name="yaml", log_level=loglevel)
 
@@ -243,32 +244,27 @@ def _load_merge(
     if filenames is None and folder_path is None:
         raise ValueError("ERROR: at least one between folder_path or filenames must be provided")
 
-    if filenames:  # Merging a list of files
-        logger.debug("Files to be merged: %s", filenames)
-        for filename in filenames:
-            yaml_dict = load_yaml(filename, definitions)
-            for key, value in yaml_dict.items():
-                merged_dict[key].update(value)
+    # the files given, then those of the folder(s) in order
+    files = list(filenames or [])
+    folders = [folder_path] if isinstance(folder_path, str) else folder_path or []
+    for folder in folders:
+        logger.debug("Folder to be merged: %s", folder)
+        if not os.path.exists(folder):
+            raise FileNotFoundError(f"ERROR: {folder} not found: it is required to have this folder!")
+        files += [os.path.join(folder, name) for name in os.listdir(folder) if name.endswith((".yml", ".yaml"))]
 
-    if folder_path:  # Merging all the files in a folder
-        logger.debug("Folder to be merged: %s", folder_path)
-        if not os.path.exists(folder_path):
-            raise FileNotFoundError(f"ERROR: {folder_path} not found: it is required to have this folder!")
-        defined_in = {}
-        for filename in os.listdir(folder_path):
-            if filename.endswith((".yml", ".yaml")):
-                file_path = os.path.join(folder_path, filename)
-                yaml_dict = load_yaml(file_path, definitions)
-                for key, value in yaml_dict.items():
-                    if check_duplicates and isinstance(value, dict):
-                        for name in value:
-                            if (key, name) in defined_in:
-                                raise ValueError(
-                                    f"ERROR: '{name}' in section '{key}' is defined in both "
-                                    f"{defined_in[(key, name)]} and {filename}"
-                                )
-                            defined_in[(key, name)] = filename
-                    merged_dict[key].update(value)
+    defined_in = {}
+    for file_path in files:
+        yaml_dict = load_yaml(file_path, definitions)
+        for key, value in yaml_dict.items():
+            if check_duplicates and isinstance(value, dict):
+                for name in value:
+                    if (key, name) in defined_in:
+                        raise ValueError(
+                            f"ERROR: '{name}' in section '{key}' is defined in both {defined_in[(key, name)]} and {file_path}"
+                        )
+                    defined_in[(key, name)] = file_path
+            merged_dict[key].update(value)
 
     logger.debug("Dictionary updated")
     logger.debug("Keys: %s", merged_dict.keys())

@@ -5,7 +5,7 @@ __version__ = "0.1.0"
 def get_install_dirs():
     return {
         "contract": 2,
-        "project": ["analysis"],
+        "project": ["analysis", "grids"],
         "exclusive": ["mock_flat"],
-        "shared": ["grids", "tools", "templates"],
+        "shared": ["tools", "templates"],
     }

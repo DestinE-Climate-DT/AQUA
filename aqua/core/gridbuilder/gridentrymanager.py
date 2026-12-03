@@ -10,6 +10,7 @@ import re
 from typing import Any, Dict, Optional
 
 from aqua.core.configurer import ConfigContext
+from aqua.core.configurer.context import CUSTOM_LAYER
 from aqua.core.lock.safelock import SafeFileLock
 from aqua.core.logger import log_configure
 from aqua.core.util import dump_yaml, load_yaml
@@ -38,8 +39,8 @@ class GridEntryManager:
             original_resolution (Optional[str]): The original resolution of the grid.
             loglevel (str): The logging level for the logger.
         """
-        # get useful paths
-        self.gridpath = ConfigContext().get_folder("grids")
+        # new grid entries are user files: they go in the custom layer, untouched by aqua update
+        self.gridpath = os.path.join(ConfigContext().get_config_dir(), "grids", CUSTOM_LAYER)
 
         # try to keep model and grid names as lowercase
         self.model_name = model_name.lower() if model_name else None
@@ -196,6 +197,7 @@ class GridEntryManager:
         if not os.path.exists(gridfile):
             if self.logger:
                 self.logger.info("Grid file %s does not exist, creating it", gridfile)
+            os.makedirs(os.path.dirname(gridfile), exist_ok=True)
             final_block = {"grids": {grid_entry_name: grid_block}}
             dump_yaml(gridfile, final_block)
         else:

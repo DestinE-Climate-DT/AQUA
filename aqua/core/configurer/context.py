@@ -10,12 +10,11 @@ Example:
     >>> context.projects  # installed projects, the active one first, e.g. ["diagnostics", "claima"]
     >>> context.project  # e.g. "diagnostics", or None for an installation without project
     >>> context.get_project_folder("analysis")  # ~/.aqua/analysis/<project>
+    >>> context.get_layered_folders("grids")  # ~/.aqua/grids/{core,<project>,custom}, those present
 """
 
 import os
 from functools import cached_property
-
-from jinja2 import Template
 
 from aqua.core.logger import log_configure
 from aqua.core.util.util import to_list
@@ -32,6 +31,12 @@ PROJECT_ENV = "AQUA_PROJECT"
 """Environment variable overriding the active project."""
 PROJECT_FOLDERS = ("analysis", "collections")
 """Configuration folders with one subfolder per project (catgen is not project-scoped)."""
+LAYERED_FOLDERS = ("fixes", "grids", "styles")
+"""Configuration folders read in layers: core, the active project and custom."""
+CORE_LAYER = "core"
+"""Subfolder of a layered folder installed by aqua-core, always read."""
+CUSTOM_LAYER = "custom"
+"""Subfolder of a layered folder holding the user files (``aqua <noun> add``), read if present."""
 PRE_PROJECT_MESSAGE = (
     f"No {PROJECT_KEY} set in {{config_file}}: this installation predates project support, run `aqua install` to upgrade it"
 )
@@ -198,33 +203,32 @@ class ConfigContext:
         """
         return self.machine
 
-    def _get_reader_folder(self, folder_name: str) -> str:
+    def get_layered_folders(self, name: str) -> list[str]:
         """
-        Extract the filenames for the reader for regrid and fixer
+        Return the layers of a layered configuration folder, in reading order.
+
+        The layers are ``<configdir>/<name>/core`` (always), then ``<configdir>/<name>/<project>`` for the active
+        project and ``<configdir>/<name>/custom``, each only if present. An entry defined in more than one layer
+        is an error for the readers: there is no priority between layers.
 
         Args:
-            folder_name (str): name of the folder to be extracted
+            name (str): Folder name, one of ``fixes``, ``grids``, ``styles``.
 
         Returns:
-            str: path of the folder
-        """
-        folder_path = self.config_dict["reader"].get(folder_name)
-        if folder_path is None:
-            raise KeyError(f"Folder name '{folder_name}' not found in reader configuration.")
-        folder_path = Template(folder_path).render(configdir=self.configdir)
-        if not os.path.exists(folder_path):
-            raise FileNotFoundError(f"Cannot find the {folder_name} folder in {folder_path}")
-        return folder_path
+            list[str]: Paths of the existing layers, core first.
 
-    def get_reader_folders(self) -> tuple[str, str]:
+        Raises:
+            ValueError: If ``name`` is not a layered folder.
+            FileNotFoundError: If the core layer is missing (installation made before the layers).
         """
-        Extract the filenames for the reader for regrid and fixer
+        if name not in LAYERED_FOLDERS:
+            raise ValueError(f"'{name}' is not a layered folder, choose among {', '.join(LAYERED_FOLDERS)}")
 
-        Returns:
-            Two strings for the path of the fixer and regrid folders
-        """
-
-        return self._get_reader_folder("fixer"), self._get_reader_folder("regrid")
+        core = os.path.join(self.configdir, name, CORE_LAYER)
+        if not os.path.isdir(core):
+            raise FileNotFoundError(f"Cannot find {core}: this installation predates it, run `aqua install` to upgrade it")
+        layers = [os.path.join(self.configdir, name, layer) for layer in (self.project, CUSTOM_LAYER) if layer]
+        return [core] + [layer for layer in layers if os.path.isdir(layer)]
 
     def get_folder(self, name: str) -> str:
         """

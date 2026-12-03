@@ -176,9 +176,9 @@ A plugin package needs two things:
        def get_install_dirs():
            return {
                "contract": 2,
-               "project": ["analysis", "collections"],
+               "project": ["analysis", "collections", "grids"],
                "exclusive": [],
-               "shared": ["grids", "tools"],
+               "shared": ["tools"],
            }
 
 The three keys say **who owns** what is installed. The folder names are relative to the ``aqua/<name>/config``
@@ -192,7 +192,8 @@ folder of the package (``aqua/<name>/templates`` for the shared ``templates``), 
      - Owner
      - Example (``aqua-diagnostics``)
    * - ``project``
-     - a subfolder named after the project: ``<config>/<dir>/<name>``. Only ``analysis`` and ``collections``.
+     - a subfolder named after the project: ``<config>/<dir>/<name>``. Only ``analysis``, ``collections`` and
+       the layered ``fixes``, ``grids`` and ``styles`` (see :ref:`aqua-layers`).
      - the project, in its own subfolder
      - ``analysis``, ``collections``
    * - ``exclusive``
@@ -200,8 +201,7 @@ folder of the package (``aqua/<name>/templates`` for the shared ``templates``), 
      - this project alone: no other package can write there
      - ``definitions``
    * - ``shared``
-     - one entry (file or folder) at a time: ``<config>/<dir>/<entry>``. Only ``grids``, ``fixes``, ``styles``,
-       ``tools`` and ``templates``.
+     - one entry (file or folder) at a time: ``<config>/<dir>/<entry>``. Only ``tools`` and ``templates``.
      - each package owns its entries, which sit next to those of core and of the other projects
      - ``tools`` (``tools/ecmean``, ...), ``templates`` (``templates/collections``)
 
@@ -212,9 +212,10 @@ Rules:
 - Missing keys default to an empty list and a single folder name is read as a one-item list.
   Unknown keys are rejected, with an error naming the package: among them ``config``, ``flat``, ``files`` and
   ``templates``, the names used before ``project``, ``exclusive`` and ``shared``.
-- ``project`` accepts only ``analysis`` and ``collections``, and at least one of them is mandatory:
-  these folders are what tells that a project is on disk. ``shared`` accepts only ``grids``, ``fixes``, ``styles``,
-  ``tools`` and ``templates``. Any other folder name is rejected.
+- ``project`` accepts only ``analysis``, ``collections``, ``fixes``, ``grids`` and ``styles``, and at least one of
+  ``analysis`` and ``collections`` is mandatory: these folders are what tells that a project is on disk.
+  ``shared`` accepts only ``tools`` and ``templates``. Any other folder name is rejected.
+  The names ``core`` and ``custom`` are reserved to the layers of grids, fixes and styles and cannot be projects.
 - In editable mode (``aqua project add <name> -e <path>``, ``<path>`` being the repository containing ``aqua/<name>/config``)
   the links are made at the ``<config>/<dir>/<name>`` level for the project folders, on the whole folder for the
   exclusive ones and on each entry for the shared ones,
@@ -227,7 +228,7 @@ Rules:
   ``fixes``, ``grids``, ``styles``, ``tools``, ``templates``, ``analysis``, ``collections``, ``catalogs``):
   to add something to these, use ``shared``.
 - The ``shared`` entries of a project are copied (linked in editable mode) one by one, at the first level of the
-  shared folder: a file such as ``grids/claima-grid.yaml``, or a folder such as ``tools/ecmean``, which is then
+  shared folder, such as the folder ``tools/ecmean``, which is then
   replaced as a whole by an update. Two packages cannot ship an entry with the same name: ``aqua project add`` stops
   if the entry already exists, ``aqua project update`` and ``aqua update`` if it belongs to core or to another
   installed project. So a project can add ``tools/<its tool>`` or ``templates/<its folder>``, but not a file inside
@@ -240,11 +241,9 @@ Rules:
 
 AQUA core is not a project, but its folders follow the same contract, with these exceptions:
 
-- it has no ``project`` folders, it is not listed by the ``project`` key and it is installed, updated and removed
-  only with the whole installation;
-- its ``exclusive`` folders are ``catgen``, ``data_model``, ``fixes``, ``grids`` and ``styles``. The last three are
-  at the same time the shared folders where the projects, and the user with ``aqua grids|fixes|styles add``,
-  add their entries: ``aqua update`` replaces them, then every project copies its entries again;
+- it is not listed by the ``project`` key and it is installed, updated and removed only with the whole installation;
+- its ``project`` folders are ``fixes``, ``grids`` and ``styles``, installed in their ``core`` layer
+  (``<config>/<dir>/core``, see :ref:`aqua-layers`); its ``exclusive`` folders are ``catgen`` and ``data_model``;
 - it ships nothing in ``tools``, which exists only once a project adds an entry to it.
 
 A package that is registered but cannot be imported (e.g. installed metadata left over after an incomplete
@@ -285,12 +284,12 @@ This command will update the configuration files of AQUA core and of every proje
 since they already point to the developer's own working copy.
 The installed projects are those listed by the ``project`` key of ``config-aqua.yaml``: a package available in the
 environment but not installed with ``aqua project add`` is not touched.
-Each project is refreshed as by ``aqua project update``, so the other projects are kept;
-the shared entries of the projects are copied again after core has replaced its folders.
+Each project is refreshed as by ``aqua project update``, so the other projects are kept,
+and the ``custom`` layers of grids, fixes and styles, where ``aqua grids|fixes|styles add`` puts your files,
+are never touched.
 The rule is the same for core and for the projects: an installed folder belongs to its package and is replaced.
-A file which the package does not ship is lost: one copied with e.g. ``aqua grids add``, one written by hand
-in a project folder, or one that the new version of the package removes or renames.
-Only links are kept: the shared entries of an editable project and the files added with ``-e``.
+A file which the package does not ship is lost: one written by hand in a core or project folder,
+or one that the new version of the package removes or renames. Only links are kept.
 Before a folder is replaced, a warning lists what is about to be removed and is not copied again.
 The checks are those of ``aqua project update``, done for every installed project before any change:
 if the package of one of them is missing from the environment or breaks the plugin contract, nothing is updated.
@@ -454,7 +453,7 @@ The ``project`` noun selects the AQUA project, i.e. the package shipping configu
 that AQUA uses: for example ``claima``, or ``diagnostics``, the default configuration installed by ``aqua install``
 (see :ref:`aqua-install`). Each project has its own subfolder in the project
 configuration folders ``analysis`` and ``collections`` (e.g. ``$HOME/.aqua/analysis/diagnostics``),
-while all the other folders (catalogs, grids, fixes, ``catgen``, ...) are shared.
+and in the layered ``grids``, ``fixes`` and ``styles`` if it ships any (see :ref:`aqua-layers`).
 The installed projects are listed by the ``project`` key of ``config-aqua.yaml``, as the catalogs are by the
 ``catalog`` key: the first one is the active project (a single project is written as a plain name).
 Another installed project can be selected with the ``AQUA_PROJECT`` environment variable
@@ -537,16 +536,16 @@ if none is left, the key stays empty until a project is installed.
 aqua {grids,fixes,styles} {add,remove,list}
 -------------------------------------------
 
-The ``grids``, ``fixes`` and ``styles`` nouns manage the files of the configuration folder with the same name:
-grids and fixes YAML files, and matplotlib style files (``.mplstyle``) used by the AQUA graphics.
-``add`` copies a file to the configuration folder, or creates a symbolic link if the editable mode is used.
-A copied file lasts until the next ``aqua update``, which replaces the folder and lists it in a warning.
-Use the editable mode to keep a file across updates.
-This is useful if a new external file is created and needs to be added to the available ones.
-A grids or fixes file is added only if it can be merged with the files already installed.
+The ``grids``, ``fixes`` and ``styles`` nouns manage your own files in the ``custom`` layer of the configuration
+folder with the same name (see :ref:`aqua-layers`): grids and fixes YAML files, and matplotlib style files
+(``.mplstyle``) used by the AQUA graphics.
+``add`` copies a file to ``<config>/<noun>/custom``, or creates a symbolic link if the editable mode is used:
+the custom layer is read whatever the active project and is never touched by ``aqua update``.
+A grids or fixes file is added only if none of its entries is already defined in a layer (core, active project,
+custom), and a style only if no layer has a style with the same name: there is no priority between layers.
 A file which cannot be added (missing, not mergeable, not a ``.mplstyle`` for styles, or with a name already installed)
 stops the command with an error and exit code 1.
-``remove`` removes a file (or its link), ``list`` lists the installed files.
+``remove`` removes a file (or its link) of the custom layer, ``list`` lists the files of every layer read.
 
 .. option:: <file>
 
@@ -621,7 +620,7 @@ aqua grids build
 
 This subcommand is used to build grids from sources. Given a specific ``Reader()`` source, it tries to build a grid file based on the data available.
 This is available for regular, healpix, curvilinear grids. Partial support for unstructured grids is also available, while gaussian grids are not supported yet.
-It also create the correspondent grid entry in the grid file in the ``config/grids`` folder.
+It also creates the grid entry in a grid file of the ``custom`` layer, ``<config>/grids/custom`` (see :ref:`aqua-layers`).
 
 The following options are available for ``aqua grids build``:
 

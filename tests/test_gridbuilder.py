@@ -18,7 +18,7 @@ class TestPolytopeGridBuilder:
 
     pytestmark = [pytest.mark.polytope]
 
-    grid_dir = ConfigContext().get_folder("grids")
+    grid_dir = os.path.join(ConfigContext().get_config_dir(), "grids", "custom")
 
     def test_grid_healpix_polytope_atm2d(self, tmp_path):
         """Test the GridBuilder class with a HEALPix grid."""
@@ -56,7 +56,7 @@ class TestBasicGridBuilder:
 
     pytestmark = [pytest.mark.aqua]
 
-    grid_dir = ConfigContext().get_folder("grids")
+    grid_dir = os.path.join(ConfigContext().get_config_dir(), "grids", "custom")
 
     @pytest.mark.parametrize("rebuild", [False, True])
     def test_grid_regular(self, tmp_path, rebuild, ifs_tco79_long_areasfalse_fixfalse_reader):

@@ -8,6 +8,7 @@ import os
 import shutil
 import sys
 
+from aqua.core.configurer.context import CUSTOM_LAYER
 from aqua.core.gridbuilder import GridDeployer
 from aqua.core.lock import SafeFileLock
 from aqua.core.util import dump_yaml, load_multi_yaml, load_yaml
@@ -28,15 +29,15 @@ class FilesMixin:
         self._file_add(kind=args.command, file=args.file, link=args.editable)
 
     def file_list(self, args):
-        """List the installed grids, fixes or styles files, as given by the noun of the command
+        """List the grids, fixes or styles files read by AQUA, layer by layer: core, active project, custom
 
         Args:
             args (argparse.Namespace): arguments from the command line
         """
         self._check()
-        folder = os.path.join(self.configpath, args.command)
-        print(f"AQUA current installed {args.command} in {folder}:")
-        self._list_folder(folder)
+        for folder in self.configurer.get_layered_folders(args.command):
+            print(f"AQUA current installed {args.command} in {folder}:")
+            self._list_folder(folder)
 
     def grids_path(self, args):
         """
@@ -102,15 +103,15 @@ class FilesMixin:
         file = os.path.abspath(file)
         self._check()
         basefile = os.path.basename(file)
-        pathfile = f"{self.configpath}/{kind}/{basefile}"
+        pathfile = os.path.join(self.configpath, kind, CUSTOM_LAYER, basefile)
         if not os.path.exists(pathfile):
+            os.makedirs(os.path.dirname(pathfile), exist_ok=True)
             if link:
                 self.logger.info("Linking %s to %s", file, pathfile)
                 os.symlink(file, pathfile)
             else:
                 self.logger.info("Installing %s to %s", file, pathfile)
                 shutil.copy(file, pathfile)
-                self.logger.info("%s is a copy: `aqua update` will remove it. Add it with -e to keep it", pathfile)
         else:
             self.logger.error("%s for file %s already installed, or a file with the same name exists", kind, file)
             sys.exit(1)
@@ -125,7 +126,7 @@ class FilesMixin:
         self._check()
         kind = args.command
         file = os.path.basename(args.file)
-        pathfile = f"{self.configpath}/{kind}/{file}"
+        pathfile = os.path.join(self.configpath, kind, CUSTOM_LAYER, file)
         # lexists: an editable file whose source is gone is a dangling link, still to be removed
         if os.path.lexists(pathfile):
             self._remove_target(pathfile)
@@ -135,9 +136,9 @@ class FilesMixin:
 
     def _check_file(self, kind, file=None):
         """
-        Check if a new file can be merged with AQUA load_multi_yaml()
-        It works also without a new file to check that the existing files are compatible.
-        Styles are matplotlib style files, not YAML: only their extension is checked.
+        Check if a new file can be merged with the layers read by AQUA (core, active project, custom): no entry,
+        or style name, may be defined twice. It works also without a new file to check the existing files.
+        Styles are matplotlib style files, not YAML: their extension and name are checked.
 
         Args:
             kind (str): the kind of file to be added: 'fixes', 'grids' or 'styles'
@@ -147,17 +148,20 @@ class FilesMixin:
             raise ValueError("Kind must be fixes, grids or styles")
 
         self._check()
+        layers = self.configurer.get_layered_folders(kind)
         if kind == "styles":
-            if file is not None and not (os.path.isfile(file) and file.endswith(".mplstyle")):
+            if file is None:
+                return True
+            if not (os.path.isfile(file) and file.endswith(".mplstyle")):
                 self.logger.error("%s is not a valid matplotlib style file (.mplstyle)!", file)
+                return False
+            existing = [layer for layer in layers if os.path.exists(os.path.join(layer, os.path.basename(file)))]
+            if existing:
+                self.logger.error("Style %s is already defined in %s", os.path.basename(file), existing[0])
                 return False
             return True
         try:
-            _ = (
-                load_multi_yaml(folder_path=f"{self.configpath}/{kind}", filenames=[file])
-                if file is not None
-                else load_multi_yaml(folder_path=f"{self.configpath}/{kind}")
-            )
+            load_multi_yaml(folder_path=layers, filenames=[file] if file else None, check_duplicates=True)
 
             if file is not None:
                 self.logger.debug("File %s is compatible with the existing files in %s", file, kind)

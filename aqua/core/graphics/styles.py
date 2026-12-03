@@ -39,9 +39,12 @@ class ConfigStyle(ConfigContext):
             else:
                 self.style = "aqua"
 
-        style_dir = os.path.join(self.configdir, "styles")
-        filename = self.style + ".mplstyle"
-        self.style_file = os.path.join(style_dir, filename)
+        # the style file is looked up in the layers of the styles folder: no priority, so at most one has it
+        candidates = [os.path.join(layer, self.style + ".mplstyle") for layer in self.get_layered_folders("styles")]
+        found = [file for file in candidates if os.path.exists(file)]
+        if len(found) > 1:
+            raise ValueError(f"Style {self.style} is defined in more than one layer: {', '.join(found)}")
+        self.style_file = found[0] if found else candidates[0]
         self.logger.debug("Style file: %s", self.style_file)
         self.load_style()
 

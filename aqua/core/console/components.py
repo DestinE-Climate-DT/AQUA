@@ -6,10 +6,10 @@ its ``get_install_dirs()`` returns a dictionary following the plugin contract ve
 
     {
         "contract": 2,
-        "project": ["analysis", "collections"],  # its own subfolder: ~/.aqua/<dir>/<project>
+        "project": ["analysis", "collections", "grids"],  # its own subfolder: ~/.aqua/<dir>/<project>
         "exclusive": ["definitions"],  # whole folders, owned by this project alone: ~/.aqua/<dir>
         "shared": ["tools", "templates"],  # its entries, next to those of core and of the other projects:
-        # ~/.aqua/<dir>/<entry>, for grids, fixes, styles, tools or templates
+        # ~/.aqua/<dir>/<entry>, for tools or templates
     }
 
 The keys say who owns what is installed. Folder names are relative to ``aqua/<project>/config``
@@ -25,30 +25,33 @@ from functools import cache
 from importlib import import_module
 from importlib.metadata import entry_points
 
-from aqua.core.configurer.context import PROJECT_FOLDERS
+from aqua.core.configurer.context import LAYERED_FOLDERS, PROJECT_FOLDERS
 from aqua.core.util import to_list
 
 # plugin contract implemented by this aqua-core, and the folder lists it defines
 PLUGIN_CONTRACT = 2
 PLUGIN_KEYS = ("project", "exclusive", "shared")
 
-# folders where a project can add its own entries (files or folders), next to those of core and of the others:
-# the core folders of the `aqua grids|fixes|styles add` commands, plus tools and templates
-SHARED_DIRS = ("grids", "fixes", "styles", "tools", "templates")
+# folders with one subfolder per project: the project folders, plus the layered grids, fixes and styles
+PROJECT_DIRS = (*PROJECT_FOLDERS, *LAYERED_FOLDERS)
+
+# folders where a project can add its own entries (files or folders), next to those of core and of the others
+SHARED_DIRS = ("tools", "templates")
 
 # shared folders taken from aqua/<name>/<dir> of the package instead of aqua/<name>/config/<dir>
 SHARED_OUTSIDE_CONFIG = ("templates",)
 
-# folders of aqua-core installed in the AQUA config folder. Core is not a project and has no project folders;
-# its exclusive grids, fixes and styles are also shared folders, where the projects add their entries
+# folders of aqua-core installed in the AQUA config folder. Core is not a project, but its layered
+# grids, fixes and styles go to the core subfolder of each: ~/.aqua/<dir>/core
 CORE_INSTALL_DIRS = {
     "contract": PLUGIN_CONTRACT,
-    "exclusive": ["catgen", "data_model", "fixes", "grids", "styles"],
+    "project": list(LAYERED_FOLDERS),
+    "exclusive": ["catgen", "data_model"],
     "shared": ["templates"],
 }
 
 # top-level folders of the AQUA config folder that a project cannot declare as exclusive
-RESERVED_EXCLUSIVE_DIRS = (*CORE_INSTALL_DIRS["exclusive"], *PROJECT_FOLDERS, *SHARED_DIRS, "catalogs")
+RESERVED_EXCLUSIVE_DIRS = (*CORE_INSTALL_DIRS["exclusive"], *PROJECT_DIRS, *SHARED_DIRS, "catalogs")
 
 # module-level logger, independent of any CLI's configured loglevel.
 # Callers that care about their own loglevel should re-log the (cached,
@@ -68,7 +71,7 @@ def validate_install_dirs(name, data):
 
     Raises:
         ValueError: if the plugin uses an old contract or an unknown key, declares no project folder or one other
-            than ``PROJECT_FOLDERS``, a shared folder other than ``SHARED_DIRS``, or an exclusive folder reserved
+            than ``PROJECT_DIRS``, a shared folder other than ``SHARED_DIRS``, or an exclusive folder reserved
             by core (``RESERVED_EXCLUSIVE_DIRS``).
     """
     if not isinstance(data, dict) or data.get("contract") != PLUGIN_CONTRACT:
@@ -80,7 +83,7 @@ def validate_install_dirs(name, data):
             f"choose among {', '.join(PLUGIN_KEYS)}"
         )
     dirs = {key: to_list(data.get(key)) for key in PLUGIN_KEYS}
-    for key, allowed in (("project", PROJECT_FOLDERS), ("shared", SHARED_DIRS)):
+    for key, allowed in (("project", PROJECT_DIRS), ("shared", SHARED_DIRS)):
         wrong = sorted(set(dirs[key]) - set(allowed))
         if wrong:
             raise ValueError(
@@ -88,7 +91,7 @@ def validate_install_dirs(name, data):
             )
     if name == "core":
         return dirs
-    if not dirs["project"]:
+    if not set(dirs["project"]) & set(PROJECT_FOLDERS):
         # the project folders are what the console looks for on disk to tell that a project is installed
         raise ValueError(f"plugin aqua-{name}: at least one project folder is needed, among {', '.join(PROJECT_FOLDERS)}")
     reserved = sorted(set(dirs["exclusive"]) & set(RESERVED_EXCLUSIVE_DIRS))

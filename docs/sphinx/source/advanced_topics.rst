@@ -384,6 +384,23 @@ environment variable selects another installed one.
 Installations that predate project support (no ``project`` key, flat ``<configdir>/<folder>`` layout)
 have no project, whatever ``AQUA_PROJECT`` says, and are not supported: they must be upgraded with ``aqua install``.
 
+.. _aqua-layers:
+
+Grids, fixes and styles: the layers
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+The ``grids``, ``fixes`` and ``styles`` folders are made of layers, each a subfolder:
+
+- ``core``: installed by AQUA core and always read; ``aqua update`` replaces it;
+- ``<project>``: one per project shipping grids, fixes or styles, read only for the active project;
+- ``custom``: your files, added with ``aqua grids|fixes|styles add`` (see :ref:`aqua-fixes`) or written by
+  ``aqua grids build``; read if present, whatever the active project, and never touched by ``aqua update``.
+
+The Reader, the fixer and the graphics read the existing layers together (``ConfigContext.get_layered_folders``).
+There is no priority between layers: a grid or fix defined in two of them (same section, same name), or a style
+file present in two of them, is an error naming both files. The ``default.yaml`` files of core
+(``grids/core/default.yaml``, ``fixes/core/default.yaml``) are read from the core layer only.
+
 In Python code, the active project and its folders are resolved by ``ConfigContext``:
 
 .. code-block:: python

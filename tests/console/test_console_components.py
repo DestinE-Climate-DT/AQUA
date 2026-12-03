@@ -4,7 +4,6 @@ import logging
 import os
 import shutil
 import sys
-from importlib import import_module
 from importlib.metadata import EntryPoint
 from importlib.metadata import entry_points as real_entry_points
 
@@ -86,8 +85,8 @@ class TestPluginContract:
 
     def test_missing_keys_default_to_empty_lists(self):
         """Fails if a v2 plugin must declare every key, or a single folder name is not read as a list."""
-        dirs = validate_install_dirs("claima", {"contract": 2, "project": ["analysis"], "shared": "grids"})
-        assert dirs == {"project": ["analysis"], "exclusive": [], "shared": ["grids"]}
+        dirs = validate_install_dirs("claima", {"contract": 2, "project": ["analysis"], "shared": "tools"})
+        assert dirs == {"project": ["analysis"], "exclusive": [], "shared": ["tools"]}
 
     @pytest.mark.parametrize(
         "data, match",
@@ -103,12 +102,12 @@ class TestPluginContract:
                 "exclusive folder.s. grids, templates, tools reserved by aqua-core",
             ),
             (
-                {"contract": 2, "project": ["tools", "grids"]},
-                "project folder.s. grids, tools not allowed, choose among analysis",
+                {"contract": 2, "project": ["tools", "definitions"]},
+                "project folder.s. definitions, tools not allowed, choose among analysis",
             ),
             (
                 {"contract": 2, "project": ["analysis"], "shared": ["styles", "catalogs"]},
-                "shared folder.s. catalogs not allowed",
+                "shared folder.s. catalogs, styles not allowed",
             ),
             ({"contract": 2, "shared": ["tools"]}, "at least one project folder is needed, among analysis, collections"),
             ({"contract": 2, "exclusive": ["definitions"]}, "at least one project folder is needed"),
@@ -116,18 +115,19 @@ class TestPluginContract:
     )
     def test_invalid_install_dirs_are_rejected_naming_the_package(self, data, match):
         """Fails if a v1 dictionary, an unknown or renamed key, an exclusive folder of core, of the project layout or
-        among the shared ones, a project folder other than analysis and collections, a shared folder other than
-        grids, fixes, styles, tools and templates, or a plugin without project folders is accepted, or the error
+        among the shared ones, a project folder other than analysis, collections, fixes, grids and styles, a shared
+        folder other than tools and templates, or a plugin without analysis or collections is accepted, or the error
         omits the package."""
         with pytest.raises(ValueError, match=f"plugin aqua-mockplugin.*{match}"):
             validate_install_dirs("mockplugin", data)
 
-    def test_core_follows_the_contract_without_project_folders(self):
-        """Fails if core, which is not a project, needs a project folder or cannot own the folders reserved to it."""
+    def test_core_follows_the_contract_with_its_layers(self):
+        """Fails if core, which is not a project, needs analysis or collections, or does not install grids, fixes
+        and styles as its layer of the layered folders."""
         dirs = validate_install_dirs("core", components_module.CORE_INSTALL_DIRS)
         assert dirs == {
-            "project": [],
-            "exclusive": ["catgen", "data_model", "fixes", "grids", "styles"],
+            "project": ["fixes", "grids", "styles"],
+            "exclusive": ["catgen", "data_model"],
             "shared": ["templates"],
         }
 
@@ -136,14 +136,14 @@ class TestPluginContract:
         assert (info["installed"], info["path"], info["error"]) == (False, None, None)
 
     def test_discover_resolves_v2_and_reports_broken_plugins(self, mock_plugin_entrypoint, monkeypatch):
-        """Fails if core has project folders, a v2 plugin is not installable, or a broken/old plugin is not reported."""
+        """Fails if core does not have its layers, a v2 plugin is not installable, or a broken/old plugin is not reported."""
         components = discover_aqua_components()
 
-        assert components["core"]["project"] == []
-        assert components["core"]["exclusive"] == ["catgen", "data_model", "fixes", "grids", "styles"]
+        assert components["core"]["project"] == ["fixes", "grids", "styles"]
+        assert components["core"]["exclusive"] == ["catgen", "data_model"]
         assert components["mockplugin"]["installed"] is True
-        assert components["mockplugin"]["project"] == ["analysis"]
-        assert components["mockplugin"]["shared"] == ["grids", "tools", "templates"]
+        assert components["mockplugin"]["project"] == ["analysis", "grids"]
+        assert components["mockplugin"]["shared"] == ["tools", "templates"]
         assert (components["brokenplugin"]["installed"], components["brokenplugin"]["error"]) == (False, None)
 
         monkeypatch.setattr("aqua.mockplugin.get_install_dirs", lambda: {"config": ["analysis"]})
@@ -227,7 +227,7 @@ class TestPluginInstall:
         assert os.path.isfile(os.path.join(home, "analysis", "mockother", "dummy.yaml"))
         assert load_yaml(foreign) == {"user": True}
         assert not os.path.exists(user)
-        assert os.path.isfile(os.path.join(home, "grids", "mockplugin-grid.yaml"))
+        assert os.path.isfile(os.path.join(home, "grids", "mockplugin", "mockplugin-grid.yaml"))
 
     def test_update_checks_only_the_installed_projects(self, mock_plugin_entrypoint, monkeypatch, home, run_aqua, aqua_caplog):
         """Fails if `aqua update` stops for a broken plugin which is not installed here,
@@ -235,7 +235,7 @@ class TestPluginInstall:
         _install_projects(run_aqua, "mockother")
         monkeypatch.setattr("aqua.mockplugin.get_install_dirs", lambda: {"config": ["analysis"], "templates": []})
         discover_aqua_components.cache_clear()
-        shipped = os.path.join(home, "grids", "healpix.yaml")
+        shipped = os.path.join(home, "grids", "core", "healpix.yaml")
         os.remove(shipped)
 
         run_aqua(["update"])
@@ -255,9 +255,8 @@ class TestPluginInstall:
         assert any(r.getMessage() == OLD_CONTRACT for r in caplog.records)
         assert not os.path.exists(shipped)
 
-    def test_update_of_a_partly_linked_project_keeps_its_extra_files(self, mock_plugin_entrypoint, home, run_aqua):
-        """Fails if `aqua update` skips a whole project because one of its folders is a link: core replaces `grids`,
-        so the extra file of the project there would be lost."""
+    def test_update_of_a_partly_linked_project_copies_its_other_folders(self, mock_plugin_entrypoint, home, run_aqua):
+        """Fails if `aqua update` skips a whole project because one of its folders is a link, or replaces the link."""
         _install_projects(run_aqua, "mockplugin")
         folder = os.path.join(home, "analysis", "mockplugin")
         shutil.rmtree(folder)
@@ -266,7 +265,7 @@ class TestPluginInstall:
         run_aqua(["update"])
 
         assert os.path.islink(folder)
-        assert os.path.isfile(os.path.join(home, "grids", "mockplugin-grid.yaml"))
+        assert os.path.isfile(os.path.join(home, "grids", "mockplugin", "mockplugin-grid.yaml"))
 
     def test_old_contract_plugin_stops_install(self, mock_plugin_entrypoint, monkeypatch, home, run_aqua, aqua_caplog):
         """Fails if a plugin with the v1 contract is installed, or the installation starts before the error."""
@@ -322,7 +321,7 @@ class TestPluginInstall:
         run_aqua(["list", "-a"])
 
         out = capfd.readouterr().out
-        assert f"AQUA current installed grids in {home}:" in out
+        assert f"AQUA current installed grids/core in {home}:" in out
         assert "analysis" not in out and "mock_templates" not in out
 
     def test_check_valid_installation(self, mock_plugin_entrypoint, home, run_aqua, capfd):
@@ -398,14 +397,14 @@ MOCKPLUGIN_CONFIG = os.path.join(MOCKPLUGIN_FIXTURE_ROOT, "aqua", "mockplugin", 
 
 
 def _mockplugin_paths(home):
-    """What `mockplugin` installs: its project folder, its exclusive folder, and its entries in the shared templates,
-    tools and grids folders."""
+    """What `mockplugin` installs: its project folders (analysis, grids), its exclusive folder, and its entries in the
+    shared templates and tools folders."""
     return {
         "analysis": os.path.join(home, "analysis", "mockplugin"),
         "flat": os.path.join(home, "mock_flat"),
         "templates": os.path.join(home, "templates", "mock_templates"),
         "tool": os.path.join(home, "tools", "mocktool"),
-        "grid": os.path.join(home, "grids", "mockplugin-grid.yaml"),
+        "grids": os.path.join(home, "grids", "mockplugin"),
     }
 
 
@@ -426,12 +425,13 @@ class TestProjectVerbs:
 
         shipped = os.path.join(paths["analysis"], "dummy.yaml")
         user = os.path.join(paths["analysis"], "user.yaml")
+        grid = os.path.join(paths["grids"], "mockplugin-grid.yaml")
         dump_yaml(shipped, {"dummy": False})
-        dump_yaml(paths["grid"], {"grids": {}})
+        dump_yaml(grid, {"grids": {}})
         dump_yaml(user, {"user": True})
         run_aqua(["project", "update", "mockplugin"])
         assert load_yaml(shipped) == {"dummy": True}
-        assert load_yaml(paths["grid"]) == load_yaml(os.path.join(MOCKPLUGIN_CONFIG, "grids", "mockplugin-grid.yaml"))
+        assert load_yaml(grid) == load_yaml(os.path.join(MOCKPLUGIN_CONFIG, "grids", "mockplugin-grid.yaml"))
         assert not os.path.exists(user)
 
         run_aqua(["project", "remove", "mockplugin"])
@@ -447,18 +447,15 @@ class TestProjectVerbs:
         assert not any(os.path.lexists(p) for p in paths.values())
 
     def test_install_update_remove_editable(self, mock_plugin_entrypoint, home, run_aqua, aqua_caplog):
-        """Fails if an editable project or its extra file is not linked, `project update` replaces a link or does not
-        say that there is nothing to update, `aqua update` loses the link of the extra file when core replaces its
-        grids folder (or keeps there a file that is not a link), or remove deletes the linked sources instead of the
-        links."""
+        """Fails if an editable project is not linked, `project update` replaces a link or does not say that there is
+        nothing to update, `aqua update` loses a link (or keeps in the core layer a file that is not a link), or
+        remove deletes the linked sources instead of the links."""
         run_aqua(["install", MACHINE, "--core"])
         paths = _mockplugin_paths(home)
 
         run_aqua(["project", "add", "mockplugin", "-e", MOCKPLUGIN_FIXTURE_ROOT])
         assert all(os.path.islink(p) for p in paths.values())
-        assert os.path.realpath(paths["grid"]) == os.path.realpath(
-            os.path.join(MOCKPLUGIN_CONFIG, "grids", "mockplugin-grid.yaml")
-        )
+        assert os.path.realpath(paths["grids"]) == os.path.realpath(os.path.join(MOCKPLUGIN_CONFIG, "grids"))
 
         caplog = aqua_caplog(logging.getLogger("AQUA"))
         run_aqua(["project", "update", "mockplugin"])
@@ -467,32 +464,34 @@ class TestProjectVerbs:
             "mockplugin is installed in editable mode: it follows its repository, nothing to update"
         ]
 
-        user = os.path.join(home, "grids", "user-grid.yaml")
+        user = os.path.join(home, "grids", "core", "user-grid.yaml")
         dump_yaml(user, {"grids": {}})
         run_aqua(["update"])
         assert all(os.path.islink(p) for p in paths.values())
-        assert not os.path.exists(user) and os.path.isfile(os.path.join(home, "grids", "bcc.yaml"))
+        assert not os.path.exists(user) and os.path.isfile(os.path.join(home, "grids", "core", "bcc.yaml"))
 
         run_aqua(["project", "remove", "mockplugin"])
         assert not any(os.path.lexists(p) for p in paths.values())
         assert os.path.isfile(os.path.join(MOCKPLUGIN_CONFIG, "grids", "mockplugin-grid.yaml"))
 
     def test_update_warns_about_the_files_it_removes(self, mock_plugin_entrypoint, home, run_aqua, aqua_caplog, tmp_path):
-        """Fails if `aqua update` removes a copied grids file, or a file written in a project folder, without naming
-        it, or if a warning also names what is kept: a linked file, a file shipped by core or by the project, the
-        extra file of an installed project."""
+        """Fails if `aqua update` removes a file written in the core layer or in a project folder without naming it,
+        if a warning also names what is kept (a file shipped by core or by the project), or if it touches the custom
+        layer, where `aqua grids add` puts the files of the user, copied or linked."""
         run_aqua(["install", MACHINE, "--core"])
         run_aqua(["project", "add", "mockplugin"])
         grids = os.path.join(home, "grids")
         for name in ("copied", "linked"):
             dump_yaml(os.path.join(tmp_path, f"{name}-grid.yaml"), {"grids": {f"{name}-grid": "r100"}})
-        copied, linked = (os.path.join(grids, f"{name}-grid.yaml") for name in ("copied", "linked"))
+        copied, linked = (os.path.join(grids, "custom", f"{name}-grid.yaml") for name in ("copied", "linked"))
         caplog = aqua_caplog(logging.getLogger("AQUA"))
 
         run_aqua(["grids", "add", os.path.join(tmp_path, "linked-grid.yaml"), "-e"])
         run_aqua(["grids", "add", os.path.join(tmp_path, "copied-grid.yaml")])
 
+        handmade = os.path.join(grids, "core", "handmade-grid.yaml")
         user = os.path.join(_mockplugin_paths(home)["analysis"], "user.yaml")
+        dump_yaml(handmade, {"grids": {}})
         dump_yaml(user, {"user": True})
         caplog.clear()
         run_aqua(["update"])
@@ -500,15 +499,17 @@ class TestProjectVerbs:
             r.getMessage() for r in caplog.records if r.getMessage().startswith("Removing ") and ": not" in r.getMessage()
         ]
         tail = (
-            "An update replaces the installed folders and keeps only their links, "
-            "as the files added with `aqua grids|fixes|styles add -e`"
+            "An update replaces the installed folders and keeps only their links: "
+            "add your own files with `aqua grids|fixes|styles add`, which puts them in custom"
         )
         assert removing == [
-            f"Removing {copied}: not shipped by aqua-core. {tail}",
+            f"Removing {handmade}: not shipped by aqua-core. {tail}",
             f"Removing {user}: not shipped by aqua-mockplugin. {tail}",
         ]
-        assert not os.path.exists(copied) and not os.path.exists(user) and os.path.islink(linked)
-        assert os.path.isfile(_mockplugin_paths(home)["grid"]) and os.path.isfile(os.path.join(grids, "bcc.yaml"))
+        assert not os.path.exists(handmade) and not os.path.exists(user)
+        assert os.path.isfile(copied) and os.path.islink(linked)
+        assert os.path.isfile(os.path.join(_mockplugin_paths(home)["grids"], "mockplugin-grid.yaml"))
+        assert os.path.isfile(os.path.join(grids, "core", "bcc.yaml"))
 
     def test_remove_active_project_switches_to_another(self, mock_plugin_entrypoint, home, run_aqua, aqua_caplog):
         """Fails if removing the active project does not activate another installed one, or if removing the last
@@ -642,26 +643,21 @@ class TestProjectVerbs:
         assert excinfo.value.code == 1
         assert any(r.getMessage().startswith("aqua.mockplugin package not found") for r in caplog.records)
         assert _project(home) == "mockplugin"
-        for path in ("analysis/mockplugin", "mock_flat", "grids/mockplugin-grid.yaml"):
+        for path in ("analysis/mockplugin", "mock_flat", "grids/mockplugin"):
             assert os.path.exists(os.path.join(home, path))
 
-    @pytest.mark.parametrize(
-        "shared, owner, entry", [("tools", "mockplugin", "tools/mocktool"), ("grids", "core", "grids/bcc.yaml")]
-    )
     def test_update_refuses_a_shared_entry_of_another_package(
-        self, mock_plugin_entrypoint, home, run_aqua, aqua_caplog, monkeypatch, shared, owner, entry
+        self, mock_plugin_entrypoint, home, run_aqua, aqua_caplog, monkeypatch
     ):
-        """Fails if a project whose new version ships, in a shared folder, an entry of core or of another installed
-        project overwrites it with `aqua project update` or `aqua update`, instead of stopping before any change."""
-        _install_projects(run_aqua, "mockother", *(["mockplugin"] if owner == "mockplugin" else []))
+        """Fails if a project whose new version ships, in a shared folder, an entry of another installed project
+        overwrites it with `aqua project update` or `aqua update`, instead of stopping before any change."""
+        _install_projects(run_aqua, "mockother", "mockplugin")
         # the new version of mockother: its package is a copy of mockplugin, so it ships tools/mocktool too
-        package = import_module("aqua.mockother").__path__[0]
-        dump_yaml(os.path.join(package, "config", "grids", "bcc.yaml"), {"grids": {}})
         monkeypatch.setattr(
-            "aqua.mockother.get_install_dirs", lambda: {"contract": 2, "project": ["analysis"], "shared": [shared]}
+            "aqua.mockother.get_install_dirs", lambda: {"contract": 2, "project": ["analysis"], "shared": ["tools"]}
         )
         discover_aqua_components.cache_clear()
-        shipped = os.path.join(home, "grids", "healpix.yaml")
+        shipped = os.path.join(home, "grids", "core", "healpix.yaml")
         os.remove(shipped)
         caplog = aqua_caplog(logging.getLogger("AQUA"))
 
@@ -670,21 +666,19 @@ class TestProjectVerbs:
             with pytest.raises(SystemExit) as excinfo:
                 run_aqua(command)
             assert excinfo.value.code == 1
-            target = os.path.join(home, *entry.split("/"))
+            target = os.path.join(home, "tools", "mocktool")
             messages = [r.getMessage() for r in caplog.records if "belong to another package" in r.getMessage()]
             # `aqua update` stops at the first installed project of the clash, which can be either of the two
             assert len(messages) == 1 and target in messages[0]
             if command[0] == "project":
-                assert messages[0].startswith("Cannot update mockother, ") and messages[0].endswith(f"(aqua-{owner})")
+                assert messages[0].startswith("Cannot update mockother, ") and messages[0].endswith("(aqua-mockplugin)")
             assert not os.path.exists(shipped)
 
-    @pytest.mark.parametrize(
-        "clash, existing", [("grid", "grid"), ("flat", "flat_file"), ("tool", "tool"), ("templates", "templates")]
-    )
+    @pytest.mark.parametrize("clash, existing", [("flat", "flat_file"), ("tool", "tool"), ("templates", "templates")])
     def test_existing_flat_folder_or_extra_file_stops_install(
         self, mock_plugin_entrypoint, home, run_aqua, aqua_caplog, clash, existing
     ):
-        """Fails if an exclusive folder of a project, or one of its entries in the shared grids, tools and templates
+        """Fails if an exclusive folder of a project, or one of its entries in the shared tools and templates
         folders, overwrites one already there (that `project remove` would then delete), or the project is installed
         anyway."""
         run_aqua(["install", MACHINE, "--core"])
@@ -726,7 +720,7 @@ class TestProjectVerbs:
         run_aqua(["install", MACHINE, "--core"])
         paths = _mockplugin_paths(home)
         templates = os.path.join(home, "templates", "mock_templates")
-        grids = os.path.dirname(paths["grid"])
+        grids = os.path.dirname(paths["grids"])
         caplog = aqua_caplog(logging.getLogger("AQUA"))
 
         # a file in place of the grids folder: the extra grid file, copied last after the folders, cannot be written.

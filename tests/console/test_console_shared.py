@@ -78,7 +78,7 @@ class TestCatalogOperations:
         _add_listed_catalog(mydir, "obs")
 
         # update the installation files: a modified file of the installation is restored
-        fixes = os.path.join(mydir, ".aqua/fixes/ifs.yaml")
+        fixes = os.path.join(mydir, ".aqua/fixes/core/ifs.yaml")
         with open(fixes, encoding="utf-8") as f:
             original = f.read()
         with open(fixes, "w", encoding="utf-8") as f:
@@ -192,17 +192,24 @@ class TestGridAndFixOperations:
         gridtest = os.path.join(mydir, "supercazzola.yaml")
         dump_yaml(gridtest, {"grids": {"sindaco": {"path": "{{ grids }}/comesefosseantani.nc"}}})
         run_aqua(["-v", "grids", "add", gridtest])
-        assert os.path.isfile(os.path.join(mydir, ".aqua/grids/supercazzola.yaml"))
+        assert os.path.isfile(os.path.join(mydir, ".aqua/grids/custom/supercazzola.yaml"))
 
-        # add mock grid file but editable
+        # a grid already defined in a layer (here custom) is refused: there is no priority between layers
         gridtest = os.path.join(mydir, "garelli.yaml")
         dump_yaml(gridtest, {"grids": {"sindaco": {"path": "{{ grids }}/comesefosseantani.nc"}}})
+        with pytest.raises(SystemExit) as excinfo:
+            run_aqua(["-v", "grids", "add", gridtest])
+        assert excinfo.value.code == 1
+        assert not os.path.exists(os.path.join(mydir, ".aqua/grids/custom/garelli.yaml"))
+
+        # add mock grid file but editable
+        dump_yaml(gridtest, {"grids": {"assessore": {"path": "{{ grids }}/comesefosseantani.nc"}}})
         run_aqua(["-v", "grids", "add", gridtest, "-e"])
-        assert os.path.islink(os.path.join(mydir, ".aqua/grids/garelli.yaml"))
+        assert os.path.islink(os.path.join(mydir, ".aqua/grids/custom/garelli.yaml"))
 
         # remove grid file
         run_aqua(["-v", "grids", "remove", "garelli.yaml"])
-        assert not os.path.exists(os.path.join(mydir, ".aqua/grids/garelli.yaml"))
+        assert not os.path.exists(os.path.join(mydir, ".aqua/grids/custom/garelli.yaml"))
 
         # set the grids path in the config-aqua.yaml
         run_aqua(["-v", "grids", "path", os.path.join(mydir, "pippo")])
@@ -222,17 +229,17 @@ class TestGridAndFixOperations:
         with pytest.raises(SystemExit) as excinfo:
             run_aqua(["fixes", "add", fixtest])
         assert excinfo.value.code == 1
-        assert not os.path.exists(os.path.join(mydir, ".aqua/fixes/antani.yaml"))
+        assert not os.path.exists(os.path.join(mydir, ".aqua/fixes/custom/antani.yaml"))
 
         # add a file which does not exist
         with pytest.raises(SystemExit) as excinfo:
             run_aqua(["grids", "add", os.path.join(mydir, "missing.yaml")])
         assert excinfo.value.code == 1
-        assert not os.path.lexists(os.path.join(mydir, ".aqua/grids/missing.yaml"))
+        assert not os.path.lexists(os.path.join(mydir, ".aqua/grids/custom/missing.yaml"))
 
         # error for already existing file
         gridtest = os.path.join(mydir, "garelli.yaml")
-        dump_yaml(gridtest, {"grids": {"sindaco": {"path": "{{ grids }}/comesefosseantani.nc"}}})
+        dump_yaml(gridtest, {"grids": {"assessore": {"path": "{{ grids }}/comesefosseantani.nc"}}})
         run_aqua(["-v", "grids", "add", gridtest, "-e"])
         with pytest.raises(SystemExit) as excinfo:
             run_aqua(["-v", "grids", "add", gridtest, "-e"])
@@ -240,13 +247,13 @@ class TestGridAndFixOperations:
 
         # remove non existing grid file
         run_aqua(["-v", "grids", "remove", "garelli.yaml"])
-        assert not os.path.exists(os.path.join(mydir, ".aqua/grids/garelli.yaml"))
+        assert not os.path.exists(os.path.join(mydir, ".aqua/grids/custom/garelli.yaml"))
 
         # a link whose source was deleted is still removed
         run_aqua(["-v", "grids", "add", gridtest, "-e"])
         os.remove(gridtest)
         run_aqua(["-v", "grids", "remove", "garelli.yaml"])
-        assert not os.path.lexists(os.path.join(mydir, ".aqua/grids/garelli.yaml"))
+        assert not os.path.lexists(os.path.join(mydir, ".aqua/grids/custom/garelli.yaml"))
 
         # error for already non existing file
         with pytest.raises(SystemExit) as excinfo:
@@ -266,25 +273,33 @@ class TestGridAndFixOperations:
 
     @pytest.mark.parametrize("noun, shipped", [("grids", "healpix.yaml"), ("fixes", "ifs.yaml"), ("styles", "aqua.mplstyle")])
     def test_file_nouns_list(self, aqua_install, run_aqua, capfd, noun, shipped):
-        """`aqua <noun> list` lists the files of that folder only: a wrong folder misses the shipped file."""
+        """`aqua <noun> list` lists the files of the layers of that folder only: a wrong folder misses the shipped file."""
         mydir = aqua_install
         capfd.readouterr()
         run_aqua([noun, "list"])
         out, _ = capfd.readouterr()
-        assert f"AQUA current installed {noun} in {os.path.join(mydir, '.aqua', noun)}:" in out
-        assert os.path.join(mydir, ".aqua", noun, shipped) in out
+        assert f"AQUA current installed {noun} in {os.path.join(mydir, '.aqua', noun, 'core')}:" in out
+        assert os.path.join(mydir, ".aqua", noun, "core", shipped) in out
 
     def test_styles_operations(self, aqua_install, run_aqua):
-        """`aqua styles add/remove` installs and removes a matplotlib style file; a YAML file is not a style."""
+        """`aqua styles add/remove` installs and removes a matplotlib style file in the custom layer; a YAML file is
+        not a style, and a style name already in a layer (here core) is refused."""
         mydir = aqua_install
         style = os.path.join(mydir, "mystyle.mplstyle")
         with open(style, "w", encoding="utf-8") as f:
             f.write("lines.linewidth: 3\n")
 
         run_aqua(["styles", "add", style, "-e"])
-        assert os.path.islink(os.path.join(mydir, ".aqua/styles/mystyle.mplstyle"))
+        assert os.path.islink(os.path.join(mydir, ".aqua/styles/custom/mystyle.mplstyle"))
         run_aqua(["styles", "remove", "mystyle.mplstyle"])
-        assert not os.path.lexists(os.path.join(mydir, ".aqua/styles/mystyle.mplstyle"))
+        assert not os.path.lexists(os.path.join(mydir, ".aqua/styles/custom/mystyle.mplstyle"))
+
+        aqua_style = os.path.join(mydir, "aqua.mplstyle")
+        shutil.copy(style, aqua_style)
+        with pytest.raises(SystemExit) as excinfo:
+            run_aqua(["styles", "add", aqua_style])
+        assert excinfo.value.code == 1
+        assert not os.path.exists(os.path.join(mydir, ".aqua/styles/custom/aqua.mplstyle"))
 
         notastyle = os.path.join(mydir, "notastyle.yaml")
         dump_yaml(notastyle, {"grids": {}})

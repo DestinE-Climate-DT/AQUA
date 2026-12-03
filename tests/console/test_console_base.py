@@ -198,7 +198,7 @@ class TestAquaConsole:
         # install from path with grids
         run_aqua(["-vv", "install", MACHINE, "--core", aqua_root])
         assert os.path.exists(os.path.join(mydir, ".aqua"))
-        for folder in ["fixes", "data_model", "grids"]:
+        for folder in ["fixes/core", "data_model", "grids/core"]:
             assert os.path.islink(os.path.join(mydir, ".aqua", folder))
         assert os.path.isdir(os.path.join(mydir, ".aqua", "catalogs"))
 

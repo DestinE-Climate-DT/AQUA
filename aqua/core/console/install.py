@@ -9,7 +9,7 @@ import shutil
 import sys
 
 from aqua.core.configurer import ConfigContext, ConfigLocator, ConfigPackages
-from aqua.core.configurer.context import PRE_PROJECT_MESSAGE, PROJECT_FOLDERS
+from aqua.core.configurer.context import CUSTOM_LAYER, LAYERED_FOLDERS, PRE_PROJECT_MESSAGE, PROJECT_FOLDERS
 from aqua.core.lock import SafeFileLock
 from aqua.core.util import dump_yaml, load_yaml, to_list
 
@@ -123,12 +123,6 @@ class InstallMixin:
             if other == name or not source:
                 continue
             theirs = {target for _, target in self._shared_entries(other, source)}
-            # the content of an exclusive folder of core that is also a shared one, e.g. its grids
-            theirs |= {
-                target
-                for _, target in mine
-                if other == "core" and os.path.exists(os.path.join(source, os.path.relpath(target, self.configpath)))
-            }
             clash += [f"{target} (aqua-{other})" for _, target in mine if target in theirs]
         if clash:
             self.logger.error("Cannot update %s, these files or folders belong to another package: %s", name, ", ".join(clash))
@@ -198,8 +192,8 @@ class InstallMixin:
         Copy again the (source, target) pairs of an installed component, skipping the editable (linked) ones.
 
         The rule is the same for core and for a project: an installed folder belongs to its component and is
-        replaced, but for the links it holds (shared entries of editable projects, files added with ``-e``), which are
-        kept. What is removed and not copied again, e.g. a file added by the user, is listed in a warning first.
+        replaced, but for the links it holds, which are kept. What is removed and not copied again, e.g. a file
+        written by hand in it, is listed in a warning first. The user files are in the custom layers, never touched.
         """
         skipped = [target for _, target in targets if os.path.islink(target)]
         if skipped and len(skipped) == len(targets):
@@ -209,7 +203,7 @@ class InstallMixin:
         if unshipped:
             self.logger.warning(
                 "Removing %s: not shipped by aqua-%s. An update replaces the installed folders and keeps only "
-                "their links, as the files added with `aqua grids|fixes|styles add -e`",
+                "their links: add your own files with `aqua grids|fixes|styles add`, which puts them in custom",
                 ", ".join(unshipped),
                 component,
             )
@@ -244,9 +238,8 @@ class InstallMixin:
     def _unshipped(self, component, targets):
         """Entries of the installed folders of a component that an update deletes and does not copy again.
 
-        They are neither links nor shipped by the package: files added by the user (in the core folders, with
-        ``aqua grids|fixes|styles add``), or files that the package does not ship any more. In the core folders,
-        the shared entries of the installed projects are not listed: each project copies its own again.
+        They are neither links nor shipped by the package: files written there by hand, or files that the package
+        does not ship any more.
 
         Args:
             component (str): component name, e.g. 'core', 'diagnostics', 'claima'
@@ -255,12 +248,6 @@ class InstallMixin:
         Returns:
             list: paths about to be deleted
         """
-        owned = set()
-        for name in self._installed_projects() if component == "core" else []:
-            source = self.components[name]["path"]
-            if source:
-                owned.update(t for _, t in self._shared_entries(name, source))
-
         unshipped = []
         for source, target in targets:
             if os.path.islink(target) or not os.path.isdir(target) or not os.path.isdir(source):
@@ -268,7 +255,7 @@ class InstallMixin:
             shipped = set(os.listdir(source))
             for name in sorted(os.listdir(target)):
                 entry = os.path.join(target, name)
-                if name not in shipped and not os.path.islink(entry) and entry not in owned:
+                if name not in shipped and not os.path.islink(entry):
                     unshipped.append(entry)
         return unshipped
 
@@ -566,10 +553,10 @@ class InstallMixin:
     def update(self, args):
         """Update the installation files of core and of every installed project: what is linked is left as it is.
 
-        Each project is refreshed per ``<dir>/<project>``, so updating one project never deletes another;
-        the shared entries of the projects are copied again after core has replaced its exclusive folders.
-        The installed folders are replaced, for core as for a project: what nobody ships (e.g. a file copied with
-        ``aqua grids add``, or written in a project folder) is lost, and listed in a warning.
+        Core and each project are refreshed in their own folders (``<dir>/core``, ``<dir>/<project>``), so updating
+        one never deletes another, and the custom layers of grids, fixes and styles are never touched.
+        The installed folders are replaced: what the package does not ship (e.g. a file written there by hand)
+        is lost, and listed in a warning.
         Only the installed projects are considered: one without its folders or its package, or breaking the
         plugin contract, stops the update before any change, as for ``aqua project update``.
         """
@@ -637,11 +624,11 @@ class InstallMixin:
         self.catalog_list(args)
 
         if args.all:
-            for name in self.components:
-                for _, target in self._component_targets(name):
-                    if os.path.isdir(target):
-                        print(f"AQUA current installed {os.path.relpath(target, self.configpath)} in {self.configpath}:")
-                        self._list_folder(target)
+            custom = [os.path.join(self.configpath, kind, CUSTOM_LAYER) for kind in LAYERED_FOLDERS]
+            for target in [t for name in self.components for _, t in self._component_targets(name)] + custom:
+                if os.path.isdir(target):
+                    print(f"AQUA current installed {os.path.relpath(target, self.configpath)} in {self.configpath}:")
+                    self._list_folder(target)
 
     def check(self, args):
         """Validate the installation: project key, installed projects against their folders, and catalogs.

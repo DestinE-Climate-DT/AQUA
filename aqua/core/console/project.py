@@ -12,9 +12,9 @@ The project key and folder names live in ``aqua.core.configurer.context``.
 import os
 import sys
 
-from aqua.core.configurer.context import PRE_PROJECT_MESSAGE, PROJECT_FOLDERS, PROJECT_KEY
+from aqua.core.configurer.context import CORE_LAYER, CUSTOM_LAYER, PRE_PROJECT_MESSAGE, PROJECT_FOLDERS, PROJECT_KEY
 
-from .components import component_version
+from .components import PROJECT_DIRS, component_version
 
 
 class ProjectMixin:
@@ -144,16 +144,16 @@ class ProjectMixin:
         elif active:
             self.logger.warning("Removed the active project %s, no project is installed", name)
 
-    def _refuse_core(self, name):
-        """Exit if the name is core, which is not a project."""
-        if name == "core":
-            self.logger.error("core is not a project")
+    def _refuse_reserved(self, name):
+        """Exit if the name is core or custom, the layers of grids, fixes and styles that are not projects."""
+        if name in (CORE_LAYER, CUSTOM_LAYER):
+            self.logger.error("%s is not a project", name)
             sys.exit(1)
 
     def _check_project_layout(self, name=None):
         """Check the installation and exit if it predates project support (no project key)."""
         if name is not None:
-            self._refuse_core(name)
+            self._refuse_reserved(name)
         self._check()
         if not self.configurer.has_project_layout():
             self.logger.error(PRE_PROJECT_MESSAGE.format(config_file=self.configfile))
@@ -201,8 +201,9 @@ class ProjectMixin:
         self._config_list_remove(PROJECT_KEY, name)
 
     def _project_paths(self, name):
-        """Project-scoped folders of a project in the installation: those of its package, if available."""
-        folders = self.components.get(name, {}).get("project") or PROJECT_FOLDERS
+        """Folders that tell that a project is in the installation: its analysis and collections ones (those of its
+        package, if available), not the layers of grids, fixes and styles, which a project may not have."""
+        folders = [f for f in self.components.get(name, {}).get("project", []) if f in PROJECT_FOLDERS] or PROJECT_FOLDERS
         return [os.path.join(self.configpath, folder, name) for folder in folders]
 
     def _project_editable(self, name):
@@ -215,7 +216,7 @@ class ProjectMixin:
 
         The last two are known from the package, which must be available.
         """
-        targets = [os.path.join(self.configpath, folder, name) for folder in PROJECT_FOLDERS]
+        targets = [os.path.join(self.configpath, folder, name) for folder in PROJECT_DIRS]
         targets += self._project_owned_dirs(name)
         targets += [target for _, target in self._shared_entries(name, self.components[name]["path"])]
         return targets
