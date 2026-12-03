@@ -8,7 +8,3 @@ Link: [zoom](https://didattica.polito.it/pls/portal30/sviluppo.bbb_corsi.waitRoo
 
 Notes of the pleanary session can be found [here](https://siili.rahtiapp.fi/SG2E5GTnT5mIDpB7v2bxKA?view#).
 Notebooks needed to follow the session and to try the exercises can be found in the `plenary` folder.
-
-## Breakout Sessions
-
-This folder contains the notebooks for the breakout sessions. Each session has its own folder with the notebooks and a README file with the instructions.
