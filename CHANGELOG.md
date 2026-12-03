@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 Unreleased in the current development version (target v1.2.5):
 
 Complete list:
-- Notebooks refreshed to the current API, with model data from the LRA S3 bucket and observations from the online HEALPix datasets (#XXXX)
+- Notebooks refreshed to the current AQUA version (#3449)
 - Graphics: boxplot legend in one row between the title and the boxes, with a smaller text when wider than the axes (#3442)
 - Graphics: implementation of the official ClimateDT font (#3440)
 - Single maps with symmetric colorbar take vmin/vmax from the 99th percentile (#3435)
