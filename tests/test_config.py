@@ -191,9 +191,10 @@ def test_layered_folders_refuse_flat_layout_and_flat_reads(tmp_path):
         context.get_layered_folders("catgen")
 
 
-def _layered_install(source, target, kind, entries):
-    """A copy of the test installation ``source`` (links to its folders) in ``target``, where the project ``layered``
-    is installed and active, with a layer of ``kind`` holding ``entries``, e.g. ``{"grids": {"name": {...}}}``."""
+def _layered_install(source, target, kind, entries, projects=("layered",)):
+    """A copy of the test installation ``source`` (links to its folders) in ``target``, where ``projects`` are installed
+    (the first active) and the project ``layered`` has a layer of ``kind`` holding ``entries``, e.g.
+    ``{"grids": {"name": {...}}}``."""
     target.mkdir(parents=True)
     for name in os.listdir(source):
         if name not in ("config-aqua.yaml", kind):
@@ -203,7 +204,7 @@ def _layered_install(source, target, kind, entries):
     (target / kind / "layered").mkdir()
     dump_yaml(str(target / kind / "layered" / "layered.yaml"), entries)
     config = ConfigContext(configdir=source).config_dict
-    dump_yaml(str(target / "config-aqua.yaml"), {**config, "project": ["layered"]})
+    dump_yaml(str(target / "config-aqua.yaml"), {**config, "project": list(projects)})
     return str(target)
 
 
@@ -226,3 +227,33 @@ def test_reader_reads_the_project_layer_and_refuses_duplicates(tmp_path, monkeyp
     monkeypatch.setenv("AQUA_CONFIG", _layered_install(source, tmp_path / "dup", kind, {section: {name: {}}}))
     with pytest.raises(ValueError, match=f"'{name}' in section '{section}' is defined in both"):
         Reader(model="IFS", exp="test-tco79", source="short", loglevel="WARNING")
+
+
+@pytest.mark.aqua
+@pytest.mark.parametrize("env", [None, "layered"])
+def test_aqua_project_selects_the_grids_of_reader_and_drop(tmp_path, monkeypatch, env):
+    """Fails if AQUA_PROJECT does not select, for the Reader and for DROP (which regrids through a Reader), the grids
+    layer of an installed project that is not the active one: its copy of the core grid r100 must then stop both,
+    while without AQUA_PROJECT the active project has no layer and the grids of core alone are read."""
+    from aqua.core import Reader
+    from aqua.core.drop import Drop
+
+    source = ConfigContext().configdir
+    target = _layered_install(source, tmp_path / "aqua", "grids", {"grids": {"r100": {}}}, projects=("first", "layered"))
+    monkeypatch.setenv("AQUA_CONFIG", target)
+    if env:
+        monkeypatch.setenv("AQUA_PROJECT", env)
+    else:
+        monkeypatch.delenv("AQUA_PROJECT", raising=False)
+    drop = Drop(
+        catalog="ci", model="IFS", exp="test-tco79", source="short", var="2t", resolution="r100",
+        tmpdir=str(tmp_path / "tmp"), outdir=str(tmp_path / "out"), loglevel="WARNING",
+    )  # fmt: skip
+
+    if env:
+        for build in (lambda: Reader(model="IFS", exp="test-tco79", source="short", regrid="r100"), drop.retrieve):
+            with pytest.raises(ValueError, match="'r100' in section 'grids' is defined in both"):
+                build()
+    else:
+        drop.retrieve()
+        assert drop.reader.grids_folders == [os.path.join(target, "grids", "core")]

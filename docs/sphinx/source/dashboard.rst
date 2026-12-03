@@ -76,7 +76,8 @@ Additional options
 .. option:: -c <configfile>, --config <configfile>
 
     Alternate config file for make_contents (default is ``config.grouping.yaml`` in the ``analysis`` folder
-    of the project, see :ref:`aqua_analysis_project`, under ``AQUA_CONFIG`` or ``~/.aqua``).
+    of the active project, see :ref:`aqua_analysis_project`, under ``AQUA_CONFIG`` or ``~/.aqua``).
+    Set ``AQUA_PROJECT=<project>`` to take it from another installed project for one run.
 
 .. option:: --no-ensemble
 

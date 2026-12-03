@@ -241,3 +241,38 @@ def test_push_project_errors(analysis_project, published, run_aqua, aqua_caplog,
 
     assert any(r.getMessage().startswith(message) for r in caplog.records)
     assert not published
+
+
+@pytest.mark.parametrize("env, project, config", [(None, "alpha", "alpha"), ("beta", "beta", "beta")])
+def test_aqua_project_selects_the_project_of_one_run(
+    analysis_project, recorded_runs, published, run_aqua, tmp_path, monkeypatch, env, project, config
+):
+    """Fails if AQUA_PROJECT does not select, for one run of `aqua analysis` or `aqua push` and for the tools it starts,
+    another installed project than the active one, or if it changes the installation: two runs on two projects can
+    then go in parallel."""
+    analysis_project(["alpha", "beta"], folders=BOTH)
+    if env:
+        monkeypatch.setenv("AQUA_PROJECT", env)
+    configfile = tmp_path / "config-aqua.yaml"
+    before = configfile.read_text()
+
+    run_aqua(["analysis", "--serial", "-l", LOGLEVEL])
+    assert run_aqua(["push", str(tmp_path / "output"), "catalog/model/exp/r1"]) == 0
+
+    assert recorded_runs == [(str(tmp_path / "analysis" / config / "config.aqua-analysis.yaml"), project)]
+    assert [options["config"] for options in published] == [str(tmp_path / "analysis" / config / "config.grouping.yaml")]
+    assert configfile.read_text() == before
+
+
+def test_aqua_project_must_name_an_installed_project(analysis_project, recorded_runs, run_aqua, aqua_caplog, monkeypatch):
+    """Fails if AQUA_PROJECT can select a project that is not installed, even with its folder on disk."""
+    analysis_project("alpha", folders=BOTH)
+    monkeypatch.setenv("AQUA_PROJECT", "beta")
+    caplog = aqua_caplog(logging.getLogger("AQUA Analysis"))
+
+    with pytest.raises(SystemExit) as exc_info:
+        run_aqua(["analysis", "--serial", "-l", LOGLEVEL])
+
+    assert exc_info.value.code == 1
+    assert any(r.getMessage().startswith("Project 'beta' is not installed (installed: alpha)") for r in caplog.records)
+    assert not recorded_runs

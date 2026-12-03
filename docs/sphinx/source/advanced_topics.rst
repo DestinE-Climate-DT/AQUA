@@ -380,7 +380,9 @@ The ``tools`` and ``templates`` folders are instead shared by core and by all th
 on the active one: the files of a tool are in ``<configdir>/tools/<tool>``.
 The ``project`` key of ``config-aqua.yaml`` (written by ``aqua install`` and the ``aqua project`` verbs) lists the
 installed projects, as a single name or a list: the first one is the active project, unless the ``AQUA_PROJECT``
-environment variable selects another installed one.
+environment variable selects another installed one. ``AQUA_PROJECT`` is the way to run one command on another
+project without changing the active one (e.g. two ``aqua analysis`` in parallel on two projects): it applies to
+everything that reads the configuration, the Reader and DROP included.
 Installations that predate project support (no ``project`` key, flat ``<configdir>/<folder>`` layout)
 have no project, whatever ``AQUA_PROJECT`` says, and are not supported: they must be upgraded with ``aqua install``.
 
