@@ -1014,6 +1014,20 @@ class TestBoxplot:
         assert ax.get_ylabel() == "Values (various units)"
         plt.close(fig)
 
+    def test_boxplot_legend_in_one_row_between_title_and_boxes(self):
+        """The models are listed in one row above the boxes and below the title, never wider than the axes."""
+        names = [f"a long model name {i}" for i in range(8)]
+        fldmeans = [self._make_fldmean_dataset([280.0 + i, 282.0 + i, 281.0 + i]) for i in range(len(names))]
+
+        fig, ax = boxplot(fldmeans=fldmeans, model_names=names, variables=["tas"], title="Boxplot test", loglevel=LOGLEVEL)
+        fig.draw_without_rendering()
+        legend, axes, title = (artist.get_window_extent() for artist in (ax.get_legend(), ax, ax.title))
+
+        assert len({text.get_window_extent().y0 for text in ax.get_legend().get_texts()}) == 1
+        assert 0.9 * axes.width <= legend.width <= axes.width  # shrunk only as needed (5% margin)
+        assert axes.y1 <= legend.y0 and legend.y1 <= title.y0
+        plt.close(fig)
+
 
 @pytest.mark.graphics
 @pytest.mark.parametrize("plot_func", [plot_gregory_monthly, plot_gregory_annual])
