@@ -13,7 +13,7 @@ from aqua.core.configurer import ConfigContext
 from aqua.core.configurer.context import CUSTOM_LAYER
 from aqua.core.lock.safelock import SafeFileLock
 from aqua.core.logger import log_configure
-from aqua.core.util import dump_yaml, load_yaml
+from aqua.core.util import dump_yaml, load_multi_yaml, load_yaml
 
 
 class GridEntryManager:
@@ -40,7 +40,8 @@ class GridEntryManager:
             loglevel (str): The logging level for the logger.
         """
         # new grid entries are user files: they go in the custom layer, untouched by aqua update
-        self.gridpath = os.path.join(ConfigContext().get_config_dir(), "grids", CUSTOM_LAYER)
+        self.context = ConfigContext()
+        self.gridpath = os.path.join(self.context.get_config_dir(), "grids", CUSTOM_LAYER)
 
         # try to keep model and grid names as lowercase
         self.model_name = model_name.lower() if model_name else None
@@ -193,6 +194,18 @@ class GridEntryManager:
         if self.logger:
             self.logger.info("Grid entry name: %s", grid_entry_name)
             self.logger.info("Grid block: %s", grid_block)
+
+        # there is no priority between the layers of the grids: an entry of core or of the active project
+        # cannot be written again in custom, it would make every reading of the grids fail
+        others = [layer for layer in self.context.get_layered_folders("grids") if layer != os.path.dirname(gridfile)]
+        if grid_entry_name in load_multi_yaml(folder_path=others).get("grids", {}):
+            if rebuild:
+                raise ValueError(
+                    f"Grid entry {grid_entry_name} is defined by aqua-core or by the active project: it cannot be "
+                    f"rebuilt in {gridfile}. Build it under another name, or change it in its package with a pull request"
+                )
+            self.logger.info("Grid entry %s is already defined by aqua-core or by the active project", grid_entry_name)
+            return
 
         if not os.path.exists(gridfile):
             if self.logger:

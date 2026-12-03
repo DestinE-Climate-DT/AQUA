@@ -161,7 +161,9 @@ The list is available in the ``aqua/core/config/grids/default.yaml`` file.
     an s to the corresponding convention defined above (e.g. ``r100s`` ).
 
 .. note::
-    Inside the ``aqua/core/config/grids`` directory, it is possible to define custom grids that can be used in the regridding process.
+    Custom grids can be defined in a YAML file added with ``aqua grids add <file>``, in the ``custom`` layer of the grids
+    (see :ref:`aqua-layers`), and then used in the regridding process. A grid already defined by AQUA core or by the
+    active project cannot be redefined: give it a new name, or propose the change to AQUA with a pull request.
     Grids supported by CDO can be used directly as target grids. CDO options needed by the target grid (``cdo_options``) are used
     when generating the weights.
 

@@ -423,7 +423,9 @@ class InstallMixin:
 
         if install_info["installed"]:
             self.logger.warning("AQUA installation found in %s", self.configpath)
-            self.logger.warning("Proceeding will remove the existing installation, its projects and all catalogs.")
+            self.logger.warning(
+                "Proceeding will remove the existing installation, its projects, all catalogs and your custom files."
+            )
             if not self._remove_installation(confirm=True):
                 sys.exit()
 
@@ -532,7 +534,9 @@ class InstallMixin:
         """
         if confirm:
             check = query_yes_no(
-                f"Do you want to remove AQUA installation in {self.configpath}. You will lose all catalogs installed.", "no"
+                f"Do you want to remove AQUA installation in {self.configpath}. You will lose all catalogs installed "
+                "and your files of the custom layers (grids, fixes, styles).",
+                "no",
             )
             if not check:
                 return False
@@ -563,6 +567,15 @@ class InstallMixin:
         self._check_project_layout()
         self.logger.info("Updating AQUA installation...")
 
+        # an installation made before the layers of grids, fixes and styles has none to update: a flat folder,
+        # or a link to a repository for an editable core, which an update would fill with the layers
+        for kind in LAYERED_FOLDERS:
+            try:
+                self.configurer.get_layered_folders(kind)
+            except FileNotFoundError as e:
+                self.logger.error("%s", e)
+                sys.exit(1)
+
         # the checks of `aqua project update`, for every installed project and before any change
         projects = self._installed_projects()
         for name in projects:
@@ -573,6 +586,7 @@ class InstallMixin:
         self._copy_component("core", self.components["core"]["path"], update=True)
         for name in projects:
             self._project_update(name)
+        self._exit_on_layer_clashes("Updated, but reading grids, fixes or styles would fail")
 
     def _copy_update_folder_file(self, source, target, link=False, update=False):
         """Generic function to copy or update a source to a target folder"""
@@ -671,6 +685,9 @@ class InstallMixin:
                 for name in sorted(os.listdir(path)) if os.path.isdir(path) else []:
                     if os.path.isdir(os.path.join(path, name)) and name not in installed:
                         self.logger.warning("%s/%s does not belong to an installed project", folder, name)
+
+        # what the readers of grids, fixes and styles would refuse, for every installed project
+        failures += self._layer_clashes()
 
         # as for the projects: the catalogs listed in config-aqua.yaml against the folders found in the installation
         catalogs = self._installed_catalogs()

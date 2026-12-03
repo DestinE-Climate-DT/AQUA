@@ -407,6 +407,23 @@ def _mockplugin_paths(home):
         "grids": os.path.join(home, "grids", "mockplugin"),
     }
 
+    def test_update_refuses_an_installation_without_layers(self, home, run_aqua, aqua_caplog):
+        """Fails if `aqua update` fills a flat grids folder of an installation made before the layers (a link to a
+        repository for an editable core) instead of stopping with an upgrade message, before any change."""
+        run_aqua(["install", MACHINE, "--core"])
+        grids = os.path.join(home, "grids")
+        shutil.rmtree(grids)
+        os.makedirs(grids)
+        dump_yaml(os.path.join(grids, "mine.yaml"), {"grids": {}})
+        caplog = aqua_caplog(logging.getLogger("AQUA"))
+
+        with pytest.raises(SystemExit) as excinfo:
+            run_aqua(["update"])
+
+        assert excinfo.value.code == 1
+        assert any("made before the layers" in r.getMessage() for r in caplog.records)
+        assert os.listdir(grids) == ["mine.yaml"]
+
 
 class TestProjectVerbs:
     """`aqua project add`, `update` and `remove` with the fake plugins, on a core installation."""
@@ -735,3 +752,42 @@ class TestProjectVerbs:
         assert any(r.getMessage().startswith("Cannot install mockplugin: ") for r in caplog.records)
         assert not any(os.path.lexists(p) for p in [*paths.values(), templates])
         assert _project(home) != "mockplugin"
+
+    def test_layer_clashes_are_refused_for_every_installed_project(
+        self, mock_plugin_entrypoint, home, run_aqua, aqua_caplog, tmp_path
+    ):
+        """Fails if an entry defined in two layers is accepted: a user grid clashing with the grid of a project when the
+        project is added (which must then leave nothing on disk), set active, or installed but not active when the
+        grid is added; or if `aqua check` does not report a clash written by hand."""
+        mine = os.path.join(tmp_path, "mine.yaml")
+        dump_yaml(mine, {"grids": {"mockplugin-grid": {"path": "mine.nc"}}})
+        run_aqua(["install", MACHINE, "--core"])
+        run_aqua(["grids", "add", mine])
+        caplog = aqua_caplog(logging.getLogger("AQUA"))
+
+        with pytest.raises(SystemExit) as excinfo:
+            run_aqua(["project", "add", "mockplugin"])
+        assert excinfo.value.code == 1
+        assert any(
+            r.getMessage().startswith("Cannot add project mockplugin: grids with project mockplugin") for r in caplog.records
+        )
+        assert not os.path.lexists(_mockplugin_paths(home)["grids"]) and not _project(home)
+
+        run_aqua(["grids", "remove", "mine.yaml"])
+        for project in ("mockplugin", "mockother"):  # mockother active, mockplugin installed
+            run_aqua(["project", "add", project])
+        caplog.clear()
+        with pytest.raises(SystemExit) as excinfo:
+            run_aqua(["grids", "add", mine])
+        assert excinfo.value.code == 1
+        assert any("with project mockplugin" in r.getMessage() and "defined in both" in r.getMessage() for r in caplog.records)
+        assert not os.path.exists(os.path.join(home, "grids", "custom", "mine.yaml"))
+
+        shutil.copy(mine, os.path.join(home, "grids", "custom", "mine.yaml"))  # written by hand
+        for command in (["project", "set", "mockplugin"], ["check"]):
+            caplog.clear()
+            with pytest.raises(SystemExit) as excinfo:
+                run_aqua(command)
+            assert excinfo.value.code == 1
+            assert any("'mockplugin-grid' in section 'grids' is defined in both" in r.getMessage() for r in caplog.records)
+        assert _project(home) == ["mockother", "mockplugin"]

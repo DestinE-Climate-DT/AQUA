@@ -398,7 +398,11 @@ The ``grids``, ``fixes`` and ``styles`` folders are made of layers, each a subfo
 
 The Reader, the fixer and the graphics read the existing layers together (``ConfigContext.get_layered_folders``).
 There is no priority between layers: a grid or fix defined in two of them (same section, same name), or a style
-file present in two of them, is an error naming both files. The ``default.yaml`` files of core
+file present in two of them, is an error naming both files. An entry of AQUA core cannot be overridden locally:
+add yours under a new name, and propose a change of AQUA core with a pull request. The console checks this for every
+installed project when a file is added, a project is added, updated or set, and in ``aqua check``.
+An installation made before the layers (flat ``grids``, ``fixes`` or ``styles``) is refused with a message:
+save your own files, create the installation again with ``aqua install`` and add them back with ``aqua <noun> add``. The ``default.yaml`` files of core
 (``grids/core/default.yaml``, ``fixes/core/default.yaml``) are read from the core layer only.
 
 In Python code, the active project and its folders are resolved by ``ConfigContext``:

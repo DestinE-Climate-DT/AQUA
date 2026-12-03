@@ -27,6 +27,8 @@ class ProjectMixin:
             args (argparse.Namespace): arguments from the command line
         """
         self._check_installed_project(args.project)
+        # its layer of grids, fixes and styles is read from now on: no entry may then be defined twice
+        self._exit_on_layer_clashes(f"Cannot set project {args.project}", projects=[args.project])
         self._project_key_set(args.project)
 
     def project_list(self, args):
@@ -74,6 +76,8 @@ class ProjectMixin:
         # the install stops before any change if a target exists, and removes what it created if a copy fails
         self._project_install(name, source, link=editable is not None)
         try:
+            # its layer of grids, fixes and styles is read with core and custom: no entry may be defined twice
+            self._exit_on_layer_clashes(f"Cannot add project {name}", projects=[name])
             self._project_key_set(name)
         except BaseException as e:
             # as for a catalog: a project which cannot be listed is not left on disk
@@ -104,6 +108,7 @@ class ProjectMixin:
             args (argparse.Namespace): arguments from the command line
         """
         self._project_update(args.project)
+        self._exit_on_layer_clashes(f"Project {args.project} updated, but reading it would fail", projects=[args.project])
 
     def _project_update(self, name):
         """Update an installed project from its package, but for what is linked: the active project is unchanged."""

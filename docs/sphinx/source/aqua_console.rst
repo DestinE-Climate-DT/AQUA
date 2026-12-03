@@ -226,7 +226,8 @@ Rules:
   ``aqua project update`` replaces it and ``aqua project remove`` deletes it. A project cannot declare as
   ``exclusive`` a folder of AQUA core, of the project layout or among the shared ones (``catgen``, ``data_model``,
   ``fixes``, ``grids``, ``styles``, ``tools``, ``templates``, ``analysis``, ``collections``, ``catalogs``):
-  to add something to these, use ``shared``.
+  to add something to these, use ``project`` (its own subfolder, also for ``fixes``, ``grids`` and ``styles``)
+  or ``shared`` (``tools`` and ``templates``).
 - The ``shared`` entries of a project are copied (linked in editable mode) one by one, at the first level of the
   shared folder, such as the folder ``tools/ecmean``, which is then
   replaced as a whole by an update. Two packages cannot ship an entry with the same name: ``aqua project add`` stops

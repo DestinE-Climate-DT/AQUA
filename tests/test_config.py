@@ -150,3 +150,79 @@ def test_project_folder_rejects_non_project_folders(tmp_path, name):
 
     with pytest.raises(ValueError, match=f"'{name}' is not a project folder"):
         context.get_project_folder(name)
+
+
+@pytest.mark.aqua
+@pytest.mark.parametrize(
+    "env, project, expected",
+    [
+        (None, None, ["core", "claima", "custom"]),
+        ("diagnostics", None, ["core", "custom"]),  # active, without a layer of its own
+        ("core", None, ["core", "custom"]),  # a layer name is never a project
+        ("custom", None, ["core", "custom"]),
+        ("other", None, ["core", "custom"]),  # not installed, even with a folder on disk
+        (None, "diagnostics", ["core", "custom"]),
+        (None, "other", ["core", "other", "custom"]),  # given explicitly, e.g. a project being installed
+    ],
+)
+def test_layered_folders_core_project_custom(tmp_path, monkeypatch, env, project, expected):
+    """Fails if the layers are not core, the active (or given) installed project and custom, in this order, or if
+    AQUA_PROJECT can add a layer of a project that is not installed, or read core or custom twice."""
+    folders = [f"grids/{layer}" for layer in ("core", "claima", "custom", "other")]
+    context = ConfigContext(configdir=_project_install(tmp_path, project=["claima", "diagnostics"], folders=folders))
+    if env:
+        monkeypatch.setenv("AQUA_PROJECT", env)
+
+    layers = context.get_layered_folders("grids", project=project)
+    assert layers == [os.path.join(str(tmp_path), "grids", layer) for layer in expected]
+
+
+@pytest.mark.aqua
+def test_layered_folders_refuse_flat_layout_and_flat_reads(tmp_path):
+    """Fails if an installation without the core layer is read, without saying how to upgrade it, or if a layered
+    folder can still be read as a flat one."""
+    context = ConfigContext(configdir=_project_install(tmp_path, project="claima", folders=("grids",)))
+
+    with pytest.raises(FileNotFoundError, match="made before the layers .* `aqua install`.* `aqua grids add`"):
+        context.get_layered_folders("grids")
+    with pytest.raises(ValueError, match="fixes is read in layers"):
+        context.get_folder("fixes")
+    with pytest.raises(ValueError, match="'catgen' is not a layered folder"):
+        context.get_layered_folders("catgen")
+
+
+def _layered_install(source, target, kind, entries):
+    """A copy of the test installation ``source`` (links to its folders) in ``target``, where the project ``layered``
+    is installed and active, with a layer of ``kind`` holding ``entries``, e.g. ``{"grids": {"name": {...}}}``."""
+    target.mkdir(parents=True)
+    for name in os.listdir(source):
+        if name not in ("config-aqua.yaml", kind):
+            os.symlink(os.path.join(source, name), target / name)
+    (target / kind).mkdir()
+    os.symlink(os.path.join(source, kind, "core"), target / kind / "core")
+    (target / kind / "layered").mkdir()
+    dump_yaml(str(target / kind / "layered" / "layered.yaml"), entries)
+    config = ConfigContext(configdir=source).config_dict
+    dump_yaml(str(target / "config-aqua.yaml"), {**config, "project": ["layered"]})
+    return str(target)
+
+
+@pytest.mark.aqua
+@pytest.mark.parametrize(
+    "kind, section, name",
+    [("grids", "grids", "r100"), ("fixes", "fixer_name", "ifs-destine-v1")],
+)
+def test_reader_reads_the_project_layer_and_refuses_duplicates(tmp_path, monkeypatch, kind, section, name):
+    """Fails if the Reader does not read the layer of the active project, or accepts an entry of the project layer
+    that core defines too (grids for regrid and areas, fixes for the fixer)."""
+    from aqua.core import Reader
+
+    source = ConfigContext().configdir
+    monkeypatch.setenv("AQUA_CONFIG", _layered_install(source, tmp_path / "new", kind, {section: {"layered-entry": {}}}))
+    reader = Reader(model="IFS", exp="test-tco79", source="short", loglevel="WARNING")
+    if kind == "grids":
+        assert reader.grids_folders == [os.path.join(str(tmp_path / "new"), "grids", layer) for layer in ("core", "layered")]
+
+    monkeypatch.setenv("AQUA_CONFIG", _layered_install(source, tmp_path / "dup", kind, {section: {name: {}}}))
+    with pytest.raises(ValueError, match=f"'{name}' in section '{section}' is defined in both"):
+        Reader(model="IFS", exp="test-tco79", source="short", loglevel="WARNING")

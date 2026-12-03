@@ -8,7 +8,7 @@ import os
 import shutil
 import sys
 
-from aqua.core.configurer.context import CUSTOM_LAYER
+from aqua.core.configurer.context import CUSTOM_LAYER, LAYERED_FOLDERS
 from aqua.core.gridbuilder import GridDeployer
 from aqua.core.lock import SafeFileLock
 from aqua.core.util import dump_yaml, load_multi_yaml, load_yaml
@@ -134,46 +134,66 @@ class FilesMixin:
             self.logger.error("%s file %s is not installed in AQUA, cannot remove it", kind, file)
             sys.exit(1)
 
-    def _check_file(self, kind, file=None):
+    def _check_file(self, kind, file):
         """
-        Check if a new file can be merged with the layers read by AQUA (core, active project, custom): no entry,
-        or style name, may be defined twice. It works also without a new file to check the existing files.
-        Styles are matplotlib style files, not YAML: their extension and name are checked.
+        Check if a new file can be added to the custom layer: it must exist (a matplotlib ``.mplstyle`` file for
+        styles), and no entry, or style name, may then be defined twice for any installed project.
 
         Args:
             kind (str): the kind of file to be added: 'fixes', 'grids' or 'styles'
             file (str): the file to be added
         """
-        if kind not in ["fixes", "grids", "styles"]:
+        if kind not in LAYERED_FOLDERS:
             raise ValueError("Kind must be fixes, grids or styles")
 
         self._check()
-        layers = self.configurer.get_layered_folders(kind)
-        if kind == "styles":
-            if file is None:
-                return True
-            if not (os.path.isfile(file) and file.endswith(".mplstyle")):
-                self.logger.error("%s is not a valid matplotlib style file (.mplstyle)!", file)
-                return False
-            existing = [layer for layer in layers if os.path.exists(os.path.join(layer, os.path.basename(file)))]
-            if existing:
-                self.logger.error("Style %s is already defined in %s", os.path.basename(file), existing[0])
-                return False
-            return True
-        try:
-            load_multi_yaml(folder_path=layers, filenames=[file] if file else None, check_duplicates=True)
-
-            if file is not None:
-                self.logger.debug("File %s is compatible with the existing files in %s", file, kind)
-
-            return True
-        except Exception as e:
-            if file is not None:
-                if not os.path.exists(file):
-                    self.logger.error("%s is not a valid file!", file)
-                else:
-                    self.logger.error("It is not possible to add the file %s to the %s folder", file, kind)
-            else:
-                self.logger.error("Existing files in the %s folder are not compatible", kind)
-            self.logger.error(e)
+        if not os.path.isfile(file) or (kind == "styles" and not file.endswith(".mplstyle")):
+            self.logger.error("%s is not a valid %s file!", file, "matplotlib style (.mplstyle)" if kind == "styles" else kind)
             return False
+        errors = self._layer_clashes(kind=kind, file=file)
+        for error in errors:
+            self.logger.error("Cannot add %s: %s", file, error)
+        return not errors
+
+    def _layer_clashes(self, projects=None, kind=None, file=None):
+        """What reading grids, fixes and styles would refuse: entries (or style files) defined in more than one layer.
+
+        Args:
+            projects (list, optional): projects whose layer is read in turn; default: every installed one, or none.
+            kind (str, optional): layered folder where ``file`` is added to the custom layer.
+            file (str, optional): a file about to be added.
+
+        Returns:
+            list: one error message per folder and project
+        """
+        errors = []
+        for project in projects if projects is not None else self._installed_projects() or [None]:
+            for folder in LAYERED_FOLDERS:
+                try:
+                    layers = self.configurer.get_layered_folders(folder, project=project)
+                except FileNotFoundError as e:  # an installation made before the layers
+                    errors.append(str(e))
+                    continue
+                new = [file] if file and folder == kind else []
+                if folder == "styles":
+                    names = [os.path.basename(f) for f in new]
+                    names += [name for layer in layers for name in os.listdir(layer) if name.endswith(".mplstyle")]
+                    twice = sorted({name for name in names if names.count(name) > 1})
+                    error = f"style {', '.join(twice)} defined in more than one layer" if twice else None
+                else:
+                    try:
+                        load_multi_yaml(folder_path=layers, filenames=new or None, check_duplicates=True)
+                        error = None
+                    except Exception as e:  # a duplicated entry, or a file that cannot be merged
+                        error = str(e)
+                if error:
+                    errors.append(f"{folder}{f' with project {project}' if project else ''}: {error}")
+        return errors
+
+    def _exit_on_layer_clashes(self, what, **kwargs):
+        """Exit with the errors of ``_layer_clashes``, if any, each prefixed by ``what``."""
+        errors = self._layer_clashes(**kwargs)
+        for error in errors:
+            self.logger.error("%s: %s", what, error)
+        if errors:
+            sys.exit(1)

@@ -203,16 +203,18 @@ class ConfigContext:
         """
         return self.machine
 
-    def get_layered_folders(self, name: str) -> list[str]:
+    def get_layered_folders(self, name: str, project: str | None = None) -> list[str]:
         """
         Return the layers of a layered configuration folder, in reading order.
 
         The layers are ``<configdir>/<name>/core`` (always), then ``<configdir>/<name>/<project>`` for the active
-        project and ``<configdir>/<name>/custom``, each only if present. An entry defined in more than one layer
-        is an error for the readers: there is no priority between layers.
+        (or given) project, if installed, and ``<configdir>/<name>/custom``, each only if present. An entry defined
+        in more than one layer is an error for the readers: there is no priority between layers.
 
         Args:
             name (str): Folder name, one of ``fixes``, ``grids``, ``styles``.
+            project (str, optional): Project whose layer is read, e.g. one being installed. Defaults to the active
+                project, if installed.
 
         Returns:
             list[str]: Paths of the existing layers, core first.
@@ -226,8 +228,16 @@ class ConfigContext:
 
         core = os.path.join(self.configdir, name, CORE_LAYER)
         if not os.path.isdir(core):
-            raise FileNotFoundError(f"Cannot find {core}: this installation predates it, run `aqua install` to upgrade it")
-        layers = [os.path.join(self.configdir, name, layer) for layer in (self.project, CUSTOM_LAYER) if layer]
+            raise FileNotFoundError(
+                f"Cannot find {core}: {self.configdir} has the flat {name} folder of an installation made before the "
+                f"layers of grids, fixes and styles (core, project, custom). Create it again with `aqua install`, "
+                f"after saving your own {name} files, then add them back with `aqua {name} add`"
+            )
+        if project is None:
+            # only an installed project has a layer: AQUA_PROJECT may name anything, core and custom included
+            project = self.project if self.project in self.projects else None
+        layers = [project] if project else []
+        layers = [os.path.join(self.configdir, name, layer) for layer in [*layers, CUSTOM_LAYER]]
         return [core] + [layer for layer in layers if os.path.isdir(layer)]
 
     def get_folder(self, name: str) -> str:
@@ -240,6 +250,8 @@ class ConfigContext:
         Returns:
             str: path of the folder
         """
+        if name in LAYERED_FOLDERS:
+            raise ValueError(f"{name} is read in layers: use get_layered_folders('{name}')")
         config_folder = os.path.join(self.configdir, name)
         if not os.path.exists(config_folder):
             raise FileNotFoundError(f"Cannot find the {name} folder in {self.configdir}")

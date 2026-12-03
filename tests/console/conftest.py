@@ -186,7 +186,7 @@ def project_install(tmp_path, monkeypatch):
         if project is not None:
             config["project"] = (list(project) if isinstance(project, tuple) else project) or None
         dump_yaml(os.path.join(tmp_path, "config-aqua.yaml"), config)
-        for folder in (*folders, "catalogs"):
+        for folder in (*folders, "catalogs", "grids/core", "fixes/core", "styles/core"):
             os.makedirs(os.path.join(tmp_path, folder), exist_ok=True)
         monkeypatch.setenv("AQUA_CONFIG", str(tmp_path))
         return os.path.join(tmp_path, "config-aqua.yaml")
