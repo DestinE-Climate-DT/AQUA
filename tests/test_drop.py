@@ -87,6 +87,7 @@ class TestCatalogEntryBuilder:
         "resolution, frequency, realization, region, stat, source_grid_name",
         [
             ("r100", "monthly", "r1", "global", "mean", "lon-lat-r100"),
+            ("r050", "monthly", "r1", "global", "mean", "lon-lat-r050"),
             ("r200", "daily", "r1", "global", "mean", "lon-lat"),
             ("r050s", "monthly", "r4", "europe", "max", "lon-lat"),
         ],
@@ -119,7 +120,7 @@ class TestCatalogEntryBuilder:
             basedir=drop_arguments["outdir"], source_grid_name=source_grid_name, output_format="zarr"
         )
 
-        if resolution == "r100" and frequency == "monthly":
+        if resolution in ("r100", "r050") and frequency == "monthly":
             expected_name = f"lra-{resolution}-{frequency}"
         else:
             expected_name = f"{resolution}-{frequency}"
