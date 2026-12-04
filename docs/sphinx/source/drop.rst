@@ -265,6 +265,10 @@ The ``target`` section defines the primary output characteristics for the DROP p
   - ``sum``: Sum of values
   - ``histogram``: Compute histogram (requires ``stat_kwargs`` to specify the `range` argument)
 
+  For ``max``, ``min`` and ``std`` the variable is renamed according to the ``stats`` block of the
+  convention (e.g. ``2t`` becomes ``max_2t``), with the corresponding GRIB attributes.
+  Variables without a ``stats`` block keep their name.
+
 - **stat_kwargs** (dict, optional): Additional arguments for the statistical function. Default: ``{}``
 
   - For ``histogram`` e.g.: ``{bins: 20, range: [0, 100]}``
