@@ -7,6 +7,52 @@ It is possible to access ClimateDT data available on the Databridge for the Dest
 using the polytope access.
 AQUA can use the polytope engine. Here we describe the necessary steps to set it up.
 
+.. _climatedt-naming:
+
+Naming of the ClimateDT data
+----------------------------
+
+ClimateDT data are accessed through the ``Reader`` with the ``catalog``, ``model``, ``exp`` and ``source`` arguments,
+which follow a common naming scheme.
+
+.. list-table::
+   :header-rows: 1
+
+   * - Name
+     - Description
+     - Rule
+     - Example
+   * - ``catalog``
+     - | Top level of the hierarchy,
+       | for ClimateDT data it
+       | collects all the datasets
+       | of a specific generation.
+       | It can be automatically
+       | detected if missing.
+     - ``<dataset>-gen<X>``
+     - ``climatedt-gen2``
+   * - ``model``
+     - | Name of the model used
+       | for the simulation.
+     - ``<model-name>-<km-resolution>``
+     - ``IFS-NEMO-5km``
+   * - ``exp``
+     - | Name of the experiment,
+       | which is a combination
+       | of the activity and
+       | the experiment.
+     - ``<activity>-<experiment>``
+     - ``projections-ssp370``
+   * - ``source``
+     - | Name of the data source,
+       | usually associated to a
+       | specific resolution
+       | and stream.
+     - | ``<freq>-<grid>-<levtype>``
+       | freq: monthly, hourly, daily
+       | levtype: sfc, pl, o2d, o3d, sol
+     - ``hourly-hpz10-sfc``
+
 Obtain the credentials
 ----------------------
 
@@ -38,7 +84,8 @@ The two will be separated in the future.
 
 .. code-block:: python
 
-    reader = Reader(model="IFS-NEMO", exp="ssp370", source="hourly-hpz7-atm2d", engine="polytope")
+    reader = Reader(catalog="climatedt-gen2", model="IFS-NEMO-5km", exp="projections-ssp370",
+                    source="hourly-hpz7-sfc", engine="polytope")
     data = reader.retrieve(var='2t')
 
 This allows accessing ClimateDT data on the Databridge also remotely from other machines.
@@ -65,7 +112,8 @@ To this end, you will need to specify ``engine="z3fdb"`` when instantiating the 
 
 .. code-block:: python
 
-    reader = Reader(model="IFS-NEMO", exp="ssp370", source="hourly-hpz7-atm2d", engine="z3fdb")
+    reader = Reader(catalog="climatedt-gen2", model="IFS-NEMO-5km", exp="projections-ssp370",
+                    source="hourly-hpz7-sfc", engine="z3fdb")
     data = reader.retrieve(var='2t')
 
 If you want to use a different configuration file, you can pass its path using the ``config_fdb`` argument when instantiating the ``Reader`` class (e.g. ``Reader(..., config_fdb="/path/to/config.yaml")``).

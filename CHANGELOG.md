@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 Unreleased in the current development version (target v1.2.5):
 
 Complete list:
+- Docs: table of the `Reader` methods in the Reader class page, ClimateDT naming rules in the Climate-DT data access page and examples updated to `climatedt-gen2` (#3452)
 - Graphics: boxplot legend in one row between the title and the boxes, with a smaller text when wider than the axes (#3442)
 - Graphics: implementation of the official ClimateDT font (#3440)
 - Single maps with symmetric colorbar take vmin/vmax from the 99th percentile (#3435)
