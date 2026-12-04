@@ -9,6 +9,13 @@ Unreleased in the current development version (target v1.2.5):
 
 Complete list:
 - Daily workflow opening or updating a `ci-failure` issue with the errors of the latest AQUA analysis run (#3434)
+- Docs: "Start here" link table at the top of the Getting Started page (#3444)
+- Graphics: boxplot legend in one row between the title and the boxes, with a smaller text when wider than the axes (#3442)
+- Graphics: implementation of the official ClimateDT font (#3440)
+- Single maps with symmetric colorbar take vmin/vmax from the 99th percentile (#3435)
+- Graphics: longitude and latitude ticks at round values (#3426)
+- New `cmor-to-eccodes` fixer for CMOR variables needing sign or unit changes, and fixes to the eccodes convention (#3422)
+- Field statistics work with single precision coordinates: the area alignment tolerance follows the coordinate precision (#3421)
 - Timeseries plots no longer fail when a series has a single time step, e.g. one year of annual data (#3431)
 - New `plot_seasonalcycle_difference` graphics function: seasonal cycle above its difference from a reference (#3417)
 - Grid paths use the Jinja `{{ zoom }}` syntax, filled in from the source intake parameters (#3427)

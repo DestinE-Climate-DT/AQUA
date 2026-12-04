@@ -1,8 +1,10 @@
 """Class to load the choosen style for graphical utilities."""
 
+import glob
 import os
 
 import matplotlib.pyplot as plt
+from matplotlib import font_manager
 
 from aqua.core.configurer import ConfigContext
 from aqua.core.logger import log_configure
@@ -43,7 +45,17 @@ class ConfigStyle(ConfigContext):
         filename = self.style + ".mplstyle"
         self.style_file = os.path.join(style_dir, filename)
         self.logger.debug("Style file: %s", self.style_file)
+        self._register_fonts(os.path.join(style_dir, "fonts"))
         self.load_style()
+
+    def _register_fonts(self, font_dir: str):
+        """Make the fonts in the styles folder (e.g. the Climate DT font) available to matplotlib."""
+        # ConfigStyle runs at every plot: add each font once, as matplotlib would store duplicates
+        registered = {font.fname for font in font_manager.fontManager.ttflist}
+        for font_file in glob.glob(os.path.join(font_dir, "*.ttf")):
+            if font_file not in registered:
+                font_manager.fontManager.addfont(font_file)
+                self.logger.debug("Font %s added to matplotlib", font_file)
 
     def load_style(self):
         """Load the choosen style."""
