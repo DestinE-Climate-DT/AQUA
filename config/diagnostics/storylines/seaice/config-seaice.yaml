@@ -22,7 +22,7 @@ references:
   - &ref_osi_nh
     catalog: 'obs'             # mandatory
     model: 'OSI-SAF'           # mandatory
-    exp: 'osi-saf-aqua'             # mandatory
+    exp: 'osi-saf-amsr'             # mandatory
     source: 'nh-monthly'       # mandatory
     regrid: 'r100'
     domain: "nh"
@@ -31,7 +31,7 @@ references:
   - &ref_osi_sh
     catalog: 'obs'             # mandatory
     model: 'OSI-SAF'           # mandatory
-    exp: 'osi-saf-aqua'             # mandatory
+    exp: 'osi-saf-amsr'             # mandatory
     source: 'sh-monthly'       # mandatory
     regrid: 'r100'
     domain: "sh"
@@ -80,7 +80,7 @@ diagnostics:
     # List of regions to plot. The default regions are defined in config/diagnostics/seaice
     regions: ['arctic','antarctic']
     startdate: '2017-01-01'
-    enddate: '2024-12-31'
+    enddate: '2025-12-31'
     calc_ref_std: true
     ref_std_freq: 'monthly' # set to 'monthly' 'annual'
     varname:
@@ -121,7 +121,7 @@ diagnostics:
     methods: ["extent", "volume"]
     regions: ['arctic','antarctic']
     startdate: '2017-01-01'
-    enddate: '2024-12-31'
+    enddate: '2025-12-31'
     calc_ref_std: true
     ref_std_freq: 'monthly' # set to 'monthly' 'annual'
     varname:
@@ -163,7 +163,7 @@ diagnostics:
     methods: ["fraction", "thickness"]
     regions: ['arctic','antarctic']
     startdate: '2017-01-01'
-    enddate: '2024-12-31'
+    enddate: '2025-12-31'
     # List of months to plot (e.g., [3, 9] for March and September)
     months: [3, 9]
     # List of projections to use

@@ -9,6 +9,15 @@ AQUA core complete list:
 
 AQUA diagnostics complete list:
 
+## [v0.19.15]
+
+AQUA core complete list:
+- Update data portfolio to v2.1.2 for the o27.1 NRT storylines (#3454)
+- Backport of the ERA5-destine-v2 fixer (#3079), for the ERA5 monthly data updated to 2025 with eccodes short names (#3454)
+
+AQUA diagnostics complete list:
+- Storylines: observations extended to 2025 (as in #2855, reverted in #2917 until the data were updated), with the periods and the sea ice reference (OSI-SAF AMSR) of the storyline kind of AQUA-diagnostics (#3454)
+
 ## [v0.19.14]
 
 AQUA core complete list:
@@ -1297,7 +1306,8 @@ This is mostly built on the `AQUA` `Reader` class which support for climate mode
 This is the AQUA pre-release to be sent to internal reviewers. 
 Documentations is completed and notebooks are working.
 
-[unreleased]: https://github.com/DestinE-Climate-DT/AQUA/compare/HEAD...v0.19.14
+[unreleased]: https://github.com/DestinE-Climate-DT/AQUA/compare/HEAD...v0.19.15
+[v0.19.15]: https://github.com/DestinE-Climate-DT/AQUA/compare/v0.19.14...v0.19.15
 [v0.19.14]: https://github.com/DestinE-Climate-DT/AQUA/compare/v0.19.13...v0.19.14
 [v0.19.13]: https://github.com/DestinE-Climate-DT/AQUA/compare/v0.19.12...v0.19.13
 [v0.19.12]: https://github.com/DestinE-Climate-DT/AQUA/compare/v0.19.11...v0.19.12
