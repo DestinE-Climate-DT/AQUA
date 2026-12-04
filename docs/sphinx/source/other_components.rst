@@ -3,6 +3,8 @@
 Other core functionalities
 ==========================
 
+.. _time-statistics:
+
 Time Statistics
 ---------------
 
@@ -17,7 +19,7 @@ to use ``timstat()`` and its sibilings ``timmean()``, ``timmin()``, ``timmax()``
 .. code-block:: python
 
     from aqua import Reader
-    reader = Reader(model="IFS", exp="tco2559-ng5", source="ICMGG_atm2d")
+    reader = Reader(catalog="climatedt-gen2", model="IFS-NEMO-5km", exp="baseline-hist", source="hourly-hpz7-sfc")
     data = reader.retrieve()
     daily = reader.timmean(data, freq='daily')
     # alternatively: daily = reader.timstat(data, stat='mean', freq='daily')
@@ -60,6 +62,8 @@ See the ``histogram()`` section below for more details on the available options.
     We are aware of issues when using data with non nanosecond time resolution (not datetime64[ns]) in combination with the extra options of the timstat methods.
     We suggest to switch them off when using such data until further notice.
 
+.. _detrend:
+
 Detrend
 -------
 
@@ -69,7 +73,7 @@ The ``detrend`` method can be used as a high-level wrapper of xarray polyfit fun
 .. code-block:: python
 
     from aqua import Reader
-    reader = Reader(model="IFS", exp="tco2559-ng5", source="ICMGG_atm2d")
+    reader = Reader(catalog="climatedt-gen2", model="IFS-NEMO-5km", exp="baseline-hist", source="hourly-hpz7-sfc")
     data = reader.retrieve()
     daily = reader.detrend(data['2t'], dim='time')
 
@@ -129,6 +133,8 @@ An example of usage with regionmask predefined regions is:
     If the dataset does not include these coordinates, this can be achieved with the fixer
     described in the :ref:`fixer` section.
 
+.. _spatial-statistics:
+
 Spatial Statistics
 ------------------
 
@@ -178,6 +184,8 @@ The same field statistics methods are also available through the ``aqua`` access
     # or with an explicit choice of statistic and regional selection:
     regional_sum = regrid_sithick.aqua.fldstat(stat='sum', lon_limits=[-50, 50], lat_limits=[-10, 20])
 
+.. _histogram:
+
 Histogram
 ---------
 
@@ -193,7 +201,7 @@ It is possible to compute a complete PDF (Probability Density Function) by setti
 
     from aqua import histogram, Reader
 
-    reader = Reader(model="IFS", exp="tco2559-ng5", source="ICMGG_atm2d")
+    reader = Reader(catalog="climatedt-gen2", model="IFS-NEMO-5km", exp="baseline-hist", source="hourly-hpz7-sfc")
     data = reader.retrieve()
     hist = histogram(data['t2m'], bins=100, range=(250, 350), units='K')
 

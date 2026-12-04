@@ -250,45 +250,49 @@ We report here an example and we later describe the different elements.
 .. code-block:: yaml
 
     sources:
-        hourly-hpz7-atm2d:
+        hourly-hpz7-sfc:
             args:
                 request:
                     class: d1
                     dataset: climate-dt
-                    activity: ScenarioMIP
+                    activity: projections
                     experiment: SSP3-7.0
-                    generation: 1
+                    generation: 2
                     model: IFS-NEMO
                     realization: 1
                     resolution: standard
                     expver: '0001'
                     type: fc
                     stream: clte
-                    date: 20210101
+                    date: 20150101
                     time: '0000'
-                    param: 167
+                    param: 78
                     levtype: sfc
-                data_start_date: 20200101T0000
-                data_end_date: 20391231T2300
+                data_start_date: 20150101T0000
+                data_end_date: 20491231T2300
+                bridge_start_date: complete
                 chunks: D  # Default time chunk size
                 savefreq: h  # at what frequency are data saved
                 timestep: h  # base timestep for step timestyle
                 timestyle: date  # variable date or variable step
-            description: hourly 2D atmospheric data on healpix grid (zoom=7, h128).
+            description: hourly 2D surface data on healpix grid (zoom=7, h128).
             driver: gsv
             metadata: &metadata-default
-                fdb_home: '{{ FDB_PATH }}'
-                fdb_home_bridge: '{{ FDB_PATH }}/databridge'
-                variables: [78, 79, 134, 137, 141, 148, 151, 159, 164, 165, 166, 167, 168, 186,
-                    187, 188, 235, 260048, 8, 9, 144, 146, 147, 169, 175, 176, 177, 178, 179,
-                    180, 181, 182, 212, 228]
+                fdb_home: '{{ FDB_HOME }}'
+                fdb_home_bridge: '{{ FDB_HOME_BRIDGE }}'
+                variables: [78, 79, 134, 136, 137, 151, 165, 166, 167, 168, 207, 235,
+                    228141, 228164, 235020, 235021, 235031, 235033, 235034, 235035, 235036,
+                    235037, 235038, 235039, 235040, 235041, 235042, 235043, 235049, 235050,
+                    235051, 235052, 235053, 235055]
                 source_grid_name: hpz7-nested
-                fixer_name: ifs-destine-v1
+                fixer_name: climatedt-phase2-production
                 fdb_info_file: '{{ FDB_PATH }}/0001.yaml'
 
 
-This is a source entry from the FDB of one of the AQUA control simulation from the IFS model.
-The source name is ``hourly-native``, because is suggesting that the catalog is made hourly data at the native model resolution.
+This is a source entry from the FDB of the IFS-NEMO 5km SSP3-7.0 projection (``projections-ssp370``)
+of the ``climatedt-gen2`` catalog.
+The source name is ``hourly-hpz7-sfc``, because it contains hourly surface data on the HEALPix grid at zoom 7
+(see :ref:`climatedt-naming` for the naming rules).
 Some of the parameters are here described:
 
 .. option:: request
