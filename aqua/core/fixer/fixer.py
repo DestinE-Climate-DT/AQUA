@@ -399,6 +399,36 @@ class Fixer:
 
         return var2fix
 
+    def get_stat_varname(self, var, stat):
+        """
+        Get the name and attributes of a variable after a time statistic, as defined
+        by the 'stats' block of the variable in the fixes (e.g. 2t with stat max is max_2t).
+        The GRIB attributes are taken from the eccodes tables, as done by the fixer.
+        The units are not included, since they are unchanged by the statistic.
+
+        Args:
+            var (str): The name of the variable
+            stat (str): The time statistic applied to the variable
+
+        Returns:
+            A tuple with the new name and the dictionary of attributes to update,
+            or None if no name is defined for this variable and statistic.
+        """
+        varfixes = (self.fixes or {}).get("vars") or {}
+        newname = (varfixes.get(var) or {}).get("stats", {}).get(stat)
+        if newname is None:
+            return None
+
+        newfix = varfixes.get(newname, {})
+        grib = newfix.get("grib")
+        if isinstance(grib, int) and not isinstance(grib, bool):
+            attributes, newname = self._get_variables_grib_attributes(f"var{grib}")
+        else:
+            attributes = {}
+        attributes.update(newfix.get("attributes", {}))
+        attributes.pop("units", None)
+        return newname, attributes
+
     def get_fixer_varname(self, var):
         """
         Load the fixes and check if the variable requested is there
