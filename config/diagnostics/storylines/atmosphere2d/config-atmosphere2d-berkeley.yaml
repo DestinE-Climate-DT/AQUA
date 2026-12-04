@@ -72,7 +72,7 @@ diagnostics:
         daily: False
         monthly: True
         annual: True
-        std_startdate: '2001-01-01'
+        std_startdate: '2000-01-01'
         std_enddate: '2025-12-31'
       2t:
         regions: ['nh', 'sh', 'europe']
@@ -84,7 +84,7 @@ diagnostics:
     center_time: true
     params:
       default:
-        std_startdate: '2001-01-01'
+        std_startdate: '2000-01-01'
         std_enddate: '2025-12-31'
       2t:
         regions: ['nh', 'sh', 'europe']
@@ -102,7 +102,7 @@ diagnostics:
       default:
         startdate: '2017-01-01'
         enddate: '2025-12-31'
-        std_startdate: '2001-01-01'
+        std_startdate: '2000-01-01'
         std_enddate: '2025-12-31'
     variables:
       - name: '2t'

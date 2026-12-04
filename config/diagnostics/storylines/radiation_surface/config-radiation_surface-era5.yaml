@@ -47,7 +47,7 @@ diagnostics:
         daily: False
         monthly: True
         annual: True
-        std_startdate: '20010101'
+        std_startdate: '20000101'
         std_enddate: '20251231'
 
   globalbiases:

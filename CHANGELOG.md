@@ -16,7 +16,7 @@ AQUA core complete list:
 - Backport of the ERA5-destine-v2 fixer (#3079), for the ERA5 monthly data updated to 2025 with eccodes short names (#3454)
 
 AQUA diagnostics complete list:
-- Storylines: observations extended to 2025 (as in #2855, reverted in #2917 until the data were updated), sea ice compared with OSI-SAF AMSR as in the storyline kind of AQUA-diagnostics (#3454)
+- Storylines: observations extended to 2025 (as in #2855, reverted in #2917 until the data were updated), with the periods and the sea ice reference (OSI-SAF AMSR) of the storyline kind of AQUA-diagnostics (#3454)
 
 ## [v0.19.14]
 
