@@ -13,6 +13,7 @@ AQUA diagnostics complete list:
 
 AQUA core complete list:
 - Update data portfolio to v2.1.2 for the o27.1 NRT storylines (#3454)
+- Backport of the ERA5-destine-v2 fixer (#3079), for the ERA5 monthly data updated to 2025 with eccodes short names (#3454)
 
 AQUA diagnostics complete list:
 
