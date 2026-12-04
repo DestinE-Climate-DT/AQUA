@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 Unreleased in the current development version (target v1.2.5):
 
 Complete list:
+- DROP renames variables after `max`, `min` and `std` statistics (e.g. `2t` becomes `max_2t`) following the eccodes convention (#3452)
 - Docs: "Start here" link table at the top of the Getting Started page (#3444)
 - Graphics: boxplot legend in one row between the title and the boxes, with a smaller text when wider than the axes (#3442)
 - Graphics: implementation of the official ClimateDT font (#3440)
