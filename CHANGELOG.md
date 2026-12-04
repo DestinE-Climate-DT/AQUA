@@ -12,7 +12,7 @@ AQUA diagnostics complete list:
 ## [v0.19.15]
 
 AQUA core complete list:
-- Update data portfolio to v2.1.2 for the o27.1 NRT storylines
+- Update data portfolio to v2.1.2 for the o27.1 NRT storylines (#3454)
 
 AQUA diagnostics complete list:
 
