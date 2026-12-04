@@ -98,6 +98,39 @@ def test_fixer_ifs_names():
 
 
 @pytest.mark.aqua
+@pytest.mark.parametrize(
+    "var, stat, name, paramid",
+    [
+        ("2t", "max", "max_2t", "237167"),
+        ("2t", "min", "min_2t", "238167"),
+        ("2t", "std", "std_2t", "239167"),
+        ("tprate", "max", "max_tprate", "237055"),
+        ("tprate", "min", "min_tprate", "238055"),
+        ("tprate", "std", "std_tprate", "239055"),
+    ],
+)
+def test_fixer_stat_varname(var, stat, name, paramid):
+    """Name and GRIB attributes of a variable after a time statistic come from the convention"""
+
+    fixer = Fixer(fixer_name="IFS-default", loglevel=LOGLEVEL)
+    newname, attributes = fixer.get_stat_varname(var, stat)
+    assert newname == name
+    assert attributes["paramId"] == paramid
+    assert attributes["shortName"] == name
+    assert "units" not in attributes
+
+
+@pytest.mark.aqua
+def test_fixer_stat_varname_undefined():
+    """No new name when the convention does not define one"""
+
+    fixer = Fixer(fixer_name="IFS-default", loglevel=LOGLEVEL)
+    assert fixer.get_stat_varname("2t", "mean") is None
+    assert fixer.get_stat_varname("2t", "sum") is None
+    assert fixer.get_stat_varname("ttr", "max") is None
+
+
+@pytest.mark.aqua
 def test_fixer_ifs_disable():
     """Check with fixer_name: False method"""
 

@@ -580,6 +580,30 @@ class Drop:
                 return None
         return data
 
+    def _rename_for_stat(self, data, var):
+        """
+        Rename a variable after a time statistic when the convention defines its name
+        (e.g. 2t becomes max_2t for stat max), setting the corresponding attributes.
+
+        Args:
+            data (xr.DataArray): data after the time statistic
+            var (str): original variable name
+
+        Returns:
+            The data and the name to be used to write them
+        """
+        fixer = self.reader.fixer
+        if not self.frequency or fixer is None:
+            return data, var
+        renamed = fixer.get_stat_varname(var, self.stat)
+        if renamed is None:
+            return data, var
+        newname, attributes = renamed
+        self.logger.info("Variable %s renamed to %s after statistic %s", var, newname, self.stat)
+        data = data.rename(newname)
+        data.attrs.update(attributes)
+        return data, newname
+
     def _apply_region(self, data):
         """Apply regional selection if requested."""
         if data is None:
@@ -616,6 +640,9 @@ class Drop:
         if temp_data is None:
             self.logger.warning("No data to write for variable %s, skipping...", var)
             return
+
+        # Rename the variable if the statistic changes its meaning (e.g. 2t -> max_2t)
+        temp_data, var = self._rename_for_stat(temp_data, var)
 
         # Apply history once to the dataset (xarray preserves it during slicing)
         temp_data = self.append_history(temp_data)
