@@ -14,6 +14,7 @@ Complete list:
 - Single maps with symmetric colorbar take vmin/vmax from the 99th percentile (#3435)
 - Graphics: longitude and latitude ticks at round values (#3426)
 - New `cmor-to-eccodes` fixer for CMOR variables needing sign or unit changes, and fixes to the eccodes convention (#3422)
+- Abstract coordinate names: new cached `AquaCoordNames` class (`time`, `lat`, `lon`, `isobaric`, `depth`, `height`) read from the data model and used instead of hard-coded names in `Reader`, `Fixer`, `Backend`, `TimStat`, `FldStat`, `Drop` and its writers, time utilities and graphics; classes accept a `data_model` argument passed down by the `Reader`; `scan_coord` now raises if the data model or coordinate is missing (#3124)
 - Field statistics work with single precision coordinates: the area alignment tolerance follows the coordinate precision (#3421)
 - Timeseries plots no longer fail when a series has a single time step, e.g. one year of annual data (#3431)
 - New `plot_seasonalcycle_difference` graphics function: seasonal cycle above its difference from a reference (#3417)

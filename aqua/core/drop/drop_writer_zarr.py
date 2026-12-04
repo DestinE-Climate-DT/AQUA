@@ -70,7 +70,7 @@ class ZarrWriter(BaseWriter):
         Returns:
             bool: True if valid, False otherwise
         """
-        return file_is_complete(store_path, loglevel=self.logger.level, min_months=min_months)
+        return file_is_complete(store_path, loglevel=self.logger.level, dim=self.coords.time, min_months=min_months)
 
     def _disk_shards(self, data, chunks):
         """
