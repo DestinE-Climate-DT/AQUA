@@ -8,8 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 Unreleased in the current development version (target v1.2.5):
 
 Complete list:
-- Docs: dashboard page updated to `aqua push`, with the published content layout and how to publish without LUMI-O (#XXXX)
-- `submit-aqua-web.py`: `--template-push` and `--no-ensemble` are no longer ignored and `--push` works for a single experiment (#XXXX)
+- Docs: dashboard page updated to `aqua push`, with the published content layout and how to publish without LUMI-O (#3456)
+- `submit-aqua-web.py`: `--template-push` and `--no-ensemble` are no longer ignored and `--push` works for a single experiment (#3456)
 - Docs: "Start here" link table at the top of the Getting Started page (#3444)
 - Graphics: boxplot legend in one row between the title and the boxes, with a smaller text when wider than the axes (#3442)
 - Graphics: implementation of the official ClimateDT font (#3440)
