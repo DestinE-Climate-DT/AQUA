@@ -17,7 +17,7 @@ from ruamel.yaml import YAML
 
 from aqua.core.configurer import ConfigContext
 from aqua.core.logger import log_configure
-from aqua.core.util import get_arg
+from aqua.core.util import format_realization, get_arg
 
 
 class Submitter:
@@ -396,6 +396,7 @@ if __name__ == "__main__":
     ensemble = args.ensemble  # not get_arg, which would replace the False of --no-ensemble with the default
     realization = get_arg(args, "realization", None)
     if realization:
+        realization = format_realization(realization)  # same spelling as the analysis output directory (3 -> r3)
         ensemble = True  # Specifying a realization implies ensemble mode
     elif ensemble and not realization:
         realization = "r1"  # Default realization for ensemble mode
