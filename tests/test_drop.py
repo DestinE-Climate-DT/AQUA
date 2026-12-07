@@ -13,6 +13,7 @@ import xarray as xr
 from utils_tests import LOGLEVEL
 
 from aqua import Drop
+from aqua.core.configurer import ConfigContext
 from aqua.core.drop.catalog_entry_builder import CatalogEntryBuilder
 from aqua.core.drop.drop import available_stats
 from aqua.core.drop.drop_writer_icechunk import IcechunkWriter
@@ -367,6 +368,24 @@ class TestDROP:
         assert cleaned_ds.attrs["title"] == "test"
 
         assert drop._remove_regridded(None) is None
+
+    @pytest.mark.parametrize(
+        "resolution, region, expected",
+        [
+            ("r050", None, "lon-lat-r050"),
+            ("r100", None, "lon-lat-r100"),
+            ("r200", None, "r200"),
+            ("r050", {"name": "europe"}, "r050"),
+        ],
+    )
+    def test_define_source_grid_name(self, resolution, region, expected):
+        """Global outputs with a lon-lat-rXXX grid use it, others keep the resolution name."""
+        drop = Drop.__new__(Drop)
+        drop.resolution, drop.region = resolution, region
+        drop.default_grids = load_yaml(
+            os.path.join(ConfigContext().packages.aqua_core_path, "config", "grids", "default.yaml")
+        )
+        assert drop._define_source_grid_name() == expected
 
     @staticmethod
     def _write_zero_month(path, output_format):
