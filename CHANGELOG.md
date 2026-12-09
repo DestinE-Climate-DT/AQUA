@@ -9,7 +9,7 @@ Unreleased in the current development version (target v1.2.5):
 
 Complete list:
 - DROP catalog entries use the `lon-lat-r100-skipna` grid for r100 and `lon-lat-skipna` for the other regular grids (#3461)
-- New `lon-lat-r100-skipna` grid: skipna regridding of r100 data without reading the data (#3458)
+- New `lon-lat-r100-skipna` grid: skipna regridding of r100 data from the grid file, without reading the data (#3458)
 - Docs: "Start here" link table at the top of the Getting Started page (#3444)
 - Graphics: boxplot legend in one row between the title and the boxes, with a smaller text when wider than the axes (#3442)
 - Graphics: implementation of the official ClimateDT font (#3440)
