@@ -97,6 +97,10 @@ All sources have corresponding Zarr reference versions with ``-zarr`` suffix:
 - ``r25`` = 0.25° (25km approximately)
 - ``native`` = original model grid
 
+**Source grid:**
+A new catalog entry gets the ``lon-lat-r100-skipna`` grid for ``r100``, ``lon-lat-skipna`` for the other
+regular lon-lat resolutions and the grid of the original source for ``native``.
+
 **Parameter-based access:**
 Different processing options can be accessed via Reader kwargs:
 

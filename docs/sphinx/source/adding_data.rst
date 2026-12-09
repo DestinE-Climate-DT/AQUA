@@ -593,7 +593,7 @@ As an example, we use the healpix grid for ICON and tco1279 for IFS:
   A path value can be the reserved word ``data``: the grid is then taken from the dataset itself,
   as for grids without ``path``. ``path: {skipna: data}`` is the default ``lon-lat-skipna`` grid
   (regular lon-lat data with missing values varying in time).
-  For data on the r100 grid, ``lon-lat-r100-skipna`` takes the grid from its file instead,
+  For data on the r100 grid, ``lon-lat-r100-skipna`` takes the grid from the CDO name ``r360x180`` instead,
   so that the ``Reader`` does not read the data to set up the regridder.
 - ``space_coord``: The space coordinate how coordinates are defined and used for interpolation.
   There is an automatic guessing routine, but this is a bit costly so it is better to specify this if possible.
