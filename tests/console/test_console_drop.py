@@ -71,7 +71,7 @@ def test_console_drop(tmp_path, set_home, run_aqua, run_aqua_console_with_input,
 
     monthly_path = os.path.join(
         os.path.join(mydir, "drop_test"),
-        "ci/IFS/test-tco79/r1/r200/monthly/min/global/2t_ci_IFS_test-tco79_r1_r200_monthly_min_global_202002.zarr",
+        "ci/IFS/test-tco79/r1/r200/monthly/min/global/min_2t_ci_IFS_test-tco79_r1_r200_monthly_min_global_202002.zarr",
     )
     assert os.path.exists(monthly_path), f"Monthly Zarr store not found: {monthly_path}"
 
@@ -169,7 +169,7 @@ def test_console_drop(tmp_path, set_home, run_aqua, run_aqua_console_with_input,
     assert os.path.isfile(
         os.path.join(
             outdir,
-            "ci/IFS/test-tco79/r1/r200/monthly/max/global/2t_ci_IFS_test-tco79_r1_r200_monthly_max_global_202002.nc",
+            "ci/IFS/test-tco79/r1/r200/monthly/max/global/max_2t_ci_IFS_test-tco79_r1_r200_monthly_max_global_202002.nc",
         )
     )
 
