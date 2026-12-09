@@ -12,6 +12,8 @@ AQUA supports in the available graphical functions the matplotlib styles.
 A default for the plot appearance is present in the ``aqua.mplstyle`` file (in ``aqua/core/config/styles``),
 and this includes all the default settings for the plot functions.
 This file can be modified to change the default appearance of the plots.
+The default font is Rajdhani, the Climate DT font, with Fira Sans for the lacking characters (e.g. Greek letters).
+Both are in the ``fonts`` subfolder of the styles, where other fonts (``.ttf``) for custom styles can be added.
 Font sizes (titles, axis labels, ticks, legends and figure titles) are set only there:
 they are relative to ``font.size``, so changing it rescales all the text of the figures.
 All figures share the same width, ``DEFAULT_FIGURE_WIDTH`` in ``aqua.core.default``, so that text looks equally large
@@ -232,6 +234,10 @@ The function will automatically plot what is available, so it is possible to plo
 
     Example of a ``plot_seasonalcycle()`` output done with the timeseries diagnostic.
     The plot shows the seasonal cycle of the 2 meters temperature for the IFS-NEMO scenario and the ERA5 reference dataset.
+
+The function ``plot_seasonalcycle_difference()`` takes the same inputs, with ``ref_data`` required,
+and adds a second panel below it with the difference of each dataset from the reference.
+The standard deviation of the reference, if given, is shown as a band in both panels.
 
 Multiple maps
 ^^^^^^^^^^^^^

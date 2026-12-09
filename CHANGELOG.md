@@ -9,8 +9,22 @@ Unreleased in the current development version (target v1.2.5):
 
 Complete list:
 - CI: a manually launched conda relock relocks the branch selected in the Actions tab instead of always `main` (#3419)
+- New `lon-lat-r100-skipna` grid: skipna regridding of r100 data from the grid file, without reading the data (#3458)
+- Docs: "Start here" link table at the top of the Getting Started page (#3444)
+- Graphics: boxplot legend in one row between the title and the boxes, with a smaller text when wider than the axes (#3442)
+- Graphics: implementation of the official ClimateDT font (#3440)
+- Single maps with symmetric colorbar take vmin/vmax from the 99th percentile (#3435)
+- Graphics: longitude and latitude ticks at round values (#3426)
+- New `cmor-to-eccodes` fixer for CMOR variables needing sign or unit changes, and fixes to the eccodes convention (#3422)
+- Field statistics work with single precision coordinates: the area alignment tolerance follows the coordinate precision (#3421)
+- Timeseries plots no longer fail when a series has a single time step, e.g. one year of annual data (#3431)
+- New `plot_seasonalcycle_difference` graphics function: seasonal cycle above its difference from a reference (#3417)
+- Grid paths use the Jinja `{{ zoom }}` syntax, filled in from the source intake parameters (#3427)
+- Reader resolves `source_grid_name` with the intake parameters (e.g. `zoom`), so templated grid names follow the requested zoom (#3407)
+- New `ERA5-healpix`, `JRA3Q-healpix` and `MERRA2-healpix` fixers for the online HEALPix reanalyses in the obs catalog (#3408)
 - Contributing and agent guidelines to keep pull requests small and reviewable: size budget, Design proposal issue template, TL;DR in the pull request template (#3398)
 - Regridding to HEALPix target grids, given as CDO names (e.g. `hpr3`, `hp8_nested`) or grid files; the target grid `cdo_options` are now used for the weights (#3401)
+- DROP Zarr output is sharded to match the read chunks, writing far fewer files (#3396)
 
 ## [v1.2.4]
 
@@ -33,7 +47,6 @@ Main changes:
 - Agent instructions split into `AGENTS.md`, `AGENTS.common.md` and `AGENTS.repo.md`
 
 Complete list:
-- CI: conda relock PRs list the changed packages in their description (#3395)
 - Upgrade to `smmregrid==0.3.0`; the regridder passes `na_thres='auto'` (smmregrid default of each method: 0.5 for conservative as before, 1e-6 for `bil`/`bic` and 1.0 otherwise, effective only with `skipna` for non-conservative methods) (#3368)
 - The analysis report adds a memory and wall time table built from the line of the `Profiler` logger of the diagnostics CLIs (aqua-diagnostics PR 558), sorted by the maximum memory of each tool process (#3356)
 - Fix DROP NetCDFWriter to correctly compact files when level is selected (#3380)

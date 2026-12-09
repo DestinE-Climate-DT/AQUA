@@ -24,6 +24,7 @@ from aqua.core.graphics import (
     plot_maps_diff,
     plot_seasonal_lat_lon_profiles,
     plot_seasonalcycle,
+    plot_seasonalcycle_difference,
     plot_single_map,
     plot_single_map_diff,
     plot_timeseries,
@@ -101,8 +102,6 @@ class TestMaps:
             title="Test plot",
             cbar_label="Sea surface temperature [°C]",
             dpi=DPI,
-            nxticks=5,
-            nyticks=5,
             ticks_rounding=1,
             cbar_ticks_rounding=1,
             loglevel=LOGLEVEL,
@@ -111,9 +110,26 @@ class TestMaps:
         assert ax is not None
         # Default size: common width, height of a single map
         assert tuple(fig.get_size_inches()) == pytest.approx(figure_size(0.8))
+        # Default: at most 7 ticks per axis, at round values within the data range
+        assert list(ax.get_xticks()) == pytest.approx([-180, -120, -60, 0, 60, 120, 180])
+        assert list(ax.get_yticks()) == pytest.approx([-60, -30, 0, 30, 60])
+        # sym=True ignores vmin/vmax: the 99th percentile 29.18 is rounded up so the 5 levels have round boundaries
+        assert fig.axes[-1].get_xticks() == pytest.approx([-30, -18, -6, 6, 18, 30])
 
         fig.savefig(tmp_path / "test_plot_single_map.png")
         assert os.path.exists(tmp_path / "test_plot_single_map.png")
+
+    def test_plot_single_map_sym_ignores_outliers(self):
+        """Symmetric limits fitted to the maximum instead of the 99th percentile would include the outlier."""
+        values = np.linspace(-1, 1, 200).reshape(10, 20)
+        values[0, 0] = 50  # a single outlier, 0.5% of the points
+        data = xr.DataArray(
+            values, dims=["lat", "lon"], coords={"lat": np.linspace(-80, 80, 10), "lon": np.linspace(0, 342, 20)}
+        )
+        fig, _ = plot_single_map(data=data, sym=True, return_fig=True, loglevel=LOGLEVEL)
+        # The 99th percentile of |data| is 0.99, rounded up so that the 11 levels are multiples of 0.1
+        assert fig.axes[-1].get_xticks()[-1] == pytest.approx(1.1)
+        plt.close(fig)
 
     def test_plot_single_map_hpx(self, tmp_path, data_era5):
         """
@@ -356,6 +372,18 @@ class TestTimeseries:
 
         # Check the file was created
         assert os.path.exists(tmp_path / "test_plot_timeseries.png")
+
+    def test_plot_timeseries_single_annual_point(self):
+        """A one-point annual series is drawn as a marker; da.plot() would squeeze time and raise."""
+        t1_yearly = self.reader.timmean(self.t1, freq="YS", center_time=True).isel(time=[0])
+
+        _, ax = plot_timeseries(monthly_data=self.t1, annual_data=t1_yearly, ref_annual_data=t1_yearly, data_labels="t1")
+
+        single = [line for line in ax.get_lines() if len(line.get_xdata()) == 1]
+        assert len(single) == 2  # model and reference annual
+        assert all(line.get_marker() == "o" for line in single)
+        assert single[0].get_ydata()[0] == pytest.approx(float(t1_yearly.values[0]))
+        plt.close()
 
     def test_plot_seasonalcycle(self, tmp_path):
         """Test the plot_seasonalcycle function"""
@@ -986,6 +1014,20 @@ class TestBoxplot:
         assert ax.get_ylabel() == "Values (various units)"
         plt.close(fig)
 
+    def test_boxplot_legend_in_one_row_between_title_and_boxes(self):
+        """The models are listed in one row above the boxes and below the title, never wider than the axes."""
+        names = [f"a long model name {i}" for i in range(8)]
+        fldmeans = [self._make_fldmean_dataset([280.0 + i, 282.0 + i, 281.0 + i]) for i in range(len(names))]
+
+        fig, ax = boxplot(fldmeans=fldmeans, model_names=names, variables=["tas"], title="Boxplot test", loglevel=LOGLEVEL)
+        fig.draw_without_rendering()
+        legend, axes, title = (artist.get_window_extent() for artist in (ax.get_legend(), ax, ax.title))
+
+        assert len({text.get_window_extent().y0 for text in ax.get_legend().get_texts()}) == 1
+        assert 0.9 * axes.width <= legend.width <= axes.width  # shrunk only as needed (5% margin)
+        assert axes.y1 <= legend.y0 and legend.y1 <= title.y0
+        plt.close(fig)
+
 
 @pytest.mark.graphics
 @pytest.mark.parametrize("plot_func", [plot_gregory_monthly, plot_gregory_annual])
@@ -1234,6 +1276,9 @@ DEFAULT_FIGURES = {
     ),
     "timeseries": lambda: plot_timeseries(monthly_data=_field("time"), loglevel=LOGLEVEL),
     "seasonalcycle": lambda: plot_seasonalcycle(data=_field("month"), data_labels=["model"], loglevel=LOGLEVEL),
+    "seasonalcycle_difference": lambda: plot_seasonalcycle_difference(
+        data=_field("month"), ref_data=_field("month", seed=1), loglevel=LOGLEVEL
+    ),
     "lat_lon_profiles": lambda: plot_lat_lon_profiles(data=_field("lat"), loglevel=LOGLEVEL),
     "seasonal_lat_lon_profiles": lambda: plot_seasonal_lat_lon_profiles(
         seasonal_data=[_field("lat", seed=s) for s in range(4)], loglevel=LOGLEVEL
@@ -1285,4 +1330,27 @@ def test_legend_fontsize(make_figure):
 
     fig, ax = make_figure(legend_fontsize="medium")
     assert ax.get_legend().get_texts()[0].get_fontsize() == FontProperties(size="medium").get_size_in_points()
+    plt.close(fig)
+
+
+@pytest.mark.graphics
+def test_plot_seasonalcycle_difference_values():
+    """The bottom panel draws data minus reference, in the same colour as the top panel, around a zero line"""
+    data, ref = _field("month"), _field("month", seed=1)
+    fig, (ax, ax_diff) = plot_seasonalcycle_difference(
+        data=data,
+        ref_data=ref,
+        std_data=_field("month", seed=2) ** 2,
+        data_labels=["model"],
+        ref_label="obs",
+        loglevel=LOGLEVEL,
+    )
+
+    # Lines are cycle-extended: December first, January last
+    diff_line, zero_line = ax_diff.get_lines()
+    assert diff_line.get_ydata()[1:13] == pytest.approx((data - ref).values)
+    assert zero_line.get_ydata() == pytest.approx(np.zeros(14))
+    assert diff_line.get_color() == ax.get_lines()[0].get_color()
+    assert ax_diff.get_title() == "Difference from obs"
+    assert ax_diff.get_legend() is None
     plt.close(fig)
