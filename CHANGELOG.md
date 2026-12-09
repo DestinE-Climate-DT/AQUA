@@ -21,6 +21,8 @@ Complete list:
 - `aqua update` stops before any change if the package of an installed project is missing; `aqua grids|fixes|styles add` exits 1 on a file that cannot be added; `aqua check` validates the catalogs of the `catalog` key (#3414)
 - `aqua update` and `aqua project update` replace the installed folders of a project as those of core: a file not shipped by the package is removed, and listed in a warning first; only links are kept. (#3414)
 - `aqua project add diagnostics` is refused: diagnostics is installed with `aqua install -d`, also in an existing installation (#3414)
+- New `lon-lat-r100-skipna` grid: skipna regridding of r100 data from the grid file, without reading the data (#3458)
+- Docs: "Start here" link table at the top of the Getting Started page (#3444)
 - Graphics: boxplot legend in one row between the title and the boxes, with a smaller text when wider than the axes (#3442)
 - Graphics: implementation of the official ClimateDT font (#3440)
 - Single maps with symmetric colorbar take vmin/vmax from the 99th percentile (#3435)
