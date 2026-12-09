@@ -394,7 +394,8 @@ Grids, fixes and styles: the layers
 The ``grids``, ``fixes`` and ``styles`` folders are made of layers, each a subfolder:
 
 - ``core``: installed by AQUA core and always read; ``aqua update`` replaces it;
-- ``<project>``: one per project shipping grids, fixes or styles, read only for the active project;
+- ``<project>``: one per project shipping grids, fixes or styles, read only for the active project
+  (an ``AQUA_PROJECT`` naming a project that is not installed is an error, not a read of core alone);
 - ``custom``: your files, added with ``aqua grids|fixes|styles add`` (see :ref:`aqua-fixes`) or written by
   ``aqua grids build``; read if present, whatever the active project, and never touched by ``aqua update``.
 

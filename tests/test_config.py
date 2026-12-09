@@ -158,21 +158,25 @@ def test_project_folder_rejects_non_project_folders(tmp_path, name):
     [
         (None, None, ["core", "claima", "custom"]),
         ("diagnostics", None, ["core", "custom"]),  # active, without a layer of its own
-        ("core", None, ["core", "custom"]),  # a layer name is never a project
-        ("custom", None, ["core", "custom"]),
-        ("other", None, ["core", "custom"]),  # not installed, even with a folder on disk
+        ("core", None, None),  # a layer name is never a project
+        ("custom", None, None),
+        ("other", None, None),  # not installed, even with a folder on disk
         (None, "diagnostics", ["core", "custom"]),
         (None, "other", ["core", "other", "custom"]),  # given explicitly, e.g. a project being installed
     ],
 )
 def test_layered_folders_core_project_custom(tmp_path, monkeypatch, env, project, expected):
     """Fails if the layers are not core, the active (or given) installed project and custom, in this order, or if
-    AQUA_PROJECT can add a layer of a project that is not installed, or read core or custom twice."""
+    an AQUA_PROJECT naming a project that is not installed does not stop the readers (instead of reading core alone)."""
     folders = [f"grids/{layer}" for layer in ("core", "claima", "custom", "other")]
     context = ConfigContext(configdir=_project_install(tmp_path, project=["claima", "diagnostics"], folders=folders))
     if env:
         monkeypatch.setenv("AQUA_PROJECT", env)
 
+    if expected is None:
+        with pytest.raises(FileNotFoundError, match=rf"Project '{env}' is not installed \(installed: claima, diagnostics\)"):
+            context.get_layered_folders("grids", project=project)
+        return
     layers = context.get_layered_folders("grids", project=project)
     assert layers == [os.path.join(str(tmp_path), "grids", layer) for layer in expected]
 

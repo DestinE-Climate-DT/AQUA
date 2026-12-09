@@ -183,12 +183,7 @@ class ConfigContext:
                 )
             raise FileNotFoundError(PRE_PROJECT_MESSAGE.format(config_file=self.config_file))
 
-        if self.project not in self.projects:
-            raise FileNotFoundError(
-                f"Project '{self.project}' is not installed (installed: {', '.join(self.projects) or 'none'}): "
-                "add it with `aqua project add` (`aqua install -d` for diagnostics)"
-            )
-
+        self._check_project_installed()
         folder = os.path.join(self.configdir, name, self.project)
         if not os.path.isdir(folder):
             raise FileNotFoundError(f"Cannot find the {name} folder for project '{self.project}' in {folder}")
@@ -203,25 +198,34 @@ class ConfigContext:
         """
         return self.machine
 
+    def _check_project_installed(self):
+        """Raise FileNotFoundError if the active project, which only ``AQUA_PROJECT`` can set so, is not installed."""
+        if self.project is not None and self.project not in self.projects:
+            raise FileNotFoundError(
+                f"Project '{self.project}' is not installed (installed: {', '.join(self.projects) or 'none'}): "
+                f"add it with `aqua project add` (`aqua install -d` for diagnostics), or fix {PROJECT_ENV}"
+            )
+
     def get_layered_folders(self, name: str, project: str | None = None) -> list[str]:
         """
         Return the layers of a layered configuration folder, in reading order.
 
         The layers are ``<configdir>/<name>/core`` (always), then ``<configdir>/<name>/<project>`` for the active
-        (or given) project, if installed, and ``<configdir>/<name>/custom``, each only if present. An entry defined
+        (or given) project, and ``<configdir>/<name>/custom``, each only if present. An entry defined
         in more than one layer is an error for the readers: there is no priority between layers.
 
         Args:
             name (str): Folder name, one of ``fixes``, ``grids``, ``styles``.
             project (str, optional): Project whose layer is read, e.g. one being installed. Defaults to the active
-                project, if installed.
+                project, which must be installed.
 
         Returns:
             list[str]: Paths of the existing layers, core first.
 
         Raises:
             ValueError: If ``name`` is not a layered folder.
-            FileNotFoundError: If the core layer is missing (installation made before the layers).
+            FileNotFoundError: If the core layer is missing (installation made before the layers), or if the active
+                project is not installed (e.g. a wrong ``AQUA_PROJECT``).
         """
         if name not in LAYERED_FOLDERS:
             raise ValueError(f"'{name}' is not a layered folder, choose among {', '.join(LAYERED_FOLDERS)}")
@@ -234,8 +238,9 @@ class ConfigContext:
                 f"after saving your own {name} files, then add them back with `aqua {name} add`"
             )
         if project is None:
-            # only an installed project has a layer: AQUA_PROJECT may name anything, core and custom included
-            project = self.project if self.project in self.projects else None
+            # a wrong AQUA_PROJECT (core and custom included) stops the readers, instead of dropping the project layer
+            self._check_project_installed()
+            project = self.project
         layers = [project] if project else []
         layers = [os.path.join(self.configdir, name, layer) for layer in [*layers, CUSTOM_LAYER]]
         return [core] + [layer for layer in layers if os.path.isdir(layer)]
