@@ -44,11 +44,10 @@ grids:
     path:
       2d: "{{ grids }}/lonlat/r100_grid.nc"
     space_coord: ["lon", "lat"]
-  # As lon-lat-skipna for r100 data, but from the CDO grid name: no data read to set up the regridder
+  # As lon-lat-skipna for r100 data, but from the grid file: no data read to set up the regridder
   lon-lat-r100-skipna:
     path:
-      skipna: r360x180
-    space_coord: ["lon", "lat"]
+      skipna: "{{ grids }}/lonlat/r100_grid.nc"
 
   # Regular lon-lat target grids: rXXXs are staggered (poles included)
   r005s: r7200x3601
