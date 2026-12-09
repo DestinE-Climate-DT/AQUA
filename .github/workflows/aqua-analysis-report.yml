@@ -40,10 +40,10 @@ jobs:
           echo "result=failure" >> "$GITHUB_OUTPUT"
           echo "title=$(echo "$RUN" | jq -r '"[Analysis] Errors in the \(.model) \(.exp) run of \(.run_start[:10])"')" >> "$GITHUB_OUTPUT"
           # The issue is about the errors: keep only the tools with problems and drop the output and memory sections.
-          # The report is public: drop the lines with user, host and run directory, and any path of the HPC machine.
+          # The report is public: drop the lines with user, host and run directory, and any absolute path.
           mkdir report
           curl -fsS -u "$AQUA_MONITOR_USER:$AQUA_MONITOR_PASSWORD" "$DATA/reports/$ID.md" \
-            | sed -E '/^\| (Config|Run directory|Host|User) \|/d; /^\| ✅ OK \|/d; s#/(pfs|users|home|scratch)/[^[:space:]`)]*#<path>#g' \
+            | sed -E '/^\| (Config|Run directory|Host|User) \|/d; /^\| ✅ OK \|/d; s#(^|[^[:alnum:]_.:/-])/[[:alnum:]_.-]+(/[^[:space:]`)"]*)+#\1<path>#g' \
             | awk '/^## /{skip = ($0 == "## Output files" || $0 == "## Memory and wall time")} !skip' > report/report.md
           # GitHub accepts at most 65536 characters per issue or comment: drop the tracebacks first, then cut
           MAX=60000
