@@ -48,6 +48,7 @@ grids:
   lon-lat-r100-skipna:
     path:
       skipna: "{{ grids }}/lonlat/r100_grid.nc"
+    space_coord: ["lon", "lat"]
 
   # Regular lon-lat target grids: rXXXs are staggered (poles included)
   r005s: r7200x3601
