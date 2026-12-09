@@ -23,7 +23,7 @@ import pandas as pd
 
 from aqua.core.configurer import ConfigContext
 from aqua.core.daskcluster import DaskCluster
-from aqua.core.default import DEFAULT_DROP_CHUNK_TARGET
+from aqua.core.default import DEFAULT_DROP_CHUNK_TARGET, DEFAULT_DROP_GRID
 from aqua.core.lock import SafeFileLock
 from aqua.core.logger import log_configure, log_history
 from aqua.core.reader import Reader
@@ -458,11 +458,14 @@ class Drop:
         self.logger.info("Finished generating DROP output.")
 
     def _define_source_grid_name(self):
-        """ "
-        Define the source grid name based on the resolution
         """
-        if self.resolution in self.default_grids:
-            return "lon-lat"
+        Define the source grid name based on the resolution: DEFAULT_DROP_GRID for r100,
+        lon-lat-skipna for the other regular grids of default.yaml (e.g. r200: r180x90).
+        """
+        if self.resolution == "r100":
+            return DEFAULT_DROP_GRID
+        if isinstance(self.default_grids["grids"].get(self.resolution), str):
+            return "lon-lat-skipna"
         if self.resolution == "native":
             try:
                 return self.reader.source_grid_name
