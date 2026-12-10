@@ -10,7 +10,7 @@ import matplotlib.pyplot as plt
 import xarray as xr
 
 from aqua.core.logger import log_configure
-from aqua.core.util import figure_size, to_list
+from aqua.core.util import figure_size, legend_above, to_list
 
 from .styles import ConfigStyle
 from .util_timeseries import _plot_lx, plot_timeseries_data, plot_timeseries_ensemble, plot_timeseries_ref_data
@@ -62,7 +62,7 @@ def plot_timeseries(
                        If False, only one label is used for both monthly and annual data.
         ref_label (str): label for the reference data
         ens_label (str): label for the ensemble data
-        legend (bool): whether to show the legend. Default is True.
+        legend (bool): whether to show the legend, above the axes in a figure created here. Default is True.
         legend_fontsize (str or float): font size of the legend. Defaults to None, the style legend size.
         style (str): style to use for the plot. By default the schema specified in the configuration file is used.
         fig (plt.Figure): figure object to plot on
@@ -79,7 +79,8 @@ def plot_timeseries(
     ConfigStyle(style=style, loglevel=loglevel)
     realization = False
 
-    if fig is None and ax is None:
+    new_figure = fig is None and ax is None
+    if new_figure:
         figsize = figure_size(0.5) if figsize is None else figsize
         fig, ax = plt.subplots(1, 1, figsize=figsize, layout="constrained")  # margins fitted to the labels
 
@@ -179,8 +180,6 @@ def plot_timeseries(
             ax=ax, data=ens_annual_data, std_data=std_ens_annual_data, data_label=ens_label["annual"], lw=0.8, kind="annual"
         )
 
-    if legend and (data_labels != empty_label or ref_label != empty_label or ens_label != empty_label):
-        ax.legend(fontsize=legend_fontsize)
     ax.grid(True, axis="y", linestyle="-", color="silver", alpha=0.8)
 
     if title:
@@ -188,6 +187,12 @@ def plot_timeseries(
         ax.set_title(wrapped_title)
     else:
         ax.set_title("")
+
+    if legend and (data_labels != empty_label or ref_label != empty_label or ens_label != empty_label):
+        if new_figure:  # after the title, raised above the legend
+            legend_above(fig, ax, fontsize=legend_fontsize)
+        else:
+            ax.legend(fontsize=legend_fontsize)
 
     return fig, ax
 
@@ -221,7 +226,7 @@ def plot_seasonalcycle(
         title (str): title of the plot. Defaults to None.
         fig (plt.Figure): figure object to plot on
         ax (plt.Axes): axis object to plot on
-        legend (bool): whether to show the legend. Defaults to True.
+        legend (bool): whether to show the legend, above the axes in a figure created here. Defaults to True.
         legend_fontsize (str or float): font size of the legend. Defaults to None, the style legend size.
         loglevel (str): logging level. Defaults to 'WARNING'.
 
@@ -232,7 +237,8 @@ def plot_seasonalcycle(
     logger = log_configure(loglevel, "PlotSeasonalCycle")
     ConfigStyle(style=style, loglevel=loglevel)
 
-    if fig is None:
+    new_figure = fig is None
+    if new_figure:
         figsize = figure_size(0.67) if figsize is None else figsize
         fig = plt.figure(figsize=figsize, layout="constrained")  # margins fitted to the labels
     if ax is None:
@@ -262,8 +268,6 @@ def plot_seasonalcycle(
         except Exception as e:
             logger.debug(f"Error plotting std data: {e}")
 
-    if legend:
-        ax.legend(fontsize=legend_fontsize)
     ax.set_xticks(months_numeric)
     ax.set_xticklabels(months_names)
     ax.set_xlim(0.5, 12.5)
@@ -275,6 +279,12 @@ def plot_seasonalcycle(
         ax.set_title(wrapped_title)
     else:
         ax.set_title("")
+
+    if legend:
+        if new_figure:  # after the title, raised above the legend
+            legend_above(fig, ax, fontsize=legend_fontsize)
+        else:
+            ax.legend(fontsize=legend_fontsize)
 
     return fig, ax
 
@@ -304,7 +314,7 @@ def plot_seasonalcycle_difference(
         style (str): style to use for the plot. By default the schema specified in the configuration file is used.
         figsize (tuple): size of the figure. Defaults to figure_size(1.0), with the common width.
         title (str): title of the top panel. Defaults to None.
-        legend_fontsize (str or float): font size of the legend. Defaults to None, the style legend size.
+        legend_fontsize (str or float): font size of the legend, above the top panel. Defaults to None, the style legend size.
         loglevel (str): logging level. Defaults to 'WARNING'.
 
     Returns:
@@ -323,7 +333,7 @@ def plot_seasonalcycle_difference(
         title=title,
         fig=fig,
         ax=ax,
-        legend_fontsize=legend_fontsize,
+        legend=False,
         loglevel=loglevel,
     )
     # The month axis is shared: labels and tick marks only on the bottom panel
@@ -341,6 +351,7 @@ def plot_seasonalcycle_difference(
         legend=False,
         loglevel=loglevel,
     )
+    legend_above(fig, ax, fontsize=legend_fontsize)
 
     return fig, (ax, ax_diff)
 
