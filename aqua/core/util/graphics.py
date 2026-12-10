@@ -85,6 +85,45 @@ def grid_figure_size(nrows: int, ncols: int, panel_ratio: float = 5 / 6) -> tupl
     return figure_size(nrows * panel_ratio / ncols)
 
 
+def legend_above(fig, ax, fontsize="medium", ncol=None, **kwargs):
+    """
+    Legend between the title and the box of the axes, in one row or ncol columns, with a smaller text if wider than the axes.
+    Call it after setting the title, in a figure with the constrained layout.
+
+    Args:
+        fig (matplotlib.figure.Figure): Figure of the axes.
+        ax (matplotlib.axes.Axes): Axes with the labelled lines.
+        fontsize (str or float): Font size of the legend before any reduction. Default is "medium".
+        ncol (int): Number of columns, filled row by row. Default is all the entries in one row.
+        **kwargs: Other arguments of Axes.legend, e.g. handlelength.
+    """
+    handles, labels = ax.get_legend_handles_labels()
+    if not labels:  # matplotlib fails on a legend with no columns
+        return
+    ncol = ncol or len(labels)
+    # matplotlib fills the columns first: reorder the entries so that they read row by row
+    order = [i for col in range(ncol) for i in range(col, len(labels), ncol)]
+    handles, labels = [handles[i] for i in order], [labels[i] for i in order]
+    kwargs.update(loc="lower center", bbox_to_anchor=(0.5, 1), ncol=ncol, frameon=False)
+
+    # Draw the figure to measure the legend and the axes, with the legend out of the layout,
+    # which would otherwise shrink the axes to fit a legend wider than them
+    legend = ax.legend(handles, labels, fontsize=fontsize, **kwargs)
+    legend.set_in_layout(False)
+    fig.draw_without_rendering()
+    width_ratio = ax.get_window_extent().width / legend.get_window_extent().width
+
+    # A legend wider than the axes gets a text smaller by the same ratio, with a 5% margin
+    # as text widths do not scale exactly with the font size
+    if width_ratio < 1:
+        fontsize = 0.95 * width_ratio * legend.get_texts()[0].get_fontsize()
+    legend = ax.legend(handles, labels, fontsize=fontsize, **kwargs)  # in the layout: room for it also without a title
+
+    # matplotlib does not raise the title above the legend (the title pad is in points, the extents in pixels)
+    legend_top = legend.get_window_extent().y1 - ax.get_window_extent().y1
+    ax.set_title(ax.get_title(), pad=plt.rcParams["axes.titlepad"] + legend_top * 72 / fig.dpi)
+
+
 def plot_box(num_plots=0):
     """
     Evaluate the number of rows and columns for a plot
