@@ -5,6 +5,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pytest
 import xarray as xr
+from dask.callbacks import Callback
 from matplotlib.font_manager import FontProperties
 from matplotlib.layout_engine import ConstrainedLayoutEngine
 from utils_tests import DPI, LOGLEVEL
@@ -663,18 +664,21 @@ class TestLatLonProfiles:
         ref = self.lat_profile.isel(time=1)
         ref_std = self.lat_profile.std(dim="time")
 
-        fig, ax = plot_lat_lon_profiles(
-            data=data,
-            ref_data=ref,
-            ref_std_data=ref_std,
-            data_labels=["Data"],
-            ref_label="Reference",
-            title="Profile with reference",
-            loglevel=LOGLEVEL,
-        )
+        computes = []
+        with Callback(start=computes.append):
+            fig, ax = plot_lat_lon_profiles(
+                data=data,
+                ref_data=ref,
+                ref_std_data=ref_std,
+                data_labels=["Data"],
+                ref_label="Reference",
+                title="Profile with reference",
+                loglevel=LOGLEVEL,
+            )
 
         assert fig is not None
         assert ax is not None
+        assert len(computes) == 1  # the lazy data are read once, not for each line and band
         self._save_and_check(fig, tmp_path, "test_lat_profile_with_ref.png")
 
     def test_plot_lon_profile(self, tmp_path):
@@ -750,18 +754,21 @@ class TestSeasonalMeans:
         ref_data = [self.djf * 0.95, self.mam * 0.95, self.jja * 0.95, self.son * 0.95]
         ref_std = [self.djf.std(), self.mam.std(), self.jja.std(), self.son.std()]
 
-        fig, axs = plot_seasonal_lat_lon_profiles(
-            seasonal_data=seasonal_data,
-            ref_data=ref_data,
-            ref_std_data=ref_std,
-            title="Seasonal Profiles with Reference",
-            data_labels=["Data"],
-            ref_label="Reference",
-            loglevel=LOGLEVEL,
-        )
+        computes = []
+        with Callback(start=computes.append):
+            fig, axs = plot_seasonal_lat_lon_profiles(
+                seasonal_data=seasonal_data,
+                ref_data=ref_data,
+                ref_std_data=ref_std,
+                title="Seasonal Profiles with Reference",
+                data_labels=["Data"],
+                ref_label="Reference",
+                loglevel=LOGLEVEL,
+            )
 
         assert fig is not None
         assert axs is not None
+        assert len(computes) == 1  # the lazy data are read once for all the panels
 
         fig.savefig(tmp_path / "test_seasonal_profiles_with_ref.png", dpi=DPI)
         plt.close(fig)
@@ -770,23 +777,22 @@ class TestSeasonalMeans:
     def test_plot_seasonal_lat_lon_profiles_multiple(self, tmp_path):
         """Test plot_seasonal_lat_lon_profiles with multiple models"""
 
-        # Create second set of data (slightly different)
-        djf2 = self.djf * 1.05
-        mam2 = self.mam * 1.05
-        jja2 = self.jja * 1.05
-        son2 = self.son * 1.05
-
-        seasonal_data = [[self.djf, djf2], [self.mam, mam2], [self.jja, jja2], [self.son, son2]]
+        # Four slightly different models
+        seasons = [self.djf, self.mam, self.jja, self.son]
+        seasonal_data = [[season * factor for factor in (1, 1.05, 1.1, 1.15)] for season in seasons]
 
         fig, axs = plot_seasonal_lat_lon_profiles(
             seasonal_data=seasonal_data,
             title="Multiple Models Seasonal Profiles",
-            data_labels=["Model 1", "Model 2"],
+            data_labels=["Model 1", "Model 2", "Model 3", "Model 4"],
             loglevel=LOGLEVEL,
         )
 
         assert fig is not None
         assert axs is not None
+        fig.draw_without_rendering()
+        boxes = {text.get_text(): text.get_window_extent() for text in fig.legends[0].get_texts()}
+        assert boxes["Model 1"].y0 == boxes["Model 3"].y0 > boxes["Model 4"].y0  # filled row by row
 
         fig.savefig(tmp_path / "test_seasonal_profiles_multiple.png", dpi=DPI)
         plt.close(fig)
