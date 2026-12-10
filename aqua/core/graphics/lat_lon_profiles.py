@@ -1,3 +1,4 @@
+import dask
 import matplotlib.pyplot as plt
 import xarray as xr
 
@@ -49,6 +50,8 @@ def plot_lat_lon_profiles(
 
     # Convert data to list, handling both single DataArrays and lists
     data_list = to_list(data)
+    # One compute for all, as the reference with its band would otherwise read lazy data three times
+    data_list, ref_data, ref_std_data = dask.compute(data_list, ref_data, ref_std_data)
 
     # Create figure if needed
     new_figure = fig is None
@@ -84,8 +87,6 @@ def plot_lat_lon_profiles(
 
             # Plot reference std if available
             if ref_std_data is not None:
-                if hasattr(ref_std_data, "compute"):
-                    ref_std_data = ref_std_data.compute()
                 ax.fill_between(
                     ref_x_coord,
                     ref_data.values - 2.0 * ref_std_data.values,
