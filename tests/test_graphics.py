@@ -32,7 +32,7 @@ from aqua.core.graphics import (
     plot_vertical_profile,
     plot_vertical_profile_diff,
 )
-from aqua.core.util import figure_size
+from aqua.core.util import figure_size, legend_above
 
 
 # Aliases with module scope for fixtures
@@ -1321,15 +1321,33 @@ LEGEND_FIGURES = {
 
 @pytest.mark.graphics
 @pytest.mark.parametrize("make_figure", LEGEND_FIGURES.values(), ids=LEGEND_FIGURES.keys())
-def test_legend_fontsize(make_figure):
-    """The legend follows the style size, unless legend_fontsize is given"""
+def test_legend_above_axes_and_fontsize(make_figure):
+    """The legend is above the axes and inside the figure, also without a title, in the style size unless given"""
     fig, ax = make_figure()
     style_size = FontProperties(size=plt.rcParams["legend.fontsize"]).get_size_in_points()
     assert ax.get_legend().get_texts()[0].get_fontsize() == style_size
+    fig.draw_without_rendering()
+    legend = ax.get_legend().get_window_extent()
+    assert ax.get_window_extent().y1 <= legend.y0 and legend.y1 <= fig.bbox.y1
     plt.close(fig)
 
     fig, ax = make_figure(legend_fontsize="medium")
     assert ax.get_legend().get_texts()[0].get_fontsize() == FontProperties(size="medium").get_size_in_points()
+    plt.close(fig)
+
+
+@pytest.mark.graphics
+def test_legend_above_fills_rows_first():
+    """With fewer columns than entries the rows are filled one after the other, not the columns as in matplotlib"""
+    fig, ax = plt.subplots(layout="constrained")
+    for i in range(5):
+        ax.plot([0, 1], label=str(i))
+    legend_above(fig, ax, ncol=3)
+    fig.draw_without_rendering()
+
+    boxes = {text.get_text(): text.get_window_extent() for text in ax.get_legend().get_texts()}
+    assert boxes["0"].y0 == boxes["2"].y0 > boxes["3"].y0 == boxes["4"].y0
+    assert boxes["0"].x0 < boxes["1"].x0 < boxes["2"].x0 and boxes["3"].x0 == boxes["0"].x0
     plt.close(fig)
 
 
@@ -1353,4 +1371,5 @@ def test_plot_seasonalcycle_difference_values():
     assert diff_line.get_color() == ax.get_lines()[0].get_color()
     assert ax_diff.get_title() == "Difference from obs"
     assert ax_diff.get_legend() is None
+    assert ax.get_legend().get_window_extent().y0 >= ax.get_window_extent().y1  # above the top panel
     plt.close(fig)
