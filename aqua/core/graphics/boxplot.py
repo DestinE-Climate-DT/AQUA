@@ -162,6 +162,6 @@ def boxplot(
     else:
         ax.set_ylabel("Values (various units)", labelpad=12)
 
-    legend_above(fig, ax)
+    legend_above(ax)
     ax.grid(True)
     return fig, ax

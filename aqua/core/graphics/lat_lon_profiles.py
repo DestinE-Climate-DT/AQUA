@@ -126,7 +126,7 @@ def plot_lat_lon_profiles(
 
     if data_labels:
         if new_figure:  # after the title, raised above the legend
-            legend_above(fig, ax, fontsize=legend_fontsize)
+            legend_above(ax, fontsize=legend_fontsize)
         else:
             ax.legend(fontsize=legend_fontsize)
 

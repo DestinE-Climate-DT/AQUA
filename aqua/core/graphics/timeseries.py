@@ -190,7 +190,7 @@ def plot_timeseries(
 
     if legend and (data_labels != empty_label or ref_label != empty_label or ens_label != empty_label):
         if new_figure:  # after the title, raised above the legend
-            legend_above(fig, ax, fontsize=legend_fontsize)
+            legend_above(ax, fontsize=legend_fontsize)
         else:
             ax.legend(fontsize=legend_fontsize)
 
@@ -282,7 +282,7 @@ def plot_seasonalcycle(
 
     if legend:
         if new_figure:  # after the title, raised above the legend
-            legend_above(fig, ax, fontsize=legend_fontsize)
+            legend_above(ax, fontsize=legend_fontsize)
         else:
             ax.legend(fontsize=legend_fontsize)
 
@@ -351,7 +351,7 @@ def plot_seasonalcycle_difference(
         legend=False,
         loglevel=loglevel,
     )
-    legend_above(fig, ax, fontsize=legend_fontsize)
+    legend_above(ax, fontsize=legend_fontsize)
 
     return fig, (ax, ax_diff)
 

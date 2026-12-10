@@ -178,7 +178,7 @@ def plot_histogram(
 
     if data_labels or ref_label:
         if new_figure:  # after the title, raised above the legend
-            legend_above(fig, ax, fontsize=legend_fontsize)
+            legend_above(ax, fontsize=legend_fontsize)
         else:
             ax.legend(loc="upper right", fontsize=legend_fontsize)
 

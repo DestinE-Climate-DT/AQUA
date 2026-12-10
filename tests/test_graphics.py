@@ -1348,7 +1348,7 @@ def test_legend_above_fills_rows_first():
     fig, ax = plt.subplots(layout="constrained")
     for i in range(5):
         ax.plot([0, 1], label=str(i))
-    legend_above(fig, ax, ncol=3)
+    legend_above(ax, ncol=3)
     fig.draw_without_rendering()
 
     boxes = {text.get_text(): text.get_window_extent() for text in ax.get_legend().get_texts()}

@@ -85,13 +85,12 @@ def grid_figure_size(nrows: int, ncols: int, panel_ratio: float = 5 / 6) -> tupl
     return figure_size(nrows * panel_ratio / ncols)
 
 
-def legend_above(fig, ax, fontsize="medium", ncol=None, **kwargs):
+def legend_above(ax, fontsize="medium", ncol=None, **kwargs):
     """
     Legend between the title and the box of the axes, in one row or ncol columns, with a smaller text if wider than the axes.
     Call it after setting the title, in a figure with the constrained layout.
 
     Args:
-        fig (matplotlib.figure.Figure): Figure of the axes.
         ax (matplotlib.axes.Axes): Axes with the labelled lines.
         fontsize (str or float): Font size of the legend before any reduction. Default is "medium".
         ncol (int): Number of columns, filled row by row. Default is all the entries in one row.
@@ -100,6 +99,7 @@ def legend_above(fig, ax, fontsize="medium", ncol=None, **kwargs):
     handles, labels = ax.get_legend_handles_labels()
     if not labels:  # matplotlib fails on a legend with no columns
         return
+    fig = ax.figure
     ncol = ncol or len(labels)
     # matplotlib fills the columns first: reorder the entries so that they read row by row
     order = [i for col in range(ncol) for i in range(col, len(labels), ncol)]
