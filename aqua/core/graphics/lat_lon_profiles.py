@@ -2,7 +2,7 @@ import matplotlib.pyplot as plt
 import xarray as xr
 
 from aqua.core.logger import log_configure
-from aqua.core.util import coord_names, figure_size, to_list
+from aqua.core.util import coord_names, figure_size, legend_above, to_list
 
 from .styles import ConfigStyle
 
@@ -37,7 +37,8 @@ def plot_lat_lon_profiles(
         ax (plt.Axes | None, optional): Matplotlib axes object.
         figsize (tuple, optional): Figure size if a new figure is created. Defaults to figure_size(0.5), with the common width.
         title (str | None, optional): Title for the plot.
-        legend_fontsize (str | float | None, optional): Font size of the legend. Defaults to the style one.
+        legend_fontsize (str | float | None, optional): Font size of the legend, above the axes in a figure created here.
+            Defaults to the style one.
         loglevel (str, optional): Logging level.
 
     Returns:
@@ -50,7 +51,8 @@ def plot_lat_lon_profiles(
     data_list = to_list(data)
 
     # Create figure if needed
-    if fig is None:
+    new_figure = fig is None
+    if new_figure:
         figsize = figure_size(0.5) if figsize is None else figsize
         fig = plt.figure(figsize=figsize, layout="constrained")  # margins fitted to the labels
     if ax is None:
@@ -105,8 +107,6 @@ def plot_lat_lon_profiles(
             )
 
     # Finalize plot
-    if data_labels:
-        ax.legend(fontsize=legend_fontsize)
     ax.grid(True, axis="y", linestyle="-", color="silver", alpha=0.8)
 
     # Set x-label based on the first valid coordinate found
@@ -122,5 +122,11 @@ def plot_lat_lon_profiles(
     # Set title if provided
     if title:
         ax.set_title(title)
+
+    if data_labels:
+        if new_figure:  # after the title, raised above the legend
+            legend_above(fig, ax, fontsize=legend_fontsize)
+        else:
+            ax.legend(fontsize=legend_fontsize)
 
     return fig, ax
