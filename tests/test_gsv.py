@@ -2,6 +2,7 @@ import pytest
 import xarray as xr
 from dask.distributed import Client, LocalCluster
 from utils_tests import LOGLEVEL
+from utils_tests.polytope import POLYTOPE_BRIDGES, polytope_retrieve
 
 from aqua import Reader
 from aqua.core.configurer import ConfigContext
@@ -351,21 +352,24 @@ class TestGsv:
         assert data.isel(time=1)["2t"].mean().values == pytest.approx(285.1543)
 
     @pytest.mark.polytope
-    def test_reader_stac_polytope(self) -> None:
+    def test_reader_stac_polytope(self, record_property) -> None:
         """
-        Reading from a remote databridge using polytope
+        Reading from a remote databridge using polytope, from MN5 or else from LUMI
         """
-        reader = Reader(
-            catalog="climatedt-gen2",
-            model="IFS-FESOM-10km",
-            exp="story-nudging-Tplus2K",
+        # Mean of 2t at time index 20 on each bridge
+        expected = {"mn5": 286.9244, "lumi": 285.4475366633851}
+        bridge, _, data = polytope_retrieve(
+            [
+                ("mn5", {**POLYTOPE_BRIDGES["mn5"], "exp": "story-nudging-Tplus2K"}),
+                ("lumi", POLYTOPE_BRIDGES["lumi"]),
+            ],
+            var="2t",
             source="hourly-hpz7-sfc",
             loglevel=LOGLEVEL,
-            engine="polytope",
             areas=False,
         )
-        data = reader.retrieve(var="2t")
-        assert data.isel(time=20)["2t"].mean().values == pytest.approx(286.9244)
+        record_property("databridge", bridge)
+        assert data.isel(time=20)["2t"].mean().values == pytest.approx(expected[bridge])
 
     @pytest.mark.polytope
     def test_reader_polytope_mn5(self) -> None:
