@@ -40,20 +40,25 @@ def polytope_retrieve(candidates, var, **reader_kwargs):
     Returns:
         tuple[str, Reader, xarray.Dataset]: the bridge that answered, its Reader and the data.
 
-    A failure on one bridge (e.g. login refused, bridge offline) is reported as a warning and the
-    next bridge is tried; the test fails only when every bridge fails.
+    A bridge that is unavailable (e.g. login refused, bridge offline) is reported as a warning and the
+    next bridge is tried; the test fails when every bridge is unavailable or on any other error.
     """
+    # Only an unavailable bridge (login refused, server error, connection lost) moves on to the next one;
+    # any other error (e.g. a bug in AQUA) fails the test. Imported here: polytope-client is optional.
+    from polytope.api.helpers import HTTPRequestError
+
     errors = []
     for bridge, kwargs in candidates:
         try:
             reader = Reader(engine="polytope", **{**reader_kwargs, **kwargs})
             data = reader.retrieve(var=var)
-        except Exception as err:  # noqa: BLE001 - any bridge failure moves on to the next bridge
+        except HTTPRequestError as err:
             errors.append(f"{bridge}: {type(err).__name__}: {err}")
             warnings.warn(f"Polytope bridge {bridge} failed, trying the next one: {err}", UserWarning, stacklevel=2)
             continue
-        # The catalog routes the request to the expected bridge (polytope defaults to lumi)
-        assert reader.backend.kwargs.get("databridge", "lumi") == bridge
+        # The catalog routes the request to the expected bridge (polytope defaults to lumi);
+        # the catalog 'machine' may be uppercase (e.g. 'MN5')
+        assert reader.backend.kwargs.get("databridge", "lumi").lower() == bridge
         logger.info("Polytope data for %s retrieved from the %s bridge", var, bridge)
         return bridge, reader, data
     pytest.fail("All polytope data bridges failed:\n" + "\n".join(errors))
