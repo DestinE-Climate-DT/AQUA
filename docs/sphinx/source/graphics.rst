@@ -20,6 +20,10 @@ All figures share the same width, ``DEFAULT_FIGURE_WIDTH`` in ``aqua.core.defaul
 in figures shown at the same width (e.g. in the AQUA dashboard); the default height depends on the kind of plot.
 To build a figure with the common width, use ``figure_size(height_ratio)`` or, for a grid of panels,
 ``grid_figure_size(nrows, ncols)`` from ``aqua.core.util``.
+When they create the figure, the line plots (time series, seasonal cycles, lat-lon profiles, histograms and boxplots)
+list their datasets in one row between the title and the axes, with a smaller text if the row is wider than the axes;
+on axes passed by the user the legend stays inside them. The four-panel seasonal lat-lon profiles have one legend
+below the panels. ``legend_above(ax)`` from ``aqua.core.util`` places a legend above the axes in other figures.
 
 
 Other styles can be created following the `matplotlib guidelines <https://matplotlib.org/stable/users/explain/customizing.html#defining-your-own-style>`_.
