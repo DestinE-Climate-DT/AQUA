@@ -12,7 +12,13 @@ logger = logging.getLogger(__name__)
 # Experiments hosted on each data bridge. The bridge comes from the catalog 'machine' metadata
 # (IFS-FESOM-10km: mn5; IFS-FESOM-5km has none, so polytope uses its default, lumi).
 POLYTOPE_BRIDGES = {
-    "mn5": {"catalog": "climatedt-gen2", "model": "IFS-FESOM-10km", "exp": "story-nudging-cont"},
+    "mn5": {
+        "catalog": "climatedt-gen2",
+        "model": "IFS-FESOM-10km",
+        "exp": "story-nudging-cont",
+        "startdate": "20200101T0000",
+        "enddate": "20200131T2300",
+    },
     "lumi": {
         "catalog": "climatedt-gen2",
         "model": "IFS-FESOM-5km",
