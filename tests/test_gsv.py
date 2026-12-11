@@ -5,6 +5,7 @@ from utils_tests import LOGLEVEL
 from utils_tests.polytope import polytope_retrieve
 
 from aqua import Reader
+from aqua.core.backend.backend_factory import BackendFactory
 from aqua.core.configurer import ConfigContext
 from aqua.core.intake_drivers.fdb.openers import open_gsv
 from aqua.core.intake_drivers.fdb.openers.gsv_source import GSVSource, gsv_available
@@ -330,6 +331,37 @@ class TestGsv:
         # Test if the data can actually be read and contain the expected values
         assert data.tcc.isel(time=0).values.mean() == pytest.approx(65.30221138649116)
         assert data.tcc.isel(time=-1).values.mean() == pytest.approx(66.79689864974151)
+
+    @pytest.mark.polytope
+    @pytest.mark.parametrize(
+        "model, exp, bridge",
+        [
+            ("IFS-FESOM-10km", "story-nudging-cont", "mn5"),
+            ("IFS-FESOM-10km", "story-nudging-Tplus2K", "mn5"),
+            ("IFS-NEMO-5km", "projections-ssp370", "mn5"),
+            ("IFS-FESOM-5km", "baseline-hist", None),
+        ],
+    )
+    def test_polytope_databridge_routing(self, model, exp, bridge) -> None:
+        """
+        The catalog 'machine' sets the polytope databridge (none: polytope default, lumi); offline, no bridge contacted
+        """
+        factory = BackendFactory(
+            configurer=ConfigContext(),
+            catalog="climatedt-gen2",
+            model=model,
+            exp=exp,
+            source="hourly-hpz7-sfc",
+            loglevel=LOGLEVEL,
+        )
+        factory.select_backend()
+        backend = factory.create_backend(engine="polytope", loglevel=LOGLEVEL)
+        if bridge is None:
+            assert "databridge" not in backend.kwargs
+        else:
+            assert "databridge" in backend.kwargs
+            # the catalog 'machine' may be uppercase (e.g. 'MN5')
+            assert backend.kwargs["databridge"].lower() == bridge
 
     @pytest.mark.polytope
     def test_reader_polytope(self, record_property) -> None:
