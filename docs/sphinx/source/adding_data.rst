@@ -514,7 +514,7 @@ All keys are optional, others could be freely added, the following are recommend
 
 - ``start``: the starting year of the experiment.
 
-- ``dashboard``: a dictionary with additional information for the dashboard:
+- ``dashboard``: a dictionary with additional information for the dashboard.
 
   - ``menu``: the name of the experiment as it will appear in the dashboard menu.
 
