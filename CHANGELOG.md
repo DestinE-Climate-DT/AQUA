@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 Unreleased in the current development version (target v1.2.5):
 
 Complete list:
+- Docs: table of the `Reader` methods in the Reader class page, ClimateDT naming rules in the Climate-DT data access page and examples updated to `climatedt-gen2` (#3453)
 - CI: a manually launched conda relock relocks the branch selected in the Actions tab instead of always `main` (#3419)
 - Tests: polytope tests fall back from the MN5 to the LUMI data bridge when one is unavailable (#3465)
 - New `lon-lat-r100-skipna` grid: skipna regridding of r100 data from the grid file, without reading the data (#3458)

@@ -20,8 +20,8 @@ In the example below, we regrid data to a regular 1° grid (``r100``).
 
 .. code-block:: python
 
-    reader = Reader(model='IFS-NEMO', exp='historical-1990', source='hourly-native-atm2d',
-                    regrid='r100')
+    reader = Reader(catalog='climatedt-gen2', model='IFS-NEMO-5km', exp='baseline-hist',
+                    source='hourly-hpz7-sfc', regrid='r100')
     data = reader.retrieve()
     data_r = reader.regrid(data)
 
@@ -211,6 +211,8 @@ Examples
     - **Version**: Not specified
 
 
+.. _vertical-interpolation:
+
 Vertical interpolation
 ^^^^^^^^^^^^^^^^^^^^^^
 
@@ -223,7 +225,8 @@ Users can also change the unit of the vertical coordinate.
 
 .. code-block:: python
 
-    reader = Reader(model="IFS", exp="tco2559-ng5", source="ICMU_atm3d", regrid='r100')
+    reader = Reader(catalog="climatedt-gen2", model="IFS-NEMO-5km", exp="baseline-hist",
+                    source="hourly-hpz7-pl", regrid='r100')
     data = reader.retrieve()
     field = data['u'].isel(time=slice(0,5)).aqua.regrid()
     interp = field.aqua.vertinterp(levels=[830, 835], units='hPa', method='linear')

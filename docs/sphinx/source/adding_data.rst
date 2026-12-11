@@ -250,45 +250,49 @@ We report here an example and we later describe the different elements.
 .. code-block:: yaml
 
     sources:
-        hourly-hpz7-atm2d:
+        hourly-hpz7-sfc:
             args:
                 request:
                     class: d1
                     dataset: climate-dt
-                    activity: ScenarioMIP
+                    activity: projections
                     experiment: SSP3-7.0
-                    generation: 1
+                    generation: 2
                     model: IFS-NEMO
                     realization: 1
                     resolution: standard
                     expver: '0001'
                     type: fc
                     stream: clte
-                    date: 20210101
+                    date: 20150101
                     time: '0000'
-                    param: 167
+                    param: 78
                     levtype: sfc
-                data_start_date: 20200101T0000
-                data_end_date: 20391231T2300
+                data_start_date: 20150101T0000
+                data_end_date: 20491231T2300
+                bridge_start_date: complete
                 chunks: D  # Default time chunk size
                 savefreq: h  # at what frequency are data saved
                 timestep: h  # base timestep for step timestyle
                 timestyle: date  # variable date or variable step
-            description: hourly 2D atmospheric data on healpix grid (zoom=7, h128).
+            description: hourly 2D surface data on healpix grid (zoom=7, h128).
             driver: gsv
             metadata: &metadata-default
-                fdb_home: '{{ FDB_PATH }}'
-                fdb_home_bridge: '{{ FDB_PATH }}/databridge'
-                variables: [78, 79, 134, 137, 141, 148, 151, 159, 164, 165, 166, 167, 168, 186,
-                    187, 188, 235, 260048, 8, 9, 144, 146, 147, 169, 175, 176, 177, 178, 179,
-                    180, 181, 182, 212, 228]
+                fdb_home: '{{ FDB_HOME }}'
+                fdb_home_bridge: '{{ FDB_HOME_BRIDGE }}'
+                variables: [78, 79, 134, 136, 137, 151, 165, 166, 167, 168, 207, 235,
+                    228141, 228164, 235020, 235021, 235031, 235033, 235034, 235035, 235036,
+                    235037, 235038, 235039, 235040, 235041, 235042, 235043, 235049, 235050,
+                    235051, 235052, 235053, 235055]
                 source_grid_name: hpz7-nested
-                fixer_name: ifs-destine-v1
+                fixer_name: climatedt-phase2-production
                 fdb_info_file: '{{ FDB_PATH }}/0001.yaml'
 
 
-This is a source entry from the FDB of one of the AQUA control simulation from the IFS model.
-The source name is ``hourly-native``, because is suggesting that the catalog is made hourly data at the native model resolution.
+This is a source entry from the FDB of the IFS-NEMO 5km SSP3-7.0 projection (``projections-ssp370``)
+of the ``climatedt-gen2`` catalog.
+The source name is ``hourly-hpz7-sfc``, because it contains hourly surface data on the HEALPix grid at zoom 7
+(see :ref:`climatedt-naming` for the naming rules).
 Some of the parameters are here described:
 
 .. option:: request
@@ -737,38 +741,9 @@ This capacity can be tuned to multiple features according to source characterist
 
 
 
-DE_340 source syntax convention
--------------------------------
+ClimateDT naming convention
+---------------------------
 
-Although free combination of model-exp-source can be defined in each catalog to get access to the data,
-inside DE_340 a series of decision has been  taken to try to homogenize the definition of experiments and of sources.
-We decide to use the dash (`-`) to connect the different elements of the syntax below.
-
-Models (`model` key)
-^^^^^^^^^^^^^^^^^^^^
-
-This will be simply one of the three coupled models used in the project: IFS-NEMO, IFS-FESOM and ICON.
-Since version v0.5.2 we created coupled models catalog entries, though only on Lumi.
-Analysing specific atmosphere-only or oceanic-only runs will still be possible.
-
-Experiments (`exp` key)
-^^^^^^^^^^^^^^^^^^^^^^^
-
-Considering that we have strict set of experiments that must be produced, we will follow this 3-string convention:
-
-1. **Experiment kind**: historical, control, sspXXX
-2. **Starting year**: 1950, 1990, etc...
-3. **Extra info** (optional): any information that might be important to define an experiment, as dev, test,
-   the expid of the simulation, or anything else that can help for defining the experiment.
-
-Examples are `historical-1990-dev` or `control-1950-dev`. For test experiments, we use simply the expid of the experiment
-
-Sources (`source` key)
-^^^^^^^^^^^^^^^^^^^^^^
-
-For the sources, we decide to uniform the different requirements of grids and temporal resolution.
-
-1. **Domain**: Oceanic sources will have a `oce` prepended to all their sources
-2. **Time resolution**: `monthly`, `daily`, `6hourly`, `hourly`, etc.
-3. **Space resolution**: `native`, `1deg`, `025deg`, `r100`, etc... For some oceanic model we could add the horizontal grid so `native-elem` or `native-gridT`` could be an option. Similarly, if multiple healpix are present, they can be `healpix-0` or `healpix-6` in the case we want to specify the zoom level.
-4. **Extra info**: `2d` or `3d`. Not mandatory, but to be used when confusion might arise.
+Each catalog can use any combination of ``model``, ``exp`` and ``source`` names.
+The ClimateDT catalogs follow a common naming scheme, described in :ref:`climatedt-naming`:
+please follow it when adding ClimateDT data.
