@@ -44,7 +44,7 @@ class GridDeployer:
         cfg = load_yaml(filename)
         if "paths" not in cfg or "grids" not in cfg["paths"]:
             self.logger.error(
-                "Default grids path is not set in %s. Please set it with the aqua grids set command before deploying the grids.",  # noqa E501
+                "Default grids path is not set in %s. Please set it with the aqua grids path command before deploying the grids.",  # noqa E501
                 self.configfile,
             )
             raise ValueError("Default grids path is not set in the config file.")
@@ -53,10 +53,10 @@ class GridDeployer:
             self.logger.info("Deploying grids to the grids path set in %s: %s", self.configfile, grids_path)
 
         # Load the grids yaml file to scan for the source_grid_name and deploy the matching grids
-        _, grids_folder = self.configurer.get_reader_folders()
-
-        # Load the grids information from the auxiliary file.
-        grids_dict = load_multi_yaml(folder_path=grids_folder, loglevel=self.loglevel)
+        # Load the grids information from the layers of the grids folder.
+        grids_dict = load_multi_yaml(
+            folder_path=self.configurer.get_layered_folders("grids"), check_duplicates=True, loglevel=self.loglevel
+        )
 
         # Determine which grids to deploy
         if "*" in source_grid_name:

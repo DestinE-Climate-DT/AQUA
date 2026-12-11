@@ -18,8 +18,8 @@ def deployer(monkeypatch, tmp_path):
             self.loglevel = loglevel
             self.configdir = str(tmp_path)
 
-        def get_reader_folders(self):
-            return "ignored-reader.yaml", "ignored-grids-folder"
+        def get_layered_folders(self, name):
+            return ["ignored-grids-folder"]
 
         def get_config_dir(self):
             return str(tmp_path)
