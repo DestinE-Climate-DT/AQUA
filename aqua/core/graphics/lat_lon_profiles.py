@@ -36,7 +36,7 @@ def plot_lat_lon_profiles(
         style (str | None, optional): Style for the plot.
         fig (plt.Figure | None, optional): Matplotlib figure object.
         ax (plt.Axes | None, optional): Matplotlib axes object.
-        figsize (tuple, optional): Figure size if a new figure is created. Defaults to figure_size(0.5), with the common width.
+        figsize (tuple, optional): Figure size of a new figure. Defaults to figure_size(0.55), with the common width.
         title (str | None, optional): Title for the plot.
         legend_fontsize (str | float | None, optional): Font size of the legend, above the axes in a figure created here.
             Defaults to the style one.
@@ -56,7 +56,7 @@ def plot_lat_lon_profiles(
     # Create figure if needed
     new_figure = fig is None
     if new_figure:
-        figsize = figure_size(0.5) if figsize is None else figsize
+        figsize = figure_size(0.54) if figsize is None else figsize  # 0.05 for the legend above the axes
         fig = plt.figure(figsize=figsize, layout="constrained")  # margins fitted to the labels
     if ax is None:
         ax = fig.add_subplot(1, 1, 1)

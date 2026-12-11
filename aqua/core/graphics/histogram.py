@@ -44,7 +44,7 @@ def plot_histogram(
         style (str | None, optional): Style for the plot.
         fig (plt.Figure | None, optional): Matplotlib figure object.
         ax (plt.Axes | None, optional): Matplotlib axes object.
-        figsize (tuple, optional): Figure size if a new figure is created. Defaults to figure_size(0.5), with the common width.
+        figsize (tuple, optional): Figure size of a new figure. Defaults to figure_size(0.54), with the common width.
         title (str | None, optional): Title for the plot.
         xlabel (str | None, optional): Label for x-axis.
         ylabel (str | None, optional): Label for y-axis.
@@ -73,7 +73,7 @@ def plot_histogram(
     # Create figure if needed
     new_figure = fig is None
     if new_figure:
-        figsize = figure_size(0.5) if figsize is None else figsize
+        figsize = figure_size(0.55) if figsize is None else figsize  # 0.05 for the legend above the axes
         fig = plt.figure(figsize=figsize, layout="constrained")  # margins fitted to the labels
     if ax is None:
         ax = fig.add_subplot(1, 1, 1)

@@ -67,7 +67,7 @@ def plot_timeseries(
         style (str): style to use for the plot. By default the schema specified in the configuration file is used.
         fig (plt.Figure): figure object to plot on
         ax (plt.Axes): axis object to plot on
-        figsize (tuple): size of the figure. Defaults to figure_size(0.5), with the common width.
+        figsize (tuple): size of the figure. Defaults to figure_size(0.55), with the common width.
         title (str): title of the plot
         colors (list of str): colors to use for the plot lines
         loglevel (str): logging level
@@ -81,7 +81,7 @@ def plot_timeseries(
 
     new_figure = fig is None and ax is None
     if new_figure:
-        figsize = figure_size(0.5) if figsize is None else figsize
+        figsize = figure_size(0.55) if figsize is None else figsize  # 0.05 for the legend above the axes
         fig, ax = plt.subplots(1, 1, figsize=figsize, layout="constrained")  # margins fitted to the labels
 
     if (monthly_data is not None and ens_monthly_data is not None) or (
@@ -222,7 +222,7 @@ def plot_seasonalcycle(
         data_labels (list of str): labels for the data
         ref_label (str): label for the reference data
         style (str): style to use for the plot. By default the schema specified in the configuration file is used.
-        figsize (tuple): size of the figure. Defaults to figure_size(0.67), with the common width.
+        figsize (tuple): size of the figure. Defaults to figure_size(0.7), with the common width.
         title (str): title of the plot. Defaults to None.
         fig (plt.Figure): figure object to plot on
         ax (plt.Axes): axis object to plot on
@@ -239,7 +239,7 @@ def plot_seasonalcycle(
 
     new_figure = fig is None
     if new_figure:
-        figsize = figure_size(0.67) if figsize is None else figsize
+        figsize = figure_size(0.7) if figsize is None else figsize
         fig = plt.figure(figsize=figsize, layout="constrained")  # margins fitted to the labels
     if ax is None:
         ax = fig.add_subplot(1, 1, 1)
