@@ -49,9 +49,11 @@ which follow a common naming scheme.
        | specific resolution
        | and stream.
      - | ``<freq>-<grid>-<levtype>``
-       | freq: monthly, hourly, daily
-       | levtype: sfc, pl, o2d, o3d, sol
+       | freq: e.g. monthly, hourly, daily
+       | levtype: e.g. sfc, pl, hl, o2d, o3d, sol
      - ``hourly-hpz10-sfc``
+
+Sources generated with DROP (see :ref:`drop`) do not follow this scheme, e.g. ``lra-r100-monthly`` or ``r100-daily-zarr``.
 
 Obtain the credentials
 ----------------------

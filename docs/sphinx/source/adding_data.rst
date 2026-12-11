@@ -741,38 +741,9 @@ This capacity can be tuned to multiple features according to source characterist
 
 
 
-DE_340 source syntax convention
--------------------------------
+ClimateDT naming convention
+---------------------------
 
-Although free combination of model-exp-source can be defined in each catalog to get access to the data,
-inside DE_340 a series of decision has been  taken to try to homogenize the definition of experiments and of sources.
-We decide to use the dash (`-`) to connect the different elements of the syntax below.
-
-Models (`model` key)
-^^^^^^^^^^^^^^^^^^^^
-
-This will be simply one of the three coupled models used in the project: IFS-NEMO, IFS-FESOM and ICON.
-Since version v0.5.2 we created coupled models catalog entries, though only on Lumi.
-Analysing specific atmosphere-only or oceanic-only runs will still be possible.
-
-Experiments (`exp` key)
-^^^^^^^^^^^^^^^^^^^^^^^
-
-Considering that we have strict set of experiments that must be produced, we will follow this 3-string convention:
-
-1. **Experiment kind**: historical, control, sspXXX
-2. **Starting year**: 1950, 1990, etc...
-3. **Extra info** (optional): any information that might be important to define an experiment, as dev, test,
-   the expid of the simulation, or anything else that can help for defining the experiment.
-
-Examples are `historical-1990-dev` or `control-1950-dev`. For test experiments, we use simply the expid of the experiment
-
-Sources (`source` key)
-^^^^^^^^^^^^^^^^^^^^^^
-
-For the sources, we decide to uniform the different requirements of grids and temporal resolution.
-
-1. **Domain**: Oceanic sources will have a `oce` prepended to all their sources
-2. **Time resolution**: `monthly`, `daily`, `6hourly`, `hourly`, etc.
-3. **Space resolution**: `native`, `1deg`, `025deg`, `r100`, etc... For some oceanic model we could add the horizontal grid so `native-elem` or `native-gridT`` could be an option. Similarly, if multiple healpix are present, they can be `healpix-0` or `healpix-6` in the case we want to specify the zoom level.
-4. **Extra info**: `2d` or `3d`. Not mandatory, but to be used when confusion might arise.
+Each catalog can use any combination of ``model``, ``exp`` and ``source`` names.
+The ClimateDT catalogs follow a common naming scheme, described in :ref:`climatedt-naming`:
+please follow it when adding ClimateDT data.
