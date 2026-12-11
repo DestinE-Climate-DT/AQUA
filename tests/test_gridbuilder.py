@@ -4,6 +4,7 @@ import os
 
 import pytest
 from utils_tests import LOGLEVEL
+from utils_tests.polytope import POLYTOPE_BRIDGES, polytope_retrieve
 
 from aqua import GridBuilder, Reader
 from aqua.core.configurer import ConfigContext
@@ -20,34 +21,33 @@ class TestPolytopeGridBuilder:
 
     grid_dir = ConfigContext().get_folder("grids")
 
-    def test_grid_healpix_polytope_atm2d(self, tmp_path):
-        """Test the GridBuilder class with a HEALPix grid."""
-        reader = Reader(
-            catalog="climatedt-gen2",
-            model="IFS-FESOM-10km",
-            exp="story-nudging-cont",
-            source="hourly-hpz7-sfc",
-            engine="polytope",
-            areas=False,
-            chunks={"time": "h"},
-        )
-        data = reader.retrieve(var="2t")
-        grid_builder = GridBuilder(outdir=tmp_path, model_name="IFS", original_resolution="tco1279")
-        grid_builder.build(data, verify=True, create_yaml=False)
+    # Original resolution of the HEALPix data on each bridge
+    original_resolution = {
+        "mn5": {"IFS": "tco1279", "FESOM": "ng5"},
+        "lumi": {"IFS": "tco2559", "FESOM": "ng5"},
+    }
 
-    def test_grid_healpix_polytope_ocean2d(self, tmp_path):
-        """Test the GridBuilder class with a HEALPix grid and rebuild option."""
-        reader = Reader(
-            catalog="climatedt-gen2",
-            model="IFS-FESOM-10km",
-            exp="story-nudging-cont",
-            source="daily-hpz7-o2d",
-            engine="polytope",
+    @pytest.mark.parametrize(
+        "source, var, chunks, model_name",
+        [("hourly-hpz7-sfc", "2t", {"time": "h"}, "IFS"), ("daily-hpz7-o2d", "tos", {"time": "D"}, "FESOM")],
+        ids=["atm2d", "ocean2d"],
+    )
+    def test_grid_healpix_polytope(self, tmp_path, record_property, source, var, chunks, model_name):
+        """Build a HEALPix grid from polytope data, from MN5 or else from LUMI."""
+        bridge, _, data = polytope_retrieve(
+            [("mn5", POLYTOPE_BRIDGES["mn5"]), ("lumi", POLYTOPE_BRIDGES["lumi"])],
+            var=var,
+            source=source,
             areas=False,
-            chunks={"time": "D"},
+            chunks=chunks,
+            loglevel=LOGLEVEL,
         )
-        data = reader.retrieve(var="tos")
-        grid_builder = GridBuilder(outdir=tmp_path, model_name="FESOM", original_resolution="ng5")
+        record_property("databridge", bridge)
+        grid_builder = GridBuilder(
+            outdir=tmp_path,
+            model_name=model_name,
+            original_resolution=self.original_resolution[bridge][model_name],
+        )
         grid_builder.build(data, verify=True, create_yaml=False)
 
 
