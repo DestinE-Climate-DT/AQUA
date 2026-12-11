@@ -47,7 +47,6 @@ Main changes:
 - Agent instructions split into `AGENTS.md`, `AGENTS.common.md` and `AGENTS.repo.md`
 
 Complete list:
-- Tests: polytope tests fall back from the MN5 to the LUMI data bridge when one is unavailable (#3465)
 - Upgrade to `smmregrid==0.3.0`; the regridder passes `na_thres='auto'` (smmregrid default of each method: 0.5 for conservative as before, 1e-6 for `bil`/`bic` and 1.0 otherwise, effective only with `skipna` for non-conservative methods) (#3368)
 - The analysis report adds a memory and wall time table built from the line of the `Profiler` logger of the diagnostics CLIs (aqua-diagnostics PR 558), sorted by the maximum memory of each tool process (#3356)
 - Fix DROP NetCDFWriter to correctly compact files when level is selected (#3380)
@@ -106,7 +105,6 @@ Main changes:
 - Various CI/CD refinements
 
 Complete list:
-- Tests: polytope tests fall back from the MN5 to the LUMI data bridge when one is unavailable (#3465)
 - Homogenize/centralize the size and style of the label/axis/title into core graphics methods (#3294)
 - Fix time bounds for total time statistics and when excluding incomplete periods, including centered and empty outputs (#3249)
 - CI: `aqua.yml` tests are triggered only by the `run tests` label; `ready for review` and `ready to merge` no longer start them (#3258)
@@ -146,7 +144,6 @@ Main changes:
 - Fix concurrent processes `SafeFileLock` issue (#3221)
 
 Complete list:
-- Tests: polytope tests fall back from the MN5 to the LUMI data bridge when one is unavailable (#3465)
 - Remove `space_coord` hardcoded name in the HealPix atmospheric grids (#3230)
 - CI composite actions and `report-failure-reusable.yml` usable from aqua-diagnostics: new `dvc-ref` and `codecov-name` inputs, defaults unchanged (#3235)
 - Testing strategy documented in `CONTRIBUTING.md`; `slow` pytest marker removed, console tests marked only with `console` and selected in CI
@@ -170,7 +167,6 @@ Complete list:
 ## [v1.2.1]
 
 Complete list:
-- Tests: polytope tests fall back from the MN5 to the LUMI data bridge when one is unavailable (#3465)
 - Area selection: fix regions crossing the dateline and add fractional-coverage selection (#3179)
 - Fix for pyproject to avoid core-dump due to cartopy/eccodes conflict 
 - Fix zarr compressor error which was breaking Drop for both Icechunk and Zarr writer (#3165)
@@ -187,7 +183,6 @@ Main changes:
 2. Various fixes to the Backend and to the Console
 
 Complete list:
-- Tests: polytope tests fall back from the MN5 to the LUMI data bridge when one is unavailable (#3465)
 - Implement MacOS CI/CD test (#3158)
 - `aqua analysis` support for ensemble analysis with the `aqua analysis ensemble` subcommand (#3159)
 - `aqua grids build` now supports `reader_kwargs` option to pass extra arguments to the Reader (#3136)
@@ -227,7 +222,6 @@ Main changes:
 ClimateDT workflow modifications:
 
 Complete list:
-- Tests: polytope tests fall back from the MN5 to the LUMI data bridge when one is unavailable (#3465)
 - Fix area selection for regionmask regions crossing the Greenwich meridian (#3058)
 - Remove intake-xarray dependency (#2958)
 - Update load_aqua_container script for both core and diagnostics (#3043)
@@ -255,7 +249,6 @@ Complete list:
 ClimateDT workflow modifications:
 
 Complete list:
-- Tests: polytope tests fall back from the MN5 to the LUMI data bridge when one is unavailable (#3465)
 - Update hpc2020 installation script (#3017)
 - Fix intake_gsv fdb_info_file treatment (#3020)
 - Fix level selection in DROP when a list of levels is provided (#3005)
@@ -271,7 +264,6 @@ Complete list:
 ClimateDT workflow modifications:
 
 Complete list:
-- Tests: polytope tests fall back from the MN5 to the LUMI data bridge when one is unavailable (#3465)
 - Graphics: minor aesthetic adjustments (#2969)
 - Area selection can be correctly performed with `areas=False` in the Reader (#2960)
 
@@ -289,7 +281,6 @@ Main changes:
 - DROP: add a `regrid_first` option to perform regridding before time statistics, useful when time-statistics can remove spatial coords (#2899)
 
 Complete list:
-- Tests: polytope tests fall back from the MN5 to the LUMI data bridge when one is unavailable (#3465)
 - Hack to fix nemo model level data model identification (#2909)
 - Catalog generator: support for model names with resolution suffixes (e.g. IFS-NEMO-5km) (#2925)
 - Updated the AQUA development container to Ubuntu 26.04 LTS, FDB 5.19.0, Metkit 1.15.10, eccodes 2.47.0 and eckit 1.32.5 (#2948)
@@ -321,7 +312,6 @@ Main changes:
   `--kind` option in AQUA analysis (#2834)
 
 Complete list:
-- Tests: polytope tests fall back from the MN5 to the LUMI data bridge when one is unavailable (#3465)
 - Refactor of the `catgen` to have it as a separate module (#2894)
 - DROP: resolution is now always present in paths and filenames as a string, with "native" as default value if not specified (#2898)
 - Add references to climatedt-community-resources in getting_started.rst and polytope.rst (#2854)
@@ -366,7 +356,6 @@ Main changes:
 - Several adjustments in the reader and regridding functionalities, including support for non gregorian calendars and better grid handling
 
 Complete list:
-- Tests: polytope tests fall back from the MN5 to the LUMI data bridge when one is unavailable (#3465)
 - Remove metadata embedding functions for figures to centralise them in the `OutputSaver` (#2750)
 - Remove necessity of FDB paths if engine is polytope (#2656)
 - Fix null catalog entry (#2725)
@@ -404,7 +393,6 @@ Main changes:
 - Support access to MN5 DataBridge via Polytope
 
 Complete list:
-- Tests: polytope tests fall back from the MN5 to the LUMI data bridge when one is unavailable (#3465)
 - Add `force_unstructured` option to GridBuilder and `--force_unstructured` cli argument to `aqua grids build` command (#2622)
 - Added contour line number argument as `line_levels` in `plot_single_map_diff` (#2650)
 - Fix pyproject dependency with `<=` so that we are failsafe to new release (#2635)
@@ -421,7 +409,6 @@ Main changes:
 2. Intake-esm support removed due to deprecation of intake v1 version, will be reintroduced with intake v2
 
 Complete list:
-- Tests: polytope tests fall back from the MN5 to the LUMI data bridge when one is unavailable (#3465)
 - Data model can be disabled and it is independent from the Fixer (#2586)
 - Added 235288 (avg_tcc in %) from the tcc eccodes convention file (#2607)
 - Add LaTeX units formatting to labels (#2561)
@@ -1437,7 +1424,6 @@ Main changes are:
 2. Documentation has been reorganized and integrated
 
 Complete list:
-- Tests: polytope tests fall back from the MN5 to the LUMI data bridge when one is unavailable (#3465)
 - New utility `add_pdf_metadata` to add metadata to a pdf file (#898)
 - Experiments `a0gg` and `a0jp` added to the IFS-NEMO catalog, and removal of `historical-1990-dev-lowres` (#889)
 - Updated notebooks to ensure consistency across different machines by using observational datasets, and included a demo of aqua components for Lumi (#868)
@@ -1462,7 +1448,6 @@ and the default path is an absolute one (#859, #862)
 ## [v0.6.3]
 
 Complete list:
-- Tests: polytope tests fall back from the MN5 to the LUMI data bridge when one is unavailable (#3465)
 - Setting last date for NaN fix for IFS-NEMO/IFS-FESOM to 1999-10-01 and cleaner merge of parent fixes (#819)
 - Hotfix to set `intake==0.7.0` as default (#841)
 - Timeseries: can add annual std and now default uncertainty is 2 std (#830)
@@ -1480,7 +1465,6 @@ Complete list:
 ## [v0.6.2]
 
 Complete list:
-- Tests: polytope tests fall back from the MN5 to the LUMI data bridge when one is unavailable (#3465)
 - Global time series plot annual and monthly timeseries together, improved Gregory plot (#809)
 - Teleconnection can now take a time range as input and ylim in the index plot function (#799)
 - LRA to use `auto` final time and `exclude_incomplete` (#791)
@@ -1493,7 +1477,6 @@ Complete list:
 ## [v0.6.1]
 
 Complete list:
-- Tests: polytope tests fall back from the MN5 to the LUMI data bridge when one is unavailable (#3465)
 - Teleconnection improvement to accept different variable names for ENSO (avg_tos instead of sst) (#778)
 - ERA5 fixes compatible with new data governance (#772)
 - Update the LRA generator (removing aggregation and improving) filecheck and fix entries for historical-1990-dev-lowres (#772)
@@ -1507,7 +1490,6 @@ Main changes are:
 2. New fixes that targets the DestinE updated Data Governance
 
 Complete list:
-- Tests: polytope tests fall back from the MN5 to the LUMI data bridge when one is unavailable (#3465)
 - IFS-FESOM historical-1990-dev-lowres with new data governance added to the catalog (#770)
 - AtmoGlobalMean diagnostic improvements (#722)
 - Teleconnections diagnostic improvements (#722)
@@ -1520,7 +1502,6 @@ Complete list:
 ## [v0.5.2-beta]
 
 Complete list:
-- Tests: polytope tests fall back from the MN5 to the LUMI data bridge when one is unavailable (#3465)
 -  A new fdb container is used to generate the correct AQUA container
 
 ## [v0.5.2-alpha]
@@ -1533,7 +1514,6 @@ Main changes are:
 5. A levelist can be provided in FDB sources, this will greatly speed up the data retrieve
 
 Complete list:
-- Tests: polytope tests fall back from the MN5 to the LUMI data bridge when one is unavailable (#3465)
 - Fix reading only one sample variable and avoid _bnds variables (#743)
 - Allow correct masked regridding after level selection. Add level selection also for not-FDB sources (#741)
 - Read only one level for retrieving 3D array metadata, select specific levels for FDB retrieve (#713)
@@ -1557,7 +1537,6 @@ Main changes are:
 2. Grids are now stored online and a tool to deploy them on the `cli` folder is available
 
 Complete list:
-- Tests: polytope tests fall back from the MN5 to the LUMI data bridge when one is unavailable (#3465)
 - Fix attributes of DataArrays read from FDB (#686)
 - Reader.info() method to print the catalog information (#683)
 - Simpler reader init() by reorganizing the calls to areas and regrid weights configuration and loading (#682)
@@ -1578,7 +1557,6 @@ Main changes are:
 4. Refactoring of the streaming emulator with equal treatment for FDB or file sources
 
 Complete list:
-- Tests: polytope tests fall back from the MN5 to the LUMI data bridge when one is unavailable (#3465)
 - Controlling the loglevel of the GSV interface (#665)
 - Fix wrong fdb source (#657)
 - Adding sample files and tests for NEMO 2D and 3D grids (#652)
@@ -1616,7 +1594,6 @@ Main changes are:
 5. Remove of the `aqua` environment in favour of the `aqua_common` one.
 
 Complete list:
-- Tests: polytope tests fall back from the MN5 to the LUMI data bridge when one is unavailable (#3465)
 - Introduced color scheme for aqua logging (#567)
 - CLI for sea diagnostic (#549)
 - Add CLI for SSH diagnostic and some bug fixes (#540)
@@ -1656,7 +1633,6 @@ Main changes are:
 4. Configuration file `config-aqua.yaml` replaces `config.yaml`
 
 Complete list:
-- Tests: polytope tests fall back from the MN5 to the LUMI data bridge when one is unavailable (#3465)
 - Templates in configuration yaml files (#469)
 - Bug fixes for FDB access options (#463, #462)
 - Add observational catalogs on Lumi (Update Lumi catalog #454)
