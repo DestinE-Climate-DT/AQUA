@@ -12,6 +12,7 @@ These instructions apply only to the AQUA-core repository. Read them after
 ## Core Architecture
 
 - **Modularity over monoliths**: when not possible to delegate to specialized (`FixerConfigure`, `FixerOperator`, `FixerDataModel`) sub-classes, use mixins (`InstallMixin`, `CatalogMixin`, `FilesMixin`)
+- **No hard-coded coordinate names**: never write `"time"`, `"plev"` or `.time` in `aqua/core`; use `self.coords = AquaCoordNames(data_model)` (`from aqua.core.data_model import AquaCoordNames`; `coords.time`, `coords.lat`, ...) and give classes a `data_model` argument defaulting to `DEFAULT_DATAMODEL`; `tests/test_hardcoded_coords.py` enforces it
 - **Console logging exception**: existing user-facing `print()` calls in `aqua/core/console/` and the catalog structure printout in `aqua/core/configurer/catalog.py` may remain; update only in files already being modified for functional changes
 - **Legacy configuration exception**: some legacy install/config flows still use explicit defaults — route new logic through `ConfigContext` but do not refactor existing flows unless already touching them
 - At write/output boundaries, use `_compute_data()` in the writer to materialise data.

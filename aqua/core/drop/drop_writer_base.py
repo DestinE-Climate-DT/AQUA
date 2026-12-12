@@ -19,6 +19,8 @@ from dask.distributed import progress
 from dask.distributed.diagnostics import MemorySampler
 from smmregrid import GridType
 
+from aqua.core.data_model import AquaCoordNames
+from aqua.core.default import DEFAULT_DATAMODEL
 from aqua.core.drop.drop_util import WriteReport, move_tmp_files
 from aqua.core.logger import log_configure
 
@@ -49,6 +51,7 @@ class BaseWriter(ABC):
         outdir: str,
         filename_builder: OutputPathBuilder = None,
         loglevel: str = "WARNING",
+        data_model: str = DEFAULT_DATAMODEL,
     ):
         """
         Initialize base writer.
@@ -58,6 +61,7 @@ class BaseWriter(ABC):
             outdir: Output directory for final files
             filename_builder: OutputPathBuilder instance for filename generation
             loglevel: Logging level
+            data_model: Data model providing the coordinate names
         """
         self.tmpdir = tmpdir
         self.outdir = outdir
@@ -66,6 +70,9 @@ class BaseWriter(ABC):
         self._chunk_stats = []
         self._last_mem_stats = None
         self._last_chunk_size_bytes = None
+
+        # data model coordiante names
+        self.coords = AquaCoordNames(data_model)
 
     @abstractmethod
     def get_extension(self):
@@ -224,11 +231,11 @@ class BaseWriter(ABC):
         Yields:
             tuple: (year, year_data) where year_data has original attrs restored.
         """
-        years = sorted(set(data.time.dt.year.values))
+        years = sorted(set(data[self.coords.time].dt.year.values))
         if performance_reporting:
             years = [years[0]]
         for year in years:
-            yield year, data.sel(time=data.time.dt.year == year)
+            yield year, data.sel({self.coords.time: data[self.coords.time].dt.year == year})
 
     def _iter_months_in_year(self, year_data, performance_reporting):
         """Yield (month, month_data) pairs with Dataset-level attrs preserved after slicing.
@@ -240,11 +247,11 @@ class BaseWriter(ABC):
         Yields:
             tuple: (month, month_data) where month_data has original attrs restored.
         """
-        months = sorted(set(year_data.time.dt.month.values))
+        months = sorted(set(year_data[self.coords.time].dt.month.values))
         if performance_reporting:
             months = [months[0]]
         for month in months:
-            yield month, year_data.sel(time=year_data.time.dt.month == month)
+            yield month, year_data.sel({self.coords.time: year_data[self.coords.time].dt.month == month})
 
     def _write_chunk(self, data, var, year, month, level=None, dask=False, performance_reporting=False):
         """
@@ -490,7 +497,7 @@ class BaseWriter(ABC):
             if keep:
                 continue
             if year_invalid:
-                partial = len(set(year_data.time.dt.month.values)) < 12
+                partial = len(set(year_data[self.coords.time].dt.month.values)) < 12
                 report.add_invalid(year, note="partial year requested, may not be regenerated" if partial else None)
 
             for month, month_data in self._iter_months_in_year(year_data, performance_reporting):

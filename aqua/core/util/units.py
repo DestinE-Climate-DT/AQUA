@@ -3,7 +3,6 @@ import os
 import xarray as xr
 from metpy.units import units
 
-from aqua.core.configurer import ConfigContext
 from aqua.core.logger import log_configure, log_history
 
 from .util import _preserve_reader_binding
@@ -19,6 +18,9 @@ def normalize_units(src, loglevel="WARNING"):
     """
     logger = log_configure(loglevel, "normalize_units")
     src = str(src)
+
+    # Imported here: configurer imports aqua.core.util, so a top-level import would be circular
+    from aqua.core.configurer import ConfigContext
 
     config_folder = ConfigContext().get_folder("fixes")
     default_file = os.path.join(config_folder, "default.yaml")
