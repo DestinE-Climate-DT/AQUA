@@ -519,7 +519,7 @@ All keys are optional, others could be freely added, the following are recommend
   - ``menu``: the name of the experiment as it will appear in the dashboard menu.
 
   - ``resolution_id``: a short string to identify the resolution of the experiment in the dashboard (LR, MR, SR, HR).
-    This is an internal classification for the dashboard. Our convention is LR=about 144 km, MR=about 36 km, SR=about 25 km, SR=about 10 km, HR=about 5 km.
+    This is an internal classification for the dashboard. Our convention is HR=about 5 km, SR=about 10 km, MR=about 25 km, LR=lower resolutions.
 
 Regridding capabilities
 -----------------------
