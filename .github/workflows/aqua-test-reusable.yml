@@ -130,11 +130,13 @@ jobs:
               curl \
               git \
               jq \
-              gpg
+              gpg \
+              rsync
 
       - name: Install GH Actions dependencies (macOS)
         if: ${{ runner.os == 'macOS' }}
-        run: brew install wget cdo
+        # rsync: the macOS system openrsync rejects the --chmod syntax of aqua push (issue #3468)
+        run: brew install wget cdo rsync
 
       # ========================================
       # 2. CHECKOUT REPOSITORIES

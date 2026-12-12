@@ -217,6 +217,91 @@ def test_rsync_index_read_only_ignores_missing_file(tmp_path, monkeypatch, stder
         push_analysis._get_experiments_file(*args)
 
 
+SVG = '<svg xmlns="http://www.w3.org/2000/svg"/>'
+
+
+def _aqua_push_rsync(tmp_path, monkeypatch, exps, *flags, figures=()):
+    """Run ``aqua push --rsync`` with the real rsync on a local target; return the exit status and the target."""
+    output = os.path.join(tmp_path, "output")
+    os.makedirs(output, exist_ok=True)
+    for experiment in figures:
+        os.makedirs(os.path.join(output, experiment))
+        with open(os.path.join(output, experiment, "figure.svg"), "w") as file:
+            file.write(SVG)
+    config = os.path.join(tmp_path, "grouping.yaml")
+    with open(config, "w") as file:
+        file.write("diagnostics: {}\n")
+    target = os.path.join(tmp_path, "site")
+    monkeypatch.setattr(sys, "argv", ["aqua", "push", output, exps, "-c", config, "-f", "svg", "--rsync", target, *flags])
+    return console_main.main(), target
+
+
+def _load_index(target):
+    """Read the experiments index published in a local rsync target."""
+    with open(os.path.join(target, "content", "experiments.yaml")) as file:
+        return yaml.safe_load(file)
+
+
+@pytest.mark.parametrize(
+    "exps,flags,published,index",
+    [
+        ("cat/model/exp/r2", (), "cat/model/exp/r2", {"cat": {"model": {"exp": ["r2"]}}}),
+        ("cat/model/exp", (), "cat/model/exp/r1", {"cat": {"model": {"exp": ["r1"]}}}),
+        ("cat/model/exp", ("--no-ensemble",), "cat/model/exp", {"cat": {"model": ["exp"]}}),
+    ],
+)
+@pytest.mark.parametrize("remote", ["missing", "empty", "no-index"])
+def test_rsync_first_publication_creates_site(tmp_path, monkeypatch, exps, flags, published, index, remote):
+    """A first real rsync push must create the figure tree and a new index, whatever rsync says about the absent one.
+
+    Needs an rsync accepting ``--chmod=D775,F664``: it fails with the macOS system openrsync (issue #3468).
+    """
+    if remote != "missing":
+        os.makedirs(tmp_path / "site" / ("content" if remote == "no-index" else ""))
+
+    status, target = _aqua_push_rsync(tmp_path, monkeypatch, exps, *flags, figures=[published])
+
+    assert status == 0
+    assert _load_index(target) == index
+    site = os.path.join(target, "content", "svg", published)
+    assert sorted(os.listdir(site)) == ["content.json", "content.yaml", "figure.svg", "last_update.txt"]
+    with open(os.path.join(site, "figure.svg")) as file:
+        assert file.read() == SVG
+    with open(os.path.join(site, "content.yaml")) as file:
+        assert f"{published}/figure.svg" in yaml.safe_load(file)["files"]
+    assert os.stat(site).st_mode & 0o777 == 0o775
+    assert os.stat(os.path.join(site, "figure.svg")).st_mode & 0o777 == 0o664
+
+
+def test_rsync_later_publication_merges_index(tmp_path, monkeypatch):
+    """A later real rsync push from a list file must extend the published index, not replace or duplicate it.
+
+    Fails with the macOS system openrsync, as the first publication (issue #3468).
+    """
+    assert _aqua_push_rsync(tmp_path, monkeypatch, "cat/model/exp/r1", figures=["cat/model/exp/r1"])[0] == 0
+    listing = os.path.join(tmp_path, "experiments.txt")
+    with open(listing, "w") as file:
+        file.write(
+            "# catalog model exp realization kind\ncat model exp r1 default\ncat model exp r2 default\ncat other exp2\n"
+        )
+
+    status, target = _aqua_push_rsync(tmp_path, monkeypatch, listing, figures=["cat/model/exp/r2", "cat/other/exp2/r1"])
+
+    assert status == 0
+    assert _load_index(target) == {"cat": {"model": {"exp": ["r1", "r2"]}, "other": {"exp2": ["r1"]}}}
+    for experiment in ("cat/model/exp/r1", "cat/model/exp/r2", "cat/other/exp2/r1"):
+        assert os.path.isfile(os.path.join(target, "content", "svg", experiment, "figure.svg"))
+
+
+@pytest.mark.parametrize("exps,flags", [("cat/model/absent/r1", ()), ("cat/model/absent", ("--no-ensemble",))])
+def test_rsync_missing_experiment_transfers_nothing(tmp_path, monkeypatch, exps, flags):
+    """A missing experiment directory must fail before rsync creates anything on the target."""
+    status, target = _aqua_push_rsync(tmp_path, monkeypatch, exps, *flags, figures=["cat/model/exp/r1"])
+
+    assert status == 1
+    assert not os.path.exists(target)
+
+
 def test_aqua_push_preserves_transfer_exit_code(monkeypatch, tmp_path):
     """The AQUA entry point returns the publisher's failure status."""
     monkeypatch.setattr(sys, "argv", ["aqua", "push", str(tmp_path), "catalog/model/experiment/r1"])
