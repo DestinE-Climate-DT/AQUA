@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 Unreleased in the current development version (target v1.2.5):
 
 Complete list:
+- Docs: dashboard page updated to `aqua push`, with the published content layout and how to publish without LUMI-O (#3456)
+- `submit-aqua-web.py`: `--template-push` and `--no-ensemble` are no longer ignored and `--push` works for a single experiment (#3456)
 - Notebooks refreshed to the current AQUA version (#3449)
 - CI: a manually launched conda relock relocks the branch selected in the Actions tab instead of always `main` (#3419)
 - Tests: polytope tests fall back from the MN5 to the LUMI data bridge when one is unavailable (#3465)

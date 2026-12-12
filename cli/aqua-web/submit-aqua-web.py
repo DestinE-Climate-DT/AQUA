@@ -17,7 +17,7 @@ from ruamel.yaml import YAML
 
 from aqua.core.configurer import ConfigContext
 from aqua.core.logger import log_configure
-from aqua.core.util import get_arg
+from aqua.core.util import format_realization, get_arg
 
 
 class Submitter:
@@ -393,15 +393,16 @@ if __name__ == "__main__":
     kind = get_arg(args, "kind", None)
     jobname = get_arg(args, "jobname", None)
 
-    ensemble = get_arg(args, "ensemble", True)
+    ensemble = args.ensemble  # not get_arg, which would replace the False of --no-ensemble with the default
     realization = get_arg(args, "realization", None)
     if realization:
+        realization = format_realization(realization)  # same spelling as the analysis output directory (3 -> r3)
         ensemble = True  # Specifying a realization implies ensemble mode
     elif ensemble and not realization:
         realization = "r1"  # Default realization for ensemble mode
 
     template = get_arg(args, "template", None)
-    template_push = get_arg(args, "template-push", None)
+    template_push = get_arg(args, "template_push", None)
 
     submitter = Submitter(
         config=config,
@@ -468,4 +469,10 @@ if __name__ == "__main__":
     else:
         jobid = submitter.submit_sbatch(catalog, model, exp, realization, kind, source=source, dependency=parent_job)
         if push:
-            submitter.submit_push([jobid], f"{model}/{exp}")
+            # aqua push needs catalog/model/exp[/realization]: fill what is missing from the config file as the analysis does
+            with open(submitter.config, "r", encoding="utf-8") as file:
+                defaults = YAML(typ="rt").load(file)
+            experiment = [catalog or defaults["catalog"], model or defaults["model"], exp or defaults["exp"]]
+            if ensemble:
+                experiment.append(realization)
+            submitter.submit_push([jobid], "/".join(experiment))
