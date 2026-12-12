@@ -1,3 +1,4 @@
+import dask
 import matplotlib.pyplot as plt
 import xarray as xr
 
@@ -69,17 +70,8 @@ def plot_seasonal_lat_lon_profiles(
         elif not isinstance(season_data, xr.DataArray):
             raise ValueError(f"Season {i} must be DataArray or list of DataArrays")
 
-    # Validate ref_std_data if provided
-    if ref_std_data is not None:
-        computed_ref_std_data = []
-        for s in ref_std_data:
-            if s is not None and hasattr(s, "compute"):
-                computed_ref_std_data.append(s.compute())
-            else:
-                computed_ref_std_data.append(s)
-        ref_std_data = computed_ref_std_data
-    else:
-        ref_std_data = [None]
+    # One compute for all the panels, which would otherwise read lazy data again for each line and band
+    seasonal_data, ref_data, ref_std_data = dask.compute(seasonal_data, ref_data, ref_std_data)
 
     figsize = figure_size(0.67) if figsize is None else figsize
     fig, axs = plt.subplots(2, 2, figsize=figsize, layout="constrained")
@@ -113,7 +105,11 @@ def plot_seasonal_lat_lon_profiles(
     # One legend for the whole figure, below the panels, so that it never covers the profiles
     handles, labels = axs[0].get_legend_handles_labels()
     if handles:
-        fig.legend(handles, labels, loc="outside lower center", ncol=min(len(labels), 3), fontsize="medium")
+        ncol = min(len(labels), 3)  # more entries in one row would be wider than the figure
+        # matplotlib fills the columns first: reorder the entries so that they read row by row
+        order = [i for col in range(ncol) for i in range(col, len(labels), ncol)]
+        handles, labels = [handles[i] for i in order], [labels[i] for i in order]
+        fig.legend(handles, labels, loc="outside lower center", ncol=ncol, frameon=False, fontsize="medium")
 
     # Add overall title if provided (placed by the constrained layout, as the legend)
     if title:
