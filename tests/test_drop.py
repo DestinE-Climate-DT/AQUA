@@ -489,13 +489,16 @@ class TestDROP:
         # monthly files hold a single time step, horizontal dims are kept whole
         cat_file = load_yaml(os.path.join(test.configdir, "catalogs", test.catalog, "catalog", test.model, test.exp + ".yaml"))
         assert cat_file["sources"][source_name]["args"]["chunks"] == {"time": 1, "lat": -1, "lon": -1}
+        assert cat_file["sources"][source_name]["metadata"]["source_grid_name"] == "lon-lat-r100-skipna"
 
         # Use Reader to access the newly created source through intake
+        # (areas=False: the r100 grid file is not in the test data)
         reader = Reader(
             catalog="ci",
             model=drop_arguments["model"],
             exp=drop_arguments["exp"],
             source=source_name,
+            areas=False,
             loglevel=LOGLEVEL,
         )
 

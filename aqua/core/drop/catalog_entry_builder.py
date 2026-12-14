@@ -170,7 +170,7 @@ class CatalogEntryBuilder:
             basedir (str): Base directory for the output files.
             catblock (dict, optional): Existing catalog block to update. Defaults to None if not existing.
             output_format (str): Output format for the catalog entry. Defaults to 'netcdf', alternative is 'zarr'.
-            source_grid_name (str): Name of the source grid. Defaults to 'lon-lat'.
+            source_grid_name (str): Name of the source grid. Defaults to DEFAULT_DROP_GRID.
                 Can be AQUA grid, or 'False' if not applicable.
             chunk_target (str): Target chunk size used to define the chunks of a new entry
                 (e.g. '128MiB', '0.2GiB'), or 'auto' for Dask auto chunking. Chunks of an existing entry are not modified.
