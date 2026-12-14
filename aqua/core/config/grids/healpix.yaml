@@ -36,6 +36,53 @@ grids:
     path: "{{ grids }}/HealPix/hpz10_nested_atm.nc"
     cdo_options: "--force"
 
+  # As above, with smmregrid skipna: missing points (e.g. ocean data, regional subsets) are skipped
+  # and the weights renormalized, for any variable and level
+  hpz0-nested-skipna:
+    path:
+      skipna: "{{ grids }}/HealPix/hpz0_nested_atm.nc"
+    cdo_options: "--force"
+  hpz1-nested-skipna:
+    path:
+      skipna: "{{ grids }}/HealPix/hpz1_nested_atm.nc"
+    cdo_options: "--force"
+  hpz2-nested-skipna:
+    path:
+      skipna: "{{ grids }}/HealPix/hpz2_nested_atm.nc"
+    cdo_options: "--force"
+  hpz3-nested-skipna:
+    path:
+      skipna: "{{ grids }}/HealPix/hpz3_nested_atm.nc"
+    cdo_options: "--force"
+  hpz4-nested-skipna:
+    path:
+      skipna: "{{ grids }}/HealPix/hpz4_nested_atm.nc"
+    cdo_options: "--force"
+  hpz5-nested-skipna:
+    path:
+      skipna: "{{ grids }}/HealPix/hpz5_nested_atm.nc"
+    cdo_options: "--force"
+  hpz6-nested-skipna:
+    path:
+      skipna: "{{ grids }}/HealPix/hpz6_nested_atm.nc"
+    cdo_options: "--force"
+  hpz7-nested-skipna:
+    path:
+      skipna: "{{ grids }}/HealPix/hpz7_nested_atm.nc"
+    cdo_options: "--force"
+  hpz8-nested-skipna:
+    path:
+      skipna: "{{ grids }}/HealPix/hpz8_nested_atm.nc"
+    cdo_options: "--force"
+  hpz9-nested-skipna:
+    path:
+      skipna: "{{ grids }}/HealPix/hpz9_nested_atm.nc"
+    cdo_options: "--force"
+  hpz10-nested-skipna:
+    path:
+      skipna: "{{ grids }}/HealPix/hpz10_nested_atm.nc"
+    cdo_options: "--force"
+
   # Same as hpz8-nested with explicit space_coord (nextGEMS cycle4)
   hpz8-nested-nextgems4:
     path: "{{ grids }}/HealPix/hpz8_nested_atm.nc"

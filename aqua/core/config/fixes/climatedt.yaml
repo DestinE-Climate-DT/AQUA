@@ -11,6 +11,13 @@ fixer_name:
     convention: eccodes
     deltat: monthly
 
+  # Zarr copies of daily ocean data whose vertical velocity has units "m s-1 (positive up)"
+  climatedt-phase2-production-wo:
+    parent: climatedt-phase2-production
+    vars:
+      wo:
+        src_units: m s-1
+
   # ICON phase2 freeze (lumi-phase2). Identical to icon-destine-v1-lra in icon.yaml
   climatedt-phase2-ICON-freeze:
     convention: eccodes

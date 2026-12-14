@@ -8,6 +8,7 @@ from utils_tests import APPROX_ABS, APPROX_REL, LOGLEVEL
 from aqua import Reader, Regridder
 from aqua.core.regridder.filename_handler import FilenameHandler
 from aqua.core.regridder.grid_dict_handler import GridDictHandler
+from aqua.core.util import load_multi_yaml
 
 
 @pytest.fixture(
@@ -330,6 +331,32 @@ class TestRegridder:
             xr.testing.assert_allclose(skipna.where(both), masked.where(both))
         # the mask still varies with the level
         assert rgd.avg_so.isel(level=6).isnull().sum() > rgd.avg_so.isel(level=0).isnull().sum()
+
+    def test_skipna_healpix(self, era5_hpz3_monthly_r100_reader, era5_hpz3_monthly_r100_data, regrid_paths):
+        """
+        hpz3-nested-skipna regrids HEALPix data with missing cells: wrong grid entries or a missing skipna
+        would give fewer valid target cells or different values than the plain grid
+        """
+        reader = era5_hpz3_monthly_r100_reader
+        # a regional product: only the northern and equatorial base pixels (nested cells 0-511), on all levels
+        data = era5_hpz3_monthly_r100_data["q"].isel(time=0)
+        dim = reader.src_space_coord[0]
+        subset = data.where(xr.DataArray(np.arange(data.sizes[dim]) < 512, dims=dim))
+
+        cfg = load_multi_yaml(folder_path=reader.grids_folders, definitions=reader.machine_paths["paths"])
+        cfg["paths"] = regrid_paths
+        # no space_coord in the HEALPix grids: the horizontal dimension comes from the data, as in the Reader
+        regridder = Regridder(cfg, src_grid_name="hpz3-nested-skipna", data=subset, loglevel=LOGLEVEL)
+        assert regridder.skipna and not regridder.error
+        regridder.weights(tgt_grid_name="r100", regrid_method="ycon")
+        assert list(regridder.smmregridder) == ["skipna"]
+
+        skipna = regridder.regrid(subset)
+        plain = reader.regrid(subset)  # test-hpz3-nested, same grid file without skipna
+        assert skipna.sizes == plain.sizes
+        assert int(skipna.notnull().sum()) > int(plain.notnull().sum())
+        both = plain.notnull()
+        xr.testing.assert_allclose(skipna.where(both), plain.where(both))
 
     def test_skipna_combined_keys(self):
         """The 'skipna' path key cannot be combined with other keys"""

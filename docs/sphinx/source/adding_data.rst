@@ -599,6 +599,8 @@ As an example, we use the healpix grid for ICON and tco1279 for IFS:
   (regular lon-lat data with missing values varying in time).
   For data on the r100 grid, ``lon-lat-r100-skipna`` takes the grid from its file instead,
   so that the ``Reader`` does not read the data to set up the regridder.
+  In the same way, ``hpz<zoom>-nested-skipna`` (zoom 0 to 10) are the HEALPix nested grids with the ``skipna`` key,
+  for data with missing values on the full sphere grid, as ocean fields without a model land-sea mask grid.
 - ``space_coord``: The space coordinate how coordinates are defined and used for interpolation.
   There is an automatic guessing routine, but this is a bit costly so it is better to specify this if possible.
 - ``masked``: (if applicable): Keys to define variables which are masked.
