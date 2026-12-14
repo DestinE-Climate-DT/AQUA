@@ -103,15 +103,15 @@ Different processing options can be accessed via Reader kwargs:
 .. code-block:: python
 
     # Access specific statistics (if generated)
-    reader = Reader(model="IFS-NEMO", exp="historical-1990",
+    reader = Reader(model="IFS-NEMO-5km", exp="baseline-hist",
                    source="r100-monthly", stat="std")
 
     # Access regional data (if generated)
-    reader = Reader(model="IFS-NEMO", exp="historical-1990",
+    reader = Reader(model="IFS-NEMO-5km", exp="baseline-hist",
                    source="r100-monthly", region="europe")
 
     # Access specific ensemble realizations
-    reader = Reader(model="IFS-NEMO", exp="historical-1990",
+    reader = Reader(model="IFS-NEMO-5km", exp="baseline-hist",
                    source="r100-monthly", realization="r2")
 
 
@@ -124,7 +124,7 @@ interface using the automatically created catalog sources.
 .. code-block:: python
 
     from aqua import Reader
-    reader = Reader(model="IFS-NEMO", exp="historical-1990", source="lra-r100-monthly")
+    reader = Reader(model="IFS-NEMO-5km", exp="baseline-hist", source="lra-r100-monthly")
     data = reader.retrieve()
 
 **Advanced access patterns:**
@@ -136,12 +136,12 @@ interface using the automatically created catalog sources.
     std_data = reader.retrieve()
 
     # Access regional European data
-    reader = Reader(model="IFS-NEMO", exp="historical-1990",
+    reader = Reader(model="IFS-NEMO-5km", exp="baseline-hist",
                    source="r25-daily", region="europe")
     eu_data = reader.retrieve()
 
     # Access specific ensemble member
-    reader = Reader(model="IFS-NEMO", exp="historical-1990",
+    reader = Reader(model="IFS-NEMO-5km", exp="baseline-hist",
                    source="r100-daily", realization="r3")
     member_data = reader.retrieve()
 
@@ -152,7 +152,7 @@ You can access data using Zarr stores files for improved performance, when avail
 .. code-block:: python
 
     # Faster access using Zarr references
-    reader = Reader(model="IFS-NEMO", exp="historical-1990", source="lra-r100-monthly-zarr")
+    reader = Reader(model="IFS-NEMO-5km", exp="baseline-hist", source="lra-r100-monthly-zarr")
     data = reader.retrieve()
 
 .. note ::
@@ -435,9 +435,9 @@ Defines the hierarchical structure of data to process. They have all to be insid
 
 The ``data`` section uses a three-level nested structure:
 
-1. **Model level**: Top-level key for each model (e.g., ``ICON``, ``IFS-NEMO``)
-2. **Experiment level**: Second-level key for each experiment (e.g., ``historical-1990``)
-3. **Source level**: Third-level key for each data source (e.g., ``hourly-hpz10-atm2d``)
+1. **Model level**: Top-level key for each model (e.g., ``ICON-5km``, ``IFS-NEMO-5km``)
+2. **Experiment level**: Second-level key for each experiment (e.g., ``baseline-hist``)
+3. **Source level**: Third-level key for each data source (e.g., ``hourly-hpz10-sfc``)
 
 Each source configuration supports the following parameters:
 
@@ -469,23 +469,23 @@ Each source configuration supports the following parameters:
 .. code-block:: yaml
 
     data:
-      ICON:
-        historical-1990:
-          hourly-hpz10-atm2d:
+      ICON-5km:
+        baseline-hist:
+          hourly-hpz10-sfc:
             vars: ['2t', 'tp', 'msl']
             nworkers: 12
             resolution: r100
             frequency: daily
             stat: mean
 
-          daily-hpz10-oce2d:
+          daily-hpz10-o2d:
             vars: ['avg_sithick', 'avg_siconc']
             nworkers: 16
             frequency: monthly
 
-      IFS-NEMO:
-        historical-1950:
-          daily:
+      IFS-NEMO-5km:
+        baseline-hist:
+          daily-hpz10-sfc:
             vars: ['2t', 'tp']
             nworkers: 8
             nthreads: 1
@@ -497,9 +497,9 @@ Each source configuration supports the following parameters:
 
 This configuration will process:
 
-1. ICON historical-1990 atmospheric variables at daily/r100 resolution
-2. ICON historical-1990 ocean variables at monthly frequency
-3. IFS-NEMO historical-1950 daily maximum values for European region
+1. ICON-5km baseline-hist atmospheric variables at daily/r100 resolution
+2. ICON-5km baseline-hist ocean variables at monthly frequency
+3. IFS-NEMO-5km baseline-hist daily maximum values for European region
 
 **Configuration Precedence**
 

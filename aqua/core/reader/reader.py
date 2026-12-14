@@ -165,7 +165,7 @@ class Reader:
         # define configuration file and paths
         # TODO: revisit configpath to allow xarray backend. define a behaviour without catalog.
         configurer = ConfigContext(loglevel=loglevel)
-        self.fixer_folder, self.grids_folder = configurer.get_reader_folders()
+        self.grids_folders = configurer.get_layered_folders("grids")
 
         # extend the unit registry
         units_extra_definition()
@@ -305,7 +305,9 @@ class Reader:
 
             # create the configuration dictionary: grid paths can use the source intake parameters (e.g. {{ zoom }})
             definitions = {**getattr(self.backend, "kwargs", {}), **machine_paths["paths"]}
-            cfg_regrid = load_multi_yaml(folder_path=self.grids_folder, definitions=definitions, loglevel=self.loglevel)
+            cfg_regrid = load_multi_yaml(
+                folder_path=self.grids_folders, definitions=definitions, check_duplicates=True, loglevel=self.loglevel
+            )
             cfg_regrid = {**machine_paths, **cfg_regrid}
 
             if self.src_grid_name is None:

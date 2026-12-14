@@ -56,7 +56,7 @@ if __name__ == "__main__":
     reader = Reader(model=model, exp=exp, source=source, areas=False, fix=False, loglevel=loglevel)
     data = reader.retrieve(var=var)
 
-    grids_folder = ConfigContext().get_folder("grids")
+    grids_folder = ConfigContext().get_layered_folders("grids")[0]  # core
     grid_definition = load_yaml(os.path.join(grids_folder, "default.yaml"))
 
     # multio grids are staggered, adding a final if the grid has not it
