@@ -418,10 +418,12 @@ This command adds a project to an existing installation and makes it the active 
 once its files are installed, it is added at the top of the ``project`` key of ``config-aqua.yaml``.
 Its folders and shared entries (see :ref:`aqua-console-plugins`) are copied from the package installed
 in the current environment.
-As for ``aqua catalog add``, a project already installed (listed by the ``project`` key) is refused:
-use ``aqua project update``. A project folder with its name which is not listed is refused too and never deleted:
-remove it by hand first.
 If the project cannot be written in ``config-aqua.yaml``, what was installed is removed.
+
+.. note::
+    As for ``aqua catalog add``, a project already installed (listed by the ``project`` key) is refused:
+    use ``aqua project update``. A project folder with its name which is not listed is refused too and never deleted:
+    remove it by hand first.
 
 .. note::
     ``diagnostics`` is refused: it is installed with ``aqua install -d``, also in an existing installation.
