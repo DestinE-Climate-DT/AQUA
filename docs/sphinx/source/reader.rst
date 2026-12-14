@@ -93,7 +93,7 @@ The basic call to the ``Reader`` is:
 .. code-block:: python
 
     from aqua import Reader
-    reader = Reader(model='IFS-NEMO', exp='historical-1990', source='lra-r100-monthly')
+    reader = Reader(catalog='climatedt-gen2', model='IFS-NEMO-5km', exp='baseline-hist', source='lra-r100-monthly')
     data = reader.retrieve()
 
 This will return a ``Reader`` object that can be used to access the data.
@@ -145,3 +145,55 @@ For example, to select a specific ensemble member, you can do:
     data = reader.retrieve()
 
 See `Intake documentation <https://intake.readthedocs.io/en/stable/catalog.html#source-parameters>`_ for more details about Intake source parameters.
+
+Reader methods
+^^^^^^^^^^^^^^
+
+The table below lists the public methods of the ``Reader`` class and where each of them is described.
+Most of them are also available on xarray objects through the ``aqua`` accessor (see :ref:`accessors`).
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 45 25
+
+   * - Method
+     - Purpose
+     - Documentation
+   * - ``retrieve()``
+     - Read data from the catalog
+     - `Reader basic usage`_
+   * - ``regrid()``
+     - Regrid to the target grid
+     - :ref:`Regridding <regrid>`
+   * - ``vertinterp()``
+     - Vertical interpolation
+     - :ref:`vertical-interpolation`
+   * - ``select_area()``
+     - Select a box or a region
+     - :ref:`spatial-selection`
+   * - | ``fldstat()``
+       | ``fldmean()``, ``fldmin()``,
+       | ``fldmax()``, ``fldstd()``,
+       | ``fldsum()``, ``fldintg()``,
+       | ``fldarea()``
+     - Area-weighted spatial statistics
+     - :ref:`spatial-statistics`
+   * - | ``timstat()``
+       | ``timmean()``, ``timmin()``,
+       | ``timmax()``, ``timstd()``,
+       | ``timsum()``, ``timfirst()``,
+       | ``timlast()``
+     - Time statistics by frequency
+     - :ref:`time-statistics`
+   * - ``timhist()``, ``histogram()``
+     - Histograms, resampling in time
+     - :ref:`histogram`
+   * - ``detrend()``
+     - Remove a polynomial trend
+     - :ref:`detrend`
+   * - ``seldate()``
+     - Select a date or date range
+     - :ref:`time-selection`
+   * - ``set_default()``
+     - Default Reader for new accessors
+     - :ref:`accessors`
