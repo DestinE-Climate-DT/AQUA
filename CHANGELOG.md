@@ -14,6 +14,7 @@ ClimateDT workflow modification (console API changes and plugins, see `aqua --he
 - `aqua analysis` and `aqua push` read the configuration of the active project, selectable with `AQUA_PROJECT`.
 
 Complete list:
+- Allow eight core defaults to be overridden through the optional `defaults` section in `config-aqua.yaml` (#3397).
 - Docs: table of the `Reader` methods in the Reader class page, ClimateDT naming rules in the Climate-DT data access page and examples updated to `climatedt-gen2` (#3453)
 - Projects: a project is a package shipping configuration files and extra features, selected with `aqua project add|set|list|update|remove`, `aqua check` validates the installation and `ConfigContext.project` gives the active one (#3409, #3410, #3412, #3414, #3416, #3418)
 - Console: Grids, fixes and styles are read in layers (core, project and custom) and an entry defined twice is an error; files added with `aqua grids|fixes|styles add` go to the `custom` layer and survive updates (#3414, #3447)
