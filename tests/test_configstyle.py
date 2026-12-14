@@ -6,6 +6,7 @@ import pytest
 from matplotlib import font_manager
 
 from aqua.core.graphics import ConfigStyle
+from aqua.core.util import dump_yaml
 
 
 @pytest.fixture(autouse=True)
@@ -40,6 +41,20 @@ class TestConfigStyle:
         """
         with pytest.raises(OSError):
             ConfigStyle(style="wrong_style")
+
+    def test_style_from_custom_layer_and_duplicate(self, tmp_path):
+        """Fails if a style of the custom layer is not found, or a style in two layers is accepted: no priority."""
+        dump_yaml(str(tmp_path / "config-aqua.yaml"), {"project": None})
+        for layer in ("core", "custom"):
+            (tmp_path / "styles" / layer).mkdir(parents=True)
+        (tmp_path / "styles" / "custom" / "mine.mplstyle").write_text("lines.linewidth: 3\n")
+
+        assert ConfigStyle(style="mine", configdir=str(tmp_path)).style_file == str(tmp_path / "styles/custom/mine.mplstyle")
+        assert matplotlib.rcParams["lines.linewidth"] == 3
+
+        (tmp_path / "styles" / "core" / "mine.mplstyle").write_text("lines.linewidth: 2\n")
+        with pytest.raises(ValueError, match="Style mine is defined in more than one layer"):
+            ConfigStyle(style="mine", configdir=str(tmp_path))
 
     def test_default_style_uses_climatedt_font(self):
         """Fails if the shipped Rajdhani font is not the default family or is added again at every plot."""

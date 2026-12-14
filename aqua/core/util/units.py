@@ -20,7 +20,7 @@ def normalize_units(src, loglevel="WARNING"):
     logger = log_configure(loglevel, "normalize_units")
     src = str(src)
 
-    config_folder = ConfigContext().get_folder("fixes")
+    config_folder = ConfigContext().get_layered_folders("fixes")[0]  # core
     default_file = os.path.join(config_folder, "default.yaml")
 
     if not os.path.exists(default_file):
