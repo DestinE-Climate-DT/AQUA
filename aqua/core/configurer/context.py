@@ -7,8 +7,8 @@ active project. It knows nothing about catalogs - that responsibility lives enti
 Example:
     >>> from aqua.core.configurer import ConfigContext
     >>> context = ConfigContext()
-    >>> context.projects  # installed projects, the active one first, e.g. ["diagnostics", "claima"]
-    >>> context.project  # e.g. "diagnostics", or None for an installation without project
+    >>> context.projects  # all the installed projects, the active one first, e.g. ["diagnostics", "climatedt"]
+    >>> context.project  # only the active one, e.g. "diagnostics", or None for an installation without project
     >>> context.get_project_folder("analysis")  # ~/.aqua/analysis/<project>
     >>> context.get_layered_folders("grids")  # ~/.aqua/grids/{core,<project>,custom}, those present
 """
@@ -24,7 +24,7 @@ from .locator import ConfigLocator
 from .packages import ConfigPackages
 
 CATALOG_KEY = "catalog"
-"""Key of ``config-aqua.yaml`` holding the installed catalogs, the active one first."""
+"""Key of ``config-aqua.yaml`` holding the installed catalogs, the default one first."""
 PROJECT_KEY = "project"
 """Key of ``config-aqua.yaml`` holding the installed projects, the active one first (as ``catalog`` does)."""
 PROJECT_ENV = "AQUA_PROJECT"
@@ -124,7 +124,7 @@ class ConfigContext:
 
         project = os.environ.get(PROJECT_ENV)
         if project:
-            self.logger.debug("Project set to %s by the %s environment variable", project, PROJECT_ENV)
+            self.logger.info("Project set to %s by the %s environment variable", project, PROJECT_ENV)
             return project
 
         project = self.projects[0] if self.projects else None

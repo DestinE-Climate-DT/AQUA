@@ -11,7 +11,7 @@ import sys
 from aqua.core.configurer import ConfigContext, ConfigLocator, ConfigPackages
 from aqua.core.configurer.context import CUSTOM_LAYER, LAYERED_FOLDERS, PRE_PROJECT_MESSAGE, PROJECT_FOLDERS
 from aqua.core.lock import SafeFileLock
-from aqua.core.util import dump_yaml, load_yaml, to_list
+from aqua.core.util import create_folder, dump_yaml, load_yaml, to_list
 
 from .catalog import CATPATH
 from .components import SHARED_OUTSIDE_CONFIG
@@ -73,7 +73,7 @@ class InstallMixin:
         The entries a component adds to the shared folders are not listed here (see ``_shared_entries``).
 
         Args:
-            component (str): component name, e.g. 'core', 'diagnostics', 'claima'
+            component (str): component name, e.g. 'core', 'diagnostics', 'climatedt'
             source (str, optional): config folder of the component package; if None, sources are None
 
         Returns:
@@ -97,7 +97,7 @@ class InstallMixin:
         ``shared`` folders goes to ``<configpath>/<dir>``, next to the entries of core and of the other projects.
 
         Args:
-            component (str): component name, e.g. 'core', 'claima'
+            component (str): component name, e.g. 'core', 'climatedt'
             source (str): config folder of the component package or repository
 
         Returns:
@@ -132,7 +132,7 @@ class InstallMixin:
         """Validate that editable install path exists and return the source path
 
         Args:
-            component (str): component name, e.g. 'core', 'diagnostics', 'claima'
+            component (str): component name, e.g. 'core', 'diagnostics', 'climatedt'
             custom_path (str): Path to the editable installation
 
         Returns:
@@ -149,7 +149,7 @@ class InstallMixin:
         Copy (or link) the folders and shared entries of a component; when updating, those in editable mode are skipped.
 
         Args:
-            component (str): component name, e.g. 'core', 'diagnostics', 'claima'
+            component (str): component name, e.g. 'core', 'diagnostics', 'climatedt'
             source_path (str): config folder of the component package or repository
             link (bool): link the folders and files instead of copying them
             update (bool): replace the folders and files already installed
@@ -178,7 +178,7 @@ class InstallMixin:
                 if not os.path.exists(source):
                     self.logger.warning("%s declared by %s does not exist, skipping it", source, component)
                 else:
-                    os.makedirs(os.path.dirname(target), exist_ok=True)
+                    create_folder(os.path.dirname(target))
                     self._copy_update_folder_file(source, target, link=link)
                     created.append(target)
         except OSError as e:
@@ -220,7 +220,7 @@ class InstallMixin:
                     source, target, dirs_exist_ok=True, ignore=lambda folder, _, kept=kept: kept if folder == source else []
                 )
             else:
-                os.makedirs(os.path.dirname(target), exist_ok=True)
+                create_folder(os.path.dirname(target))
                 self._copy_update_folder_file(source, target, update=True)
 
     def _clean_folder(self, folder):
@@ -242,7 +242,7 @@ class InstallMixin:
         does not ship any more.
 
         Args:
-            component (str): component name, e.g. 'core', 'diagnostics', 'claima'
+            component (str): component name, e.g. 'core', 'diagnostics', 'climatedt'
             targets (list): (source, target) tuples of the component
 
         Returns:
@@ -275,7 +275,10 @@ class InstallMixin:
     # _<noun>_source (where to take it from, validated), then _<noun>_install or _<noun>_refresh..
 
     def _config_list(self, noun):
-        """Installed catalogs or projects: the names listed by the key of config-aqua.yaml, the active one first."""
+        """Installed catalogs or projects: the names listed by the key of config-aqua.yaml.
+
+        The first is the default catalog or the active project.
+        """
         return to_list(load_yaml(self.configfile).get(noun))
 
     def _config_list_edit(self, noun, edit):
@@ -290,7 +293,7 @@ class InstallMixin:
             dump_yaml(self.configfile, cfg)
 
     def _config_list_set(self, noun, name):
-        """Make a catalog or project the first of its list, i.e. the active one, adding it if not listed."""
+        """Make a catalog or project the first of its list (default catalog, active project), adding it if not listed."""
         self.logger.info("Setting %s %s", noun, name)
         self._config_list_edit(noun, lambda names: [name, *(entry for entry in names if entry != name)])
 

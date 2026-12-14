@@ -176,6 +176,8 @@ while ``report_warnings: true`` lists also the distinct ``WARNING`` messages.
 Projects
 --------
 
+A project is a package that ships its own configuration on top of AQUA core, such as ``diagnostics``
+(the default one) or ``climatedt`` (see :ref:`aqua-projects`).
 An installation can hold the configuration of several projects, each in its own subfolder of the
 project-scoped configuration folders (e.g. ``~/.aqua/analysis/<project>``); one of them is the active project
 (see :ref:`aqua-project-context`).
@@ -184,12 +186,13 @@ To run another installed project for one run only, without changing the active o
 
 .. code-block:: bash
 
-    AQUA_PROJECT=claima aqua analysis -c ci -m IFS -e test -s short
+    AQUA_PROJECT=climatedt aqua analysis -c ci -m IFS -e test -s short
 
 Two runs on two projects can go in parallel this way. ``AQUA_PROJECT`` selects everything the run reads: its
 configuration file, ``${AQUA_PROJECT}`` inside it, the grids, fixes and styles of that project (also for DROP and
 any ``Reader``) and the diagnostic tools it starts. It must name an installed project.
-``aqua project set <project>`` instead changes the active project for every later run.
+``aqua project set <project>`` instead changes the active project for every later run, by modifying the
+``project`` key of the ``config-aqua.yaml`` configuration file.
 
 Before reading the configuration file, ``aqua analysis`` exports the project name (e.g. ``diagnostics``) as
 ``AQUA_PROJECT``: the file can use it as ``${AQUA_PROJECT}``, and the diagnostic tools inherit it, so they read

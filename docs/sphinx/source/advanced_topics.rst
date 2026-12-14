@@ -415,7 +415,7 @@ In Python code, the active project and its folders are resolved by ``ConfigConte
     from aqua.core.configurer import ConfigContext
 
     context = ConfigContext()
-    context.projects                      # installed projects, the active one first, e.g. ["diagnostics", "claima"]
+    context.projects                      # installed projects, the active one first, e.g. ["diagnostics", "climatedt"]
     context.project                       # e.g. "diagnostics", or None for an installation without project
     context.get_project_folder("analysis")  # <configdir>/analysis/<project>
 

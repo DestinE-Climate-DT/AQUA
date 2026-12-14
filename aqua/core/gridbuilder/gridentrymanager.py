@@ -13,7 +13,7 @@ from aqua.core.configurer import ConfigContext
 from aqua.core.configurer.context import CUSTOM_LAYER
 from aqua.core.lock.safelock import SafeFileLock
 from aqua.core.logger import log_configure
-from aqua.core.util import dump_yaml, load_multi_yaml, load_yaml
+from aqua.core.util import create_folder, dump_yaml, load_multi_yaml, load_yaml
 
 
 class GridEntryManager:
@@ -210,7 +210,7 @@ class GridEntryManager:
         if not os.path.exists(gridfile):
             if self.logger:
                 self.logger.info("Grid file %s does not exist, creating it", gridfile)
-            os.makedirs(os.path.dirname(gridfile), exist_ok=True)
+            create_folder(os.path.dirname(gridfile))
             final_block = {"grids": {grid_entry_name: grid_block}}
             dump_yaml(gridfile, final_block)
         else:

@@ -10,6 +10,7 @@ from jinja2 import Environment, StrictUndefined
 from ruamel.yaml import YAML
 
 from aqua.core.logger import log_configure
+from aqua.core.util.util import to_list
 
 
 def _create_jinja_env(strict: bool = False, preserve_formatting: bool = False):
@@ -245,9 +246,8 @@ def _load_merge(
         raise ValueError("ERROR: at least one between folder_path or filenames must be provided")
 
     # the files given, then those of the folder(s) in order
-    files = list(filenames or [])
-    folders = [folder_path] if isinstance(folder_path, str) else folder_path or []
-    for folder in folders:
+    files = list(to_list(filenames))
+    for folder in to_list(folder_path):
         logger.debug("Folder to be merged: %s", folder)
         if not os.path.exists(folder):
             raise FileNotFoundError(f"ERROR: {folder} not found: it is required to have this folder!")

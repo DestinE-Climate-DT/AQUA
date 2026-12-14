@@ -6,6 +6,11 @@ The AQUA console
 What is the AQUA console?
 -------------------------
 
+.. warning::
+    The console changed in AQUA 1.3: many commands are now ``aqua <noun> <verb>`` and the installation
+    supports projects. If a command or a script of a previous version stopped working, see the
+    :ref:`migration map <aqua-deprecated>` from the old commands and configuration to the new ones.
+
 The AQUA console is a command line interface that has two main purposes:
 
 - A central access to install and to manage where the configuration (also fixes and grids) and catalog files are stored has been added.
@@ -46,7 +51,6 @@ Nouns and their verbs:
      - ``add <file> [-e]``, ``remove <file>``, ``list``
 
 ``aqua <noun>`` without a verb, or ``aqua <noun> -h``, prints the verbs of that noun.
-Some commands of previous AQUA versions have been replaced (see :ref:`aqua-deprecated`).
 
 The main command has some options listed below:
 
@@ -96,7 +100,7 @@ Other projects (see :ref:`aqua-console-plugins`) are added with :ref:`aqua proje
     ``diagnostics`` is not a project like the others: it is the default configuration of AQUA, shipped with
     ``aqua-diagnostics``, used by :ref:`aqua analysis <aqua_analysis>` to run the analysis and evaluation of an experiment.
     It is installed and handled as a project only to share the same mechanism: other projects
-    (e.g. ``claima``) add their own configuration on top of AQUA core in the same way.
+    (e.g. ``climatedt``) add their own configuration on top of AQUA core in the same way.
 
 By default, the destination folder will be ``$HOME/.aqua``.
 It is possible to specify from where to copy and where to store.
@@ -142,113 +146,8 @@ Optional arguments are:
     If this link is not created, the environment variable ``AQUA_CONFIG`` has to be set to the folder specified
     in order to expose it to AQUA.
 
-.. _aqua-console-plugins:
-
-Plugins and projects: the plugin contract
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-``aqua install`` does not hardcode the list of components it knows how to install: besides ``core``,
-any Python package can advertise itself as an installable AQUA component through a standard
-`entry point <https://packaging.python.org/en/latest/specifications/entry-points/>`_
-in the ``aqua.plugins`` group. This is how ``aqua-diagnostics`` is discovered, and it is the mechanism
-a project package (e.g. ``aqua-claima``) uses to plug into ``aqua project add``, ``aqua update`` and ``aqua list``
-without any change in AQUA core.
-
-Every plugin is a **project**: its name is the entry point name (``diagnostics``, ``claima``, ...),
-which is also the name of its subfolder in the installation, the value of the ``project`` key of
-``config-aqua.yaml`` and the argument of ``aqua project add``.
-AQUA core is not a plugin and not a project; ``diagnostics`` is the default project, installed by ``aqua install``.
-
-A plugin package needs two things:
-
-1. An entry point declared in its ``pyproject.toml``:
-
-   .. code-block:: toml
-
-       [project.entry-points."aqua.plugins"]
-       claima = "aqua.claima:get_install_dirs"
-
-2. A ``get_install_dirs()`` function, importable from that module, returning a dictionary that follows
-   the **plugin contract version 2**:
-
-   .. code-block:: python
-
-       def get_install_dirs():
-           return {
-               "contract": 2,
-               "project": ["analysis", "collections", "grids"],
-               "exclusive": [],
-               "shared": ["tools"],
-           }
-
-The three keys say **who owns** what is installed. The folder names are relative to the ``aqua/<name>/config``
-folder of the package (``aqua/<name>/templates`` for the shared ``templates``), and they are installed as follows:
-
-.. list-table::
-   :header-rows: 1
-
-   * - Key
-     - Installed as
-     - Owner
-     - Example (``aqua-diagnostics``)
-   * - ``project``
-     - a subfolder named after the project: ``<config>/<dir>/<name>``. Only ``analysis``, ``collections`` and
-       the layered ``fixes``, ``grids`` and ``styles`` (see :ref:`aqua-layers`).
-     - the project, in its own subfolder
-     - ``analysis``, ``collections``
-   * - ``exclusive``
-     - a whole folder: ``<config>/<dir>``
-     - this project alone: no other package can write there
-     - ``definitions``
-   * - ``shared``
-     - one entry (file or folder) at a time: ``<config>/<dir>/<entry>``. Only ``tools`` and ``templates``.
-     - each package owns its entries, which sit next to those of core and of the other projects
-     - ``tools`` (``tools/ecmean``, ...), ``templates`` (``templates/collections``)
-
-Rules:
-
-- ``"contract": 2`` is mandatory. A plugin returning a dictionary without it (the version 1 contract of
-  older ``aqua-diagnostics`` releases) is rejected and ``aqua install`` stops with an error asking to update that plugin.
-- Missing keys default to an empty list and a single folder name is read as a one-item list.
-  Unknown keys are rejected, with an error naming the package: among them ``config``, ``flat``, ``files`` and
-  ``templates``, the names used before ``project``, ``exclusive`` and ``shared``.
-- ``project`` accepts only ``analysis``, ``collections``, ``fixes``, ``grids`` and ``styles``, and at least one of
-  ``analysis`` and ``collections`` is mandatory: these folders are what tells that a project is on disk.
-  ``shared`` accepts only ``tools`` and ``templates``. Any other folder name is rejected.
-  The names ``core`` and ``custom`` are reserved to the layers of grids, fixes and styles and cannot be projects.
-- In editable mode (``aqua project add <name> -e <path>``, ``<path>`` being the repository containing ``aqua/<name>/config``)
-  the links are made at the ``<config>/<dir>/<name>`` level for the project folders, on the whole folder for the
-  exclusive ones and on each entry for the shared ones,
-  so that different projects can be editable or not independently.
-- ``get_install_dirs()`` may check the version of AQUA core and raise an exception if it is too old:
-  the message is shown by ``aqua install``.
-- An ``exclusive`` folder belongs to the project that declares it: the installation stops if it already exists,
-  ``aqua project update`` replaces it and ``aqua project remove`` deletes it. A project cannot declare as
-  ``exclusive`` a folder of AQUA core, of the project layout or among the shared ones (``catgen``, ``data_model``,
-  ``fixes``, ``grids``, ``styles``, ``tools``, ``templates``, ``analysis``, ``collections``, ``catalogs``):
-  to add something to these, use ``project`` (its own subfolder, also for ``fixes``, ``grids`` and ``styles``)
-  or ``shared`` (``tools`` and ``templates``).
-- The ``shared`` entries of a project are copied (linked in editable mode) one by one, at the first level of the
-  shared folder, such as the folder ``tools/ecmean``, which is then
-  replaced as a whole by an update. Two packages cannot ship an entry with the same name: ``aqua project add`` stops
-  if the entry already exists, ``aqua project update`` and ``aqua update`` if it belongs to core or to another
-  installed project. So a project can add ``tools/<its tool>`` or ``templates/<its folder>``, but not a file inside
-  the ``tools/ecmean`` or ``templates/collections`` of another package.
-  ``aqua project update`` and ``aqua project remove`` find the entries by listing the installed package again:
-  an entry that a new version of the package does not ship any more is left in the installation.
-- ``tools`` holds the static files of a tool (e.g. ``tools/ecmean``) and ``templates`` the blank configuration files
-  to start from (e.g. ``templates/collections`` of ``aqua-diagnostics``): both are read whatever the active project.
-  AQUA core adds its own entries to ``templates``, as any package: ``analysis``, ``catgen``, ``drop`` and ``gridbuilder``.
-
-AQUA core is not a project, but its folders follow the same contract, with these exceptions:
-
-- it is not listed by the ``project`` key and it is installed, updated and removed only with the whole installation;
-- its ``project`` folders are ``fixes``, ``grids`` and ``styles``, installed in their ``core`` layer
-  (``<config>/<dir>/core``, see :ref:`aqua-layers`); its ``exclusive`` folders are ``catgen`` and ``data_model``;
-- it ships nothing in ``tools``, which exists only once a project adds an entry to it.
-
-A package that is registered but cannot be imported (e.g. installed metadata left over after an incomplete
-removal) is skipped with a warning, rather than breaking the install.
+A project is a package plugged into AQUA through an entry point: its definition and the plugin contract that
+the package has to follow are described in the :ref:`Projects <aqua-projects>` page.
 
 .. _aqua-list:
 
@@ -283,18 +182,26 @@ aqua update
 This command will update the configuration files of AQUA core and of every project installed
 (see :ref:`aqua-console-plugins`), except those installed in editable mode, which are left untouched
 since they already point to the developer's own working copy.
-The installed projects are those listed by the ``project`` key of ``config-aqua.yaml``: a package available in the
-environment but not installed with ``aqua project add`` is not touched.
+
+.. note::
+    The installed projects are those listed by the ``project`` key of ``config-aqua.yaml``: a package available in the
+    environment but not installed with ``aqua project add`` is not touched.
+
 Each project is refreshed as by ``aqua project update``, so the other projects are kept,
 and the ``custom`` layers of grids, fixes and styles, where ``aqua grids|fixes|styles add`` puts your files,
 are never touched.
-The rule is the same for core and for the projects: an installed folder belongs to its package and is replaced.
-A file which the package does not ship is lost: one written by hand in a core or project folder,
-or one that the new version of the package removes or renames. Only links are kept.
-Before a folder is replaced, a warning lists what is about to be removed and is not copied again.
-The checks are those of ``aqua project update``, done for every installed project before any change:
-if the package of one of them is missing from the environment or breaks the plugin contract, nothing is updated.
-A broken package which is not installed as a project does not stop the update.
+
+.. warning::
+    The rule is the same for core and for the projects: an installed folder belongs to its package and is replaced.
+    A file which the package does not ship is lost: one written by hand in a core or project folder,
+    or one that the new version of the package removes or renames. Only links are kept.
+    Before a folder is replaced, a warning lists what is about to be removed and is not copied again.
+
+.. warning::
+    The checks are those of ``aqua project update``, done for every installed project before any change:
+    if the package of one of them is missing from the environment or breaks the plugin contract, nothing is updated.
+    A broken package which is not installed as a project does not stop the update.
+
 An installation that predates project support is refused (see :ref:`aqua-pre-project`).
 To update the catalogs, use :ref:`aqua-catalog-update`.
 
@@ -351,11 +258,14 @@ By default this will be the `Climate-DT-catalog <https://github.com/DestinE-Clim
 aqua catalog add <catalog>
 ^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-This command adds a catalog to the list of available catalogs and sets it as the default one.
+This command adds a catalog to the list of available catalogs and sets it as the default one,
+i.e. the preferred one when the same model-experiment-source is found in more than one catalog.
 It will copy the catalog folder and files to the destination folder.
 Multiple catalogs can be installed with multiple calls to ``aqua catalog add``.
-By default the catalog will be downloaded from the external Climate-DT catalog repository,
-if a matching catalog is found. It is possible to specify a different repository.
+By default the catalog will be downloaded from the external
+`Climate-DT catalog <https://github.com/DestinE-Climate-DT/Climate-DT-catalog>`_ repository
+(on GitHub only: a repository hosted elsewhere, e.g. on GitLab, cannot be downloaded this way),
+if a matching catalog is found. It is possible to specify a different GitHub repository.
 As shown below, it is also possible to specify a local path and install the catalog from there.
 Similarly to the installation command, this will create symbolic links to the local folder,
 ideal for developers.
@@ -402,10 +312,13 @@ aqua catalog set <catalog>
 ^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 This command sets the default main catalog to be used.
-As for ``aqua catalog update``, ``remove`` and ``list``, the catalog must be installed,
-i.e. listed by the ``catalog`` key of ``config-aqua.yaml``: a folder copied by hand in ``catalogs`` is not.
-If a listed catalog has no folder, these commands stop with an error: as for a project without its folders,
-``aqua catalog remove`` followed by ``aqua catalog add`` restores it.
+
+.. note::
+    As for ``aqua catalog update``, ``remove`` and ``list``, the catalog must be installed,
+    i.e. listed by the ``catalog`` key of ``config-aqua.yaml``: a folder copied by hand in ``catalogs`` is not.
+    If a listed catalog has no folder, these commands stop with an error: as for a project without its folders,
+    ``aqua catalog remove`` followed by ``aqua catalog add`` restores it.
+
 Since it is possible to have multiple catalogs installed and accessible at the same time,
 if more than one catalog is present it will move the selected catalog to the top of the list.
 The ``Reader`` behaviour will be then, if multiple triplets of ``model``, ``exp``, ``source`` are found in multiple
@@ -422,9 +335,12 @@ aqua catalog update <catalog>
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 This command downloads the catalog again from the Climate-DT repository, overwriting the current installation.
-The active catalog does not change: use ``aqua catalog set`` for that.
-As for ``aqua catalog add``, the downloaded catalog must load: if it does not, or the download fails
-or is interrupted, the installed catalog is kept as it was.
+The default catalog does not change: use ``aqua catalog set`` for that.
+
+.. warning::
+    As for ``aqua catalog add``, the downloaded catalog must load: if it does not, or the download fails
+    or is interrupted, the installed catalog is kept as it was.
+
 A catalog installed in editable mode follows its repository: it is not touched, with a warning,
 and ``aqua catalog update all`` goes on with the other catalogs.
 
@@ -451,14 +367,19 @@ aqua project
 ------------
 
 The ``project`` noun selects the AQUA project, i.e. the package shipping configuration (and optionally diagnostics)
-that AQUA uses: for example ``claima``, or ``diagnostics``, the default configuration installed by ``aqua install``
+that AQUA uses: for example ``climatedt``, or ``diagnostics``, the default configuration installed by ``aqua install``
 (see :ref:`aqua-install`). Each project has its own subfolder in the project
 configuration folders ``analysis`` and ``collections`` (e.g. ``$HOME/.aqua/analysis/diagnostics``),
 and in the layered ``grids``, ``fixes`` and ``styles`` if it ships any (see :ref:`aqua-layers`).
 The installed projects are listed by the ``project`` key of ``config-aqua.yaml``, as the catalogs are by the
 ``catalog`` key: the first one is the active project (a single project is written as a plain name).
 Another installed project can be selected with the ``AQUA_PROJECT`` environment variable
-(see :ref:`aqua-project-context`).
+(see :ref:`aqua-project-context`). See :ref:`aqua-projects` for what a project is.
+
+.. note::
+    ``diagnostics`` is a special project: it is the default configuration of AQUA, installed with
+    ``aqua install -d`` rather than with ``aqua project add``, so some console commands behave differently for it
+    (e.g. ``aqua project add diagnostics`` is refused).
 
 .. _aqua-pre-project:
 
@@ -501,7 +422,9 @@ As for ``aqua catalog add``, a project already installed (listed by the ``projec
 use ``aqua project update``. A project folder with its name which is not listed is refused too and never deleted:
 remove it by hand first.
 If the project cannot be written in ``config-aqua.yaml``, what was installed is removed.
-``diagnostics`` is refused: it is installed with ``aqua install -d``, also in an existing installation.
+
+.. note::
+    ``diagnostics`` is refused: it is installed with ``aqua install -d``, also in an existing installation.
 Once installed, ``aqua project set``, ``update``, ``remove`` and ``list`` handle it as any other project.
 
 .. option:: -e, --editable <path>
@@ -515,7 +438,9 @@ aqua project update <project>
 This command copies again the folders and shared entries of an installed project from its package:
 the folders are replaced, as ``aqua update`` does for core, and editable (linked) entries are skipped.
 A project installed entirely in editable mode follows its repository and is not touched.
-There is no ``aqua project update all``: ``aqua update`` updates core and every installed project.
+
+.. note::
+    There is no ``aqua project update all``: ``aqua update`` updates core and every installed project.
 
 .. warning::
     The folders of a project belong to its package: a file written there by hand, or one that the new version of
@@ -733,28 +658,52 @@ For a complete description of the analysis tool, please refer to the :ref:`aqua_
 
 .. _aqua-deprecated:
 
-Commands changed in AQUA 1.3
-----------------------------
+Migrating from previous versions
+--------------------------------
 
-The following commands of previous AQUA versions have been removed and give a usage error.
-Please update your scripts to the new syntax.
+Commands
+^^^^^^^^
 
-.. list-table::
-   :header-rows: 1
+The commands of previous AQUA versions listed on the left have been removed and give a usage error:
+replace each one with the command on the same row.
 
-   * - Removed command
-     - New command
-   * - ``aqua add <catalog> [-e path] [-r user/repo]``
-     - ``aqua catalog add <catalog> [-e path | -r user/repo]``
-   * - ``aqua remove <catalog>``
-     - ``aqua catalog remove <catalog>``
-   * - ``aqua set <catalog>``
-     - ``aqua catalog set <catalog>``
-   * - ``aqua avail [-r user/repo]``
-     - ``aqua catalog avail [-r user/repo]``
-   * - ``aqua update -c <catalog|all>``
-     - ``aqua catalog update <catalog|all>``
-   * - ``aqua grids set <path>``
-     - ``aqua grids path <path>``
-   * - ``aqua install <machine> --<project> [path]``
-     - ``aqua project add <project> [-e path]``
++----------------------+-------------------------------------------------+--------------------------------------------------------------------------------------------------------------+
+| Area                 | Before (AQUA < 1.3)                             | Now (AQUA >= 1.3)                                                                                            |
++======================+=================================================+==============================================================================================================+
+| Catalogs             | ``aqua add <catalog> [-e path] [-r user/repo]`` | ``aqua catalog add <catalog> [-e path | -r user/repo]``                                                      |
++----------------------+-------------------------------------------------+--------------------------------------------------------------------------------------------------------------+
+|                      | ``aqua remove <catalog>``                       | ``aqua catalog remove <catalog>``                                                                            |
++----------------------+-------------------------------------------------+--------------------------------------------------------------------------------------------------------------+
+|                      | ``aqua set <catalog>``                          | ``aqua catalog set <catalog>``                                                                               |
++----------------------+-------------------------------------------------+--------------------------------------------------------------------------------------------------------------+
+|                      | ``aqua avail [-r user/repo]``                   | ``aqua catalog avail [-r user/repo]``                                                                        |
++----------------------+-------------------------------------------------+--------------------------------------------------------------------------------------------------------------+
+|                      | ``aqua update -c <catalog|all>``                | ``aqua catalog update <catalog|all> [-r user/repo]``                                                         |
++----------------------+-------------------------------------------------+--------------------------------------------------------------------------------------------------------------+
+| Grids                | ``aqua grids set <path>``                       | ``aqua grids path <path>``                                                                                   |
++----------------------+-------------------------------------------------+--------------------------------------------------------------------------------------------------------------+
+| Projects             | ``aqua install <machine> --<project> [path]``   | ``aqua project add <project> [-e path]``                                                                     |
++----------------------+-------------------------------------------------+--------------------------------------------------------------------------------------------------------------+
+|                      | (no command)                                    | ``aqua project set|list|update|remove``                                                                      |
++----------------------+-------------------------------------------------+--------------------------------------------------------------------------------------------------------------+
+| Fixes, grids, styles | ``aqua fixes|grids add|remove|list``            | unchanged, files go to the custom layer (new: aqua styles ...)                                               |
++----------------------+-------------------------------------------------+--------------------------------------------------------------------------------------------------------------+
+| Analysis             | ``aqua analysis ...`` (one configuration)       | ``aqua analysis ...`` reads the active project; ``AQUA_PROJECT=<project> aqua analysis ...`` for another one |
++----------------------+-------------------------------------------------+--------------------------------------------------------------------------------------------------------------+
+| Installation         | ``aqua update``                                 | ``aqua update``, now also for every installed project (files not shipped by the package are removed)         |
++----------------------+-------------------------------------------------+--------------------------------------------------------------------------------------------------------------+
+|                      | (no command)                                    | ``aqua check``, to validate the installation                                                                 |
++----------------------+-------------------------------------------------+--------------------------------------------------------------------------------------------------------------+
+
+``aqua install`` now installs only AQUA core and ``aqua-diagnostics`` (see :ref:`aqua-install`):
+any other package is added with ``aqua project add``.
+
+Configuration
+^^^^^^^^^^^^^
+
+- Installations made before project support (no ``project`` key in ``config-aqua.yaml``) are not supported:
+  create them again with ``aqua install``.
+- The ``reader.fixer`` and ``reader.regrid`` keys of ``config-aqua.yaml`` are removed: grids, fixes and styles
+  are read in layers (see :ref:`aqua-layers`).
+- Plugins must return the plugin contract v2 from ``get_install_dirs()``: ``config``, ``flat``, ``files`` and
+  ``templates`` become ``project``, ``exclusive`` and ``shared`` (see :ref:`aqua-console-plugins`).

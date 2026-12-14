@@ -88,7 +88,7 @@ class TestCatalogOperations:
             assert f.read() == original
 
         # update a catalog: it is downloaded again, a file added to the installed copy is gone,
-        # and the active catalog does not change
+        # and the default catalog does not change
         leftover = os.path.join(mydir, ".aqua/catalogs/obs/leftover.txt")
         with open(leftover, "w", encoding="utf-8") as f:
             f.write("not in the repository\n")

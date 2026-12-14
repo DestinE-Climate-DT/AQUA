@@ -57,7 +57,9 @@ class CatalogMixin:
         )
 
     def catalog_set(self, args):
-        """Set an installed catalog as the active one in config-aqua.yaml
+        """Set an installed catalog as the default one in config-aqua.yaml, i.e. the first of the ``catalog`` key.
+
+        The default catalog is the preferred one when the same model-experiment-source is found in more catalogs.
 
         Args:
             args (argparse.Namespace): arguments from the command line
@@ -66,7 +68,7 @@ class CatalogMixin:
         self._catalog_key_set(args.catalog)
 
     def catalog_add(self, args):
-        """Add a catalog, linked with -e or downloaded from GitHub, and make it the active one
+        """Add a catalog, linked with -e or downloaded from GitHub, and make it the default one
 
         Args:
             args (argparse.Namespace): arguments from the command line
@@ -74,7 +76,7 @@ class CatalogMixin:
         self._catalog_add(args.catalog, editable=args.editable, repository=args.repository)
 
     def _catalog_add(self, name, editable=None, repository=None):
-        """Add a catalog to an existing installation and make it the active one.
+        """Add a catalog to an existing installation and make it the default one.
 
         Args:
             name (str): catalog name
@@ -286,7 +288,7 @@ class CatalogMixin:
         self._print_installed(f"AQUA catalogs installed in {self.configpath}/{CATPATH}:", rows)
 
     def _catalog_update(self, name, repository=None):
-        """Update an installed catalog from GitHub, if not in editable mode: the active catalog is unchanged.
+        """Update an installed catalog from GitHub, if not in editable mode: the default catalog is unchanged.
 
         Args:
             name (str): the catalog to be updated
@@ -355,11 +357,11 @@ class CatalogMixin:
         self._check_on_disk(CATALOG_KEY, name, [self._catalog_path(name)])
 
     def _installed_catalogs(self):
-        """Catalogs listed in config-aqua.yaml, the active one first."""
+        """Catalogs listed in config-aqua.yaml, the default one (the preferred when a source is in more catalogs) first."""
         return self._config_list(CATALOG_KEY)
 
     def _catalog_key_set(self, name):
-        """Make a catalog the active one in config-aqua.yaml, adding it to the installed ones if not listed."""
+        """Make a catalog the default one in config-aqua.yaml, adding it to the installed ones if not listed."""
         self._config_list_set(CATALOG_KEY, name)
 
     def _catalog_key_remove(self, name):

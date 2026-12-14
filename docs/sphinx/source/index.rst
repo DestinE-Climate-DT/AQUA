@@ -15,6 +15,7 @@ Welcome to AQUA's documentation!
    example_use_case
    reader
    aqua_console
+   projects
    regrid
    fixer
    polytope

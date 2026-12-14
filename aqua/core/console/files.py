@@ -11,7 +11,7 @@ import sys
 from aqua.core.configurer.context import CUSTOM_LAYER, LAYERED_FOLDERS
 from aqua.core.gridbuilder import GridDeployer
 from aqua.core.lock import SafeFileLock
-from aqua.core.util import dump_yaml, load_multi_yaml, load_yaml
+from aqua.core.util import create_folder, dump_yaml, load_multi_yaml, load_yaml
 
 
 class FilesMixin:
@@ -105,7 +105,7 @@ class FilesMixin:
         basefile = os.path.basename(file)
         pathfile = os.path.join(self.configpath, kind, CUSTOM_LAYER, basefile)
         if not os.path.exists(pathfile):
-            os.makedirs(os.path.dirname(pathfile), exist_ok=True)
+            create_folder(os.path.dirname(pathfile))
             if link:
                 self.logger.info("Linking %s to %s", file, pathfile)
                 os.symlink(file, pathfile)
@@ -144,7 +144,7 @@ class FilesMixin:
             file (str): the file to be added
         """
         if kind not in LAYERED_FOLDERS:
-            raise ValueError("Kind must be fixes, grids or styles")
+            raise ValueError(f"Kind must be one of {', '.join(LAYERED_FOLDERS)}")
 
         self._check()
         if not os.path.isfile(file) or (kind == "styles" and not file.endswith(".mplstyle")):

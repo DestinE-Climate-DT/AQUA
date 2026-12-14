@@ -44,7 +44,7 @@ SHARED_OUTSIDE_CONFIG = ("templates",)
 # folders of aqua-core installed in the AQUA config folder. Core is not a project, but its layered
 # grids, fixes and styles go to the core subfolder of each: ~/.aqua/<dir>/core
 CORE_INSTALL_DIRS = {
-    "contract": PLUGIN_CONTRACT,
+    "contract": 2,
     "project": list(LAYERED_FOLDERS),
     "exclusive": ["catgen", "data_model"],
     "shared": ["templates"],
@@ -105,7 +105,7 @@ def _resolve_component_info(name, data):
     Build a uniform info dict for an aqua component (core or plugin).
 
     Args:
-        name (str): component name, e.g. "core", "diagnostics", "claima"
+        name (str): component name, e.g. "core", "diagnostics", "climatedt"
         data (dict or None): the dictionary returned by get_install_dirs(); None if it could not be obtained
 
     Returns:
