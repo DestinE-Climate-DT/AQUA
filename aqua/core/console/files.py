@@ -58,9 +58,7 @@ class FilesMixin:
 
         # Check if the paths exist and if not create them
         for path in [grids_path, areas_path, weights_path]:
-            if not os.path.exists(path):
-                self.logger.info("Creating path %s", path)
-                os.makedirs(path, exist_ok=True)
+            create_folder(path, loglevel=self.loglevel)
 
         filename = os.path.join(self.configpath, self.configfile)
         with SafeFileLock(filename + ".lock", loglevel=self.loglevel):

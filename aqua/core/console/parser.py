@@ -61,7 +61,7 @@ def parse_arguments():
     catalog_add_parser = catalog_subparsers.add_parser("add", help="Add a catalog in the current AQUA installation")
     catalog_remove_parser = catalog_subparsers.add_parser("remove", help="Remove a catalog in the current AQUA installation")
     catalog_set_parser = catalog_subparsers.add_parser(
-        "set", help="Set an installed catalog as the predefined in config-aqua.yaml"
+        "set", help="Set an installed catalog as the default one in config-aqua.yaml"
     )
     catalog_update_parser = catalog_subparsers.add_parser("update", help="Update a catalog in the current AQUA installation")
     catalog_subparsers.add_parser("list", help="List the currently installed AQUA catalogs")

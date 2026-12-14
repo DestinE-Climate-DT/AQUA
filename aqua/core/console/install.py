@@ -277,7 +277,7 @@ class InstallMixin:
     def _config_list(self, noun):
         """Installed catalogs or projects: the names listed by the key of config-aqua.yaml.
 
-        The first is the default catalog or the active project.
+        The first one listed is the default catalog, or the active project.
         """
         return to_list(load_yaml(self.configfile).get(noun))
 
@@ -443,7 +443,7 @@ class InstallMixin:
         )
 
         # Create catalogs directory
-        os.makedirs(os.path.join(self.configpath, CATPATH), exist_ok=True)
+        create_folder(os.path.join(self.configpath, CATPATH), loglevel=self.loglevel)
         self._set_machine(args)
 
         # the project key of config-aqua.tmpl is empty: diagnostics becomes active only if it is installed
@@ -463,10 +463,7 @@ class InstallMixin:
         if "HOME" in os.environ:
             path = os.path.join(os.environ["HOME"], ".aqua")
             self.configpath = path
-            if not os.path.exists(path):
-                os.makedirs(path, exist_ok=True)
-            else:
-                self.logger.debug("AQUA installation found in %s", path)
+            create_folder(path, loglevel=self.loglevel)
         else:
             self.logger.error(
                 "$HOME not found.Please specify a path where to install AQUA and define AQUA_CONFIG as environment variable"

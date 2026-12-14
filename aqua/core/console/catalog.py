@@ -13,6 +13,7 @@ from requests.exceptions import HTTPError as RequestsHTTPError
 
 from aqua.core.configurer import ConfigCatalog
 from aqua.core.configurer.context import CATALOG_KEY
+from aqua.core.util import create_folder
 
 from .github import GitHubAPIRequestTracker, GitHubCatalogFetcher
 
@@ -237,7 +238,7 @@ class CatalogMixin:
                 with stage:
                     available_catalog = [os.path.basename(x) for x in fs.ls(f"{CATPATH}/")]
                 if catalog in available_catalog:
-                    os.makedirs(cdir, exist_ok=True)
+                    create_folder(cdir, loglevel=self.loglevel)
                     source_dir = f"{CATPATH}/{catalog}"
                     self._fsspec_get_single_call(fs, source_dir, cdir, request_tracker=request_tracker)
 

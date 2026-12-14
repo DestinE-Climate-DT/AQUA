@@ -26,7 +26,7 @@ from .packages import ConfigPackages
 CATALOG_KEY = "catalog"
 """Key of ``config-aqua.yaml`` holding the installed catalogs, the default one first."""
 PROJECT_KEY = "project"
-"""Key of ``config-aqua.yaml`` holding the installed projects, the active one first (as ``catalog`` does)."""
+"""Key of ``config-aqua.yaml`` holding the installed projects, the first one is the active project."""
 PROJECT_ENV = "AQUA_PROJECT"
 """Environment variable overriding the active project."""
 PROJECT_FOLDERS = ("analysis", "collections")

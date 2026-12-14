@@ -228,10 +228,10 @@ aqua catalog
 The ``catalog`` noun manages the catalogs installed in the configuration folder.
 
 .. note::
-    The default catalogs are detached from the AQUA repository and
+    The Climate-DT catalogs are detached from the AQUA repository and
     they are available in the `Climate-DT-catalog <https://github.com/DestinE-Climate-DT/Climate-DT-catalog>`_ repository.
     It is possible to use other catalogs as well. The folder structure has to be the same
-    as the default catalog.
+    as the Climate-DT catalogs.
 
 .. warning::
     Adding, updating or listing catalogs from GitHub makes use of the GitHub API.
@@ -311,7 +311,7 @@ if the catalog is installed in editable mode.
 aqua catalog set <catalog>
 ^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-This command sets the default main catalog to be used.
+This command sets the default catalog, i.e. the first one of the ``catalog`` key of ``config-aqua.yaml``.
 
 .. note::
     As for ``aqua catalog update``, ``remove`` and ``list``, the catalog must be installed,
@@ -322,7 +322,7 @@ This command sets the default main catalog to be used.
 Since it is possible to have multiple catalogs installed and accessible at the same time,
 if more than one catalog is present it will move the selected catalog to the top of the list.
 The ``Reader`` behaviour will be then, if multiple triplets of ``model``, ``exp``, ``source`` are found in multiple
-catalogs, to use the first one found in the selected catalog.
+catalogs, to use the one found in the default catalog.
 
 .. option:: catalog
 
@@ -371,8 +371,8 @@ that AQUA uses: for example ``climatedt``, or ``diagnostics``, the default confi
 (see :ref:`aqua-install`). Each project has its own subfolder in the project
 configuration folders ``analysis`` and ``collections`` (e.g. ``$HOME/.aqua/analysis/diagnostics``),
 and in the layered ``grids``, ``fixes`` and ``styles`` if it ships any (see :ref:`aqua-layers`).
-The installed projects are listed by the ``project`` key of ``config-aqua.yaml``, as the catalogs are by the
-``catalog`` key: the first one is the active project (a single project is written as a plain name).
+The installed projects are listed by the ``project`` key of ``config-aqua.yaml``, in the same way as the catalogs
+by the ``catalog`` key: the first one listed is the active project (a single project is written as a plain name).
 Another installed project can be selected with the ``AQUA_PROJECT`` environment variable
 (see :ref:`aqua-project-context`). See :ref:`aqua-projects` for what a project is.
 
@@ -406,7 +406,7 @@ aqua project list
 ^^^^^^^^^^^^^^^^^
 
 This command lists the installed projects with their installation mode (standard or editable)
-and package version, in alphabetical order. As for the catalogs, the active project is not marked:
+and package version, in alphabetical order. The active project is not marked:
 it is the first one of the ``project`` key of ``config-aqua.yaml``.
 
 .. _aqua-project-add:
