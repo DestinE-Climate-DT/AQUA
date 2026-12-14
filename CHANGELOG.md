@@ -5,7 +5,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
-Unreleased in the current development version (target v1.3.0):
+Unreleased in the current development version (target v1.3.1):
+
+## [v1.3.0]
 
 ClimateDT workflow modification (console API changes and plugins, see `aqua --help` and the new Projects page of the documentation):
 - Console commands are noun-first: `aqua add`, `remove`, `set`, `avail`, `update -c` and `grids set` become `aqua catalog add|remove|set|list|update` and `aqua grids|fixes|styles add|remove|path`.
@@ -13,7 +15,20 @@ ClimateDT workflow modification (console API changes and plugins, see `aqua --he
 - Plugins must declare `get_install_dirs()` with contract v2 (`project`, `exclusive`, `shared` keys); `tools` and `templates` are no longer per project (`~/.aqua/tools/<tool>`, `~/.aqua/templates/<dir>`).
 - `aqua analysis` and `aqua push` read the configuration of the active project, selectable with `AQUA_PROJECT`.
 
+Main changes:
+- Project support: a project is a package shipping configuration files and extra features, managed with `aqua project add|set|list|update|remove`; `aqua check` validates the installation
+- Noun-first console (`aqua catalog|project|grids|fixes|styles <verb>`); grids, fixes and styles are read in layers (`core`, project, `custom`) and core entries cannot be overridden locally
+- Installations made before AQUA 1.3 must be recreated with `aqua install` (see the migration table in the console documentation)
+- New `lon-lat-r100-skipna` grid, regridding to HEALPix target grids, grid paths with the Jinja `{{ zoom }}` syntax and `source_grid_name` resolved with the intake parameters
+- New fixers: `cmor-to-eccodes`, `ERA5-healpix`, `JRA3Q-healpix`, `MERRA2-healpix`
+- Graphics: ClimateDT fonts, centralized legend, boxplot legend in one row, round longitude/latitude ticks, symmetric colorbar limits from the 99th percentile, new `plot_seasonalcycle_difference`
+- DROP Zarr output sharded to match the read chunks
+- CI: daily issue with the errors of the latest analysis run, conda relock on the selected branch, polytope tests falling back to the LUMI data bridge
+- Notebooks refreshed and contributing guidelines for small, reviewable pull requests
+
 Complete list:
+- Graphics: bold ClimateDT fonts (#3470)
+- Graphics: centralized legend (#3462)
 - Allow eight core defaults to be overridden through the optional `defaults` section in `config-aqua.yaml` (#3397).
 - Docs: table of the `Reader` methods in the Reader class page, ClimateDT naming rules in the Climate-DT data access page and examples updated to `climatedt-gen2` (#3453)
 - Projects: a project is a package shipping configuration files and extra features, selected with `aqua project add|set|list|update|remove`, `aqua check` validates the installation and `ConfigContext.project` gives the active one (#3409, #3410, #3412, #3414, #3416, #3418)
