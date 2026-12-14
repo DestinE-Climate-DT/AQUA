@@ -1,7 +1,7 @@
 name: AQUA analysis report
 
-# Every day, read the latest run of the AQUA analysis monitor
-# (https://climate-web.polito.it/aqua-analysis/) and open an issue with its errors.
+# Every day, take the errors reported by the latest run of the AQUA analysis monitor
+# (https://climate-web.polito.it/aqua-analysis/), the one written by `aqua analysis`, and open an issue with it.
 # If the issue is already open it is updated (new title with the run date, report as a comment).
 # If the latest run has no errors the open issue is closed.
 # Needs the repository secrets AQUA_MONITOR_USER and AQUA_MONITOR_PASSWORD.
@@ -23,28 +23,44 @@ jobs:
       result: ${{ steps.report.outputs.result }}
       title: ${{ steps.report.outputs.title }}
     steps:
-      - uses: actions/checkout@v7
-
-      - name: Build the report of the latest run
+      - name: Fetch the report of the latest run
         id: report
         env:
           AQUA_MONITOR_USER: ${{ secrets.AQUA_MONITOR_USER }}
           AQUA_MONITOR_PASSWORD: ${{ secrets.AQUA_MONITOR_PASSWORD }}
         run: |
-          mkdir report
-          # Exit code 3: the latest run has no errors; any other non-zero code is a real failure of the script
-          set +e
-          python3 cli/aqua-web/aqua_analysis_issue_report.py --output report/report.md --title-file title.txt
-          CODE=$?
-          set -e
-          if [ "$CODE" -eq 0 ]; then
-            echo "result=failure" >> "$GITHUB_OUTPUT"
-            echo "title=$(cat title.txt)" >> "$GITHUB_OUTPUT"
-          elif [ "$CODE" -eq 3 ]; then
+          DATA=https://climate-web.polito.it/aqua-analysis/data
+          curl -fsS -u "$AQUA_MONITOR_USER:$AQUA_MONITOR_PASSWORD" "$DATA/runs.json" -o runs.json
+          RUN=$(jq -ce '.runs | max_by(.run_start)' runs.json)
+          ID=$(echo "$RUN" | jq -r .id)
+          if [ "$(echo "$RUN" | jq -r .status)" = "ok" ]; then
             echo "result=success" >> "$GITHUB_OUTPUT"
-          else
-            exit "$CODE"
+            exit 0
           fi
+          echo "result=failure" >> "$GITHUB_OUTPUT"
+          echo "title=$(echo "$RUN" | jq -r '"[Analysis] Errors in the \(.model) \(.exp) run of \(.run_start[:10])"')" >> "$GITHUB_OUTPUT"
+          # The issue is about the errors: keep only the tools with problems and drop the output and memory sections.
+          # The report is public: drop the lines with user, host and run directory, and any absolute path.
+          mkdir report
+          curl -fsS -u "$AQUA_MONITOR_USER:$AQUA_MONITOR_PASSWORD" "$DATA/reports/$ID.md" \
+            | sed -E '/^\| (Config|Run directory|Host|User) \|/d; /^\| ✅ OK \|/d; s#(^|[^[:alnum:]_.:/-])/[[:alnum:]_.-]+(/[^[:space:]`)"]*)+#\1<path>#g' \
+            | awk '/^## /{skip = ($0 == "## Output files" || $0 == "## Memory and wall time")} !skip' > report/report.md
+          # GitHub accepts at most 65536 characters per issue or comment: drop the tracebacks first, then cut
+          MAX=60000
+          if [ "$(wc -c < report/report.md)" -gt "$MAX" ]; then
+            awk '/^<details>/{skip=1; next} /^<\/details>/{skip=0; next} !skip' report/report.md > report/short.md
+            echo "*Tracebacks omitted to fit the size limit.*" >> report/short.md
+            if [ "$(wc -c < report/short.md)" -gt "$MAX" ]; then
+              head -c "$MAX" report/short.md | sed '$d' > report/cut.md
+              # close a code block left open by the cut
+              if [ $(( $(grep -c '^```' report/cut.md || true) % 2 )) -eq 1 ]; then echo '```' >> report/cut.md; fi
+              echo "*Report truncated to fit the size limit.*" >> report/cut.md
+              mv report/cut.md report/short.md
+            fi
+            mv report/short.md report/report.md
+          fi
+          # The run id contains the user name: link to the monitor, not to the run
+          printf '\n*All runs: https://climate-web.polito.it/aqua-analysis/*\n' >> report/report.md
 
       - name: Upload the report
         if: steps.report.outputs.result == 'failure'
@@ -63,6 +79,5 @@ jobs:
     with:
       test-name: Analysis
       result: ${{ needs.build-report.outputs.result }}
-      label: ci-failure
       report-artifact: aqua-analysis-report
       title: ${{ needs.build-report.outputs.title }}

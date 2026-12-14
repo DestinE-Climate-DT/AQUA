@@ -5,6 +5,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pytest
 import xarray as xr
+from dask.callbacks import Callback
 from matplotlib.font_manager import FontProperties
 from matplotlib.layout_engine import ConstrainedLayoutEngine
 from utils_tests import DPI, LOGLEVEL
@@ -32,7 +33,7 @@ from aqua.core.graphics import (
     plot_vertical_profile,
     plot_vertical_profile_diff,
 )
-from aqua.core.util import figure_size
+from aqua.core.util import figure_size, legend_above
 
 
 # Aliases with module scope for fixtures
@@ -113,9 +114,23 @@ class TestMaps:
         # Default: at most 7 ticks per axis, at round values within the data range
         assert list(ax.get_xticks()) == pytest.approx([-180, -120, -60, 0, 60, 120, 180])
         assert list(ax.get_yticks()) == pytest.approx([-60, -30, 0, 30, 60])
+        # sym=True ignores vmin/vmax: the 99th percentile 29.18 is rounded up so the 5 levels have round boundaries
+        assert fig.axes[-1].get_xticks() == pytest.approx([-30, -18, -6, 6, 18, 30])
 
         fig.savefig(tmp_path / "test_plot_single_map.png")
         assert os.path.exists(tmp_path / "test_plot_single_map.png")
+
+    def test_plot_single_map_sym_ignores_outliers(self):
+        """Symmetric limits fitted to the maximum instead of the 99th percentile would include the outlier."""
+        values = np.linspace(-1, 1, 200).reshape(10, 20)
+        values[0, 0] = 50  # a single outlier, 0.5% of the points
+        data = xr.DataArray(
+            values, dims=["lat", "lon"], coords={"lat": np.linspace(-80, 80, 10), "lon": np.linspace(0, 342, 20)}
+        )
+        fig, _ = plot_single_map(data=data, sym=True, return_fig=True, loglevel=LOGLEVEL)
+        # The 99th percentile of |data| is 0.99, rounded up so that the 11 levels are multiples of 0.1
+        assert fig.axes[-1].get_xticks()[-1] == pytest.approx(1.1)
+        plt.close(fig)
 
     def test_plot_single_map_hpx(self, tmp_path, data_era5):
         """
@@ -649,18 +664,21 @@ class TestLatLonProfiles:
         ref = self.lat_profile.isel(time=1)
         ref_std = self.lat_profile.std(dim="time")
 
-        fig, ax = plot_lat_lon_profiles(
-            data=data,
-            ref_data=ref,
-            ref_std_data=ref_std,
-            data_labels=["Data"],
-            ref_label="Reference",
-            title="Profile with reference",
-            loglevel=LOGLEVEL,
-        )
+        computes = []
+        with Callback(start=computes.append):
+            fig, ax = plot_lat_lon_profiles(
+                data=data,
+                ref_data=ref,
+                ref_std_data=ref_std,
+                data_labels=["Data"],
+                ref_label="Reference",
+                title="Profile with reference",
+                loglevel=LOGLEVEL,
+            )
 
         assert fig is not None
         assert ax is not None
+        assert len(computes) == 1  # the lazy data are read once, not for each line and band
         self._save_and_check(fig, tmp_path, "test_lat_profile_with_ref.png")
 
     def test_plot_lon_profile(self, tmp_path):
@@ -736,18 +754,21 @@ class TestSeasonalMeans:
         ref_data = [self.djf * 0.95, self.mam * 0.95, self.jja * 0.95, self.son * 0.95]
         ref_std = [self.djf.std(), self.mam.std(), self.jja.std(), self.son.std()]
 
-        fig, axs = plot_seasonal_lat_lon_profiles(
-            seasonal_data=seasonal_data,
-            ref_data=ref_data,
-            ref_std_data=ref_std,
-            title="Seasonal Profiles with Reference",
-            data_labels=["Data"],
-            ref_label="Reference",
-            loglevel=LOGLEVEL,
-        )
+        computes = []
+        with Callback(start=computes.append):
+            fig, axs = plot_seasonal_lat_lon_profiles(
+                seasonal_data=seasonal_data,
+                ref_data=ref_data,
+                ref_std_data=ref_std,
+                title="Seasonal Profiles with Reference",
+                data_labels=["Data"],
+                ref_label="Reference",
+                loglevel=LOGLEVEL,
+            )
 
         assert fig is not None
         assert axs is not None
+        assert len(computes) == 1  # the lazy data are read once for all the panels
 
         fig.savefig(tmp_path / "test_seasonal_profiles_with_ref.png", dpi=DPI)
         plt.close(fig)
@@ -756,23 +777,22 @@ class TestSeasonalMeans:
     def test_plot_seasonal_lat_lon_profiles_multiple(self, tmp_path):
         """Test plot_seasonal_lat_lon_profiles with multiple models"""
 
-        # Create second set of data (slightly different)
-        djf2 = self.djf * 1.05
-        mam2 = self.mam * 1.05
-        jja2 = self.jja * 1.05
-        son2 = self.son * 1.05
-
-        seasonal_data = [[self.djf, djf2], [self.mam, mam2], [self.jja, jja2], [self.son, son2]]
+        # Four slightly different models
+        seasons = [self.djf, self.mam, self.jja, self.son]
+        seasonal_data = [[season * factor for factor in (1, 1.05, 1.1, 1.15)] for season in seasons]
 
         fig, axs = plot_seasonal_lat_lon_profiles(
             seasonal_data=seasonal_data,
             title="Multiple Models Seasonal Profiles",
-            data_labels=["Model 1", "Model 2"],
+            data_labels=["Model 1", "Model 2", "Model 3", "Model 4"],
             loglevel=LOGLEVEL,
         )
 
         assert fig is not None
         assert axs is not None
+        fig.draw_without_rendering()
+        boxes = {text.get_text(): text.get_window_extent() for text in fig.legends[0].get_texts()}
+        assert boxes["Model 1"].y0 == boxes["Model 3"].y0 > boxes["Model 4"].y0  # filled row by row
 
         fig.savefig(tmp_path / "test_seasonal_profiles_multiple.png", dpi=DPI)
         plt.close(fig)
@@ -998,6 +1018,20 @@ class TestBoxplot:
         )
 
         assert ax.get_ylabel() == "Values (various units)"
+        plt.close(fig)
+
+    def test_boxplot_legend_in_one_row_between_title_and_boxes(self):
+        """The models are listed in one row above the boxes and below the title, never wider than the axes."""
+        names = [f"a long model name {i}" for i in range(8)]
+        fldmeans = [self._make_fldmean_dataset([280.0 + i, 282.0 + i, 281.0 + i]) for i in range(len(names))]
+
+        fig, ax = boxplot(fldmeans=fldmeans, model_names=names, variables=["tas"], title="Boxplot test", loglevel=LOGLEVEL)
+        fig.draw_without_rendering()
+        legend, axes, title = (artist.get_window_extent() for artist in (ax.get_legend(), ax, ax.title))
+
+        assert len({text.get_window_extent().y0 for text in ax.get_legend().get_texts()}) == 1
+        assert 0.9 * axes.width <= legend.width <= axes.width  # shrunk only as needed (5% margin)
+        assert axes.y1 <= legend.y0 and legend.y1 <= title.y0
         plt.close(fig)
 
 
@@ -1293,15 +1327,33 @@ LEGEND_FIGURES = {
 
 @pytest.mark.graphics
 @pytest.mark.parametrize("make_figure", LEGEND_FIGURES.values(), ids=LEGEND_FIGURES.keys())
-def test_legend_fontsize(make_figure):
-    """The legend follows the style size, unless legend_fontsize is given"""
+def test_legend_above_axes_and_fontsize(make_figure):
+    """The legend is above the axes and inside the figure, also without a title, in the style size unless given"""
     fig, ax = make_figure()
     style_size = FontProperties(size=plt.rcParams["legend.fontsize"]).get_size_in_points()
     assert ax.get_legend().get_texts()[0].get_fontsize() == style_size
+    fig.draw_without_rendering()
+    legend = ax.get_legend().get_window_extent()
+    assert ax.get_window_extent().y1 <= legend.y0 and legend.y1 <= fig.bbox.y1
     plt.close(fig)
 
     fig, ax = make_figure(legend_fontsize="medium")
     assert ax.get_legend().get_texts()[0].get_fontsize() == FontProperties(size="medium").get_size_in_points()
+    plt.close(fig)
+
+
+@pytest.mark.graphics
+def test_legend_above_fills_rows_first():
+    """With fewer columns than entries the rows are filled one after the other, not the columns as in matplotlib"""
+    fig, ax = plt.subplots(layout="constrained")
+    for i in range(5):
+        ax.plot([0, 1], label=str(i))
+    legend_above(ax, ncol=3)
+    fig.draw_without_rendering()
+
+    boxes = {text.get_text(): text.get_window_extent() for text in ax.get_legend().get_texts()}
+    assert boxes["0"].y0 == boxes["2"].y0 > boxes["3"].y0 == boxes["4"].y0
+    assert boxes["0"].x0 < boxes["1"].x0 < boxes["2"].x0 and boxes["3"].x0 == boxes["0"].x0
     plt.close(fig)
 
 
@@ -1325,4 +1377,5 @@ def test_plot_seasonalcycle_difference_values():
     assert diff_line.get_color() == ax.get_lines()[0].get_color()
     assert ax_diff.get_title() == "Difference from obs"
     assert ax_diff.get_legend() is None
+    assert ax.get_legend().get_window_extent().y0 >= ax.get_window_extent().y1  # above the top panel
     plt.close(fig)

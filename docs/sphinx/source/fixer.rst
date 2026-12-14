@@ -358,7 +358,11 @@ Of course, this feature is valid only for **coords**:
 Develop your own fix
 ^^^^^^^^^^^^^^^^^^^^
 
-If you need to develop your own, fixes can be added to the ``aqua/core/config/fixes`` folder.
+If you need to develop your own, write them in a YAML file and add it with ``aqua fixes add <file>``:
+it goes in the ``custom`` layer of the fixes, read together with those of AQUA core and of the active project
+(see :ref:`aqua-layers`). A ``fixer_name`` already defined in another layer cannot be redefined: there is no
+priority between layers, so give your fix a new name (or a parent, see below), and propose a change of a fix of
+AQUA core with a pull request to AQUA.
 This can be done using the ``fixer_name`` definitions, to be then provided as a metadata in the catalog source entry.
 This represents fixes that have a common nickname which can be used in multiple sources when defining the catalog.
 There is the possibility of specifing a **parent** fix so that a fix can be re-used with minor corrections,

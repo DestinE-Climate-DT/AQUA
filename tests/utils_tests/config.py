@@ -12,6 +12,7 @@ import sys
 import tempfile
 
 from aqua.core.configurer import ConfigContext
+from aqua.core.configurer.context import CORE_LAYER, LAYERED_FOLDERS
 from aqua.core.util import dump_yaml
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
@@ -55,7 +56,9 @@ def make_private_config(prefix="aqua_pytest_config_"):
     dump_yaml(os.path.join(target, "config-aqua.yaml"), config)
 
     for folder in PACKAGE_CONFIG_FOLDERS:
-        shutil.copytree(os.path.join(package_config, folder), os.path.join(target, folder))
+        # grids, fixes and styles of core go to their core layer
+        layer = (CORE_LAYER,) if folder in LAYERED_FOLDERS else ()
+        shutil.copytree(os.path.join(package_config, folder), os.path.join(target, folder, *layer))
 
     for name in os.listdir(source):
         if name in ("config-aqua.yaml", "catalogs", *PACKAGE_CONFIG_FOLDERS):
