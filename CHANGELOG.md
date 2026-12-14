@@ -70,6 +70,7 @@ Complete list:
 - `aqua check` validates the installation; `aqua update` stops before any change if the package of an installed project is missing; `aqua grids|fixes|styles add` exits 1 on a file that cannot be added (#3412, #3414)
 - Installations that predate project support are refused by `aqua update` and the project verbs, with a message asking to run `aqua install` (#3414)
 - Notebooks refreshed to the current AQUA version (#3449)
+- Remove the temporary `pytest<9.2` pin from the `tests` extra and require `pytest-xdist>=3.9.0`, which fixes `--dist loadgroup` with pytest 9.2
 - CI: a manually launched conda relock relocks the branch selected in the Actions tab instead of always `main` (#3419)
 - Tests: polytope tests fall back from the MN5 to the LUMI data bridge when one is unavailable (#3465)
 - New `lon-lat-r100-skipna` grid: skipna regridding of r100 data from the grid file, without reading the data (#3458)
