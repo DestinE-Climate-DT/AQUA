@@ -20,6 +20,10 @@ All figures share the same width, ``DEFAULT_FIGURE_WIDTH`` in ``aqua.core.defaul
 in figures shown at the same width (e.g. in the AQUA dashboard); the default height depends on the kind of plot.
 To build a figure with the common width, use ``figure_size(height_ratio)`` or, for a grid of panels,
 ``grid_figure_size(nrows, ncols)`` from ``aqua.core.util``.
+When they create the figure, the line plots (time series, seasonal cycles, lat-lon profiles, histograms and boxplots)
+list their datasets in one row between the title and the axes, with a smaller text if the row is wider than the axes;
+on axes passed by the user the legend stays inside them. The four-panel seasonal lat-lon profiles have one legend
+below the panels. ``legend_above(ax)`` from ``aqua.core.util`` places a legend above the axes in other figures.
 
 
 Other styles can be created following the `matplotlib guidelines <https://matplotlib.org/stable/users/explain/customizing.html#defining-your-own-style>`_.
@@ -136,14 +140,14 @@ If no other option is provided, will adapt colorbar, title and labels to the att
 The vertical profiles can be plotted with a logarithmic scale for the x-axis and with contour lines from the main dataset overlaid on the difference plot.
 The vertical levels and the horizontal coordinate can be specified through the ``lev_name`` and ``x_coord`` arguments.
 
-In the following example we plot the vertical profile of specific humidity from the first timestep of IFS-NEMO historical-1990:
+In the following example we plot the vertical profile of specific humidity from the first timestep of IFS-NEMO-5km baseline-hist:
 
 .. code-block:: python
 
     from aqua import Reader
     from aqua.core.graphics import plot_vertical_profile, plot_vertical_profile_diff
 
-    reader = Reader(model="IFS-NEMO", exp="historical-1990", source="lra-r100-monthly")
+    reader = Reader(catalog="climatedt-gen2", model="IFS-NEMO-5km", exp="baseline-hist", source="lra-r100-monthly")
     data = reader.retrieve()
     data = data['q'].isel(time=1).mean('lon')
     plot_vertical_profile(data=data, var='q', lev_name='plev', x_coord='lat', vmin=-0.002, vmax=0.002, logscale=True)

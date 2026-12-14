@@ -5,11 +5,34 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
-Unreleased in the current development version (target v1.2.5):
+Unreleased in the current development version (target v1.3.0):
+
+ClimateDT workflow modification (console API changes and plugins, see `aqua --help` and the new Projects page of the documentation):
+- Console commands are noun-first: `aqua add`, `remove`, `set`, `avail`, `update -c` and `grids set` become `aqua catalog add|remove|set|list|update` and `aqua grids|fixes|styles add|remove|path`.
+- `config-aqua.yaml` has a new `project` key (installed projects, the active one first): grids, fixes and styles are read in layers (`core`, active project, `custom`). Old installations must be created again with `aqua install`.
+- Plugins must declare `get_install_dirs()` with contract v2 (`project`, `exclusive`, `shared` keys); `tools` and `templates` are no longer per project (`~/.aqua/tools/<tool>`, `~/.aqua/templates/<dir>`).
+- `aqua analysis` and `aqua push` read the configuration of the active project, selectable with `AQUA_PROJECT`.
 
 Complete list:
+- Allow eight core defaults to be overridden through the optional `defaults` section in `config-aqua.yaml` (#3397).
+- Docs: table of the `Reader` methods in the Reader class page, ClimateDT naming rules in the Climate-DT data access page and examples updated to `climatedt-gen2` (#3453)
+- Projects: a project is a package shipping configuration files and extra features, selected with `aqua project add|set|list|update|remove`, `aqua check` validates the installation and `ConfigContext.project` gives the active one (#3409, #3410, #3412, #3414, #3416, #3418)
+- Console: Grids, fixes and styles are read in layers (core, project and custom) and an entry defined twice is an error; files added with `aqua grids|fixes|styles add` go to the `custom` layer and survive updates (#3414, #3447)
+- Console: Console verbs behave the same for catalogs and projects: a name already installed is refused (#3414)
+- `aqua update` and `aqua project update` replace the installed folders as core does: a file not shipped by the package is removed after a warning, only links are kept; `aqua project add diagnostics` is refused, use `aqua install -d` (#3414)
+- Upgrading: an installation made before projects must be recreated with `aqua install`; save your own grids, fixes and styles first and add them back with `aqua grids|fixes|styles add` (#3414)
+- An entry defined by AQUA core (grid or fix) cannot be overridden locally, also by `aqua grids build`: use a new name, or propose the change to core with a pull request (#3414)
+- `aqua install` installs only core and `aqua-diagnostics`; other projects are added with `aqua project add` (#3416)
+- The `reader.fixer` and `reader.regrid` keys of `config-aqua.yaml` are removed (#3447)
+- Files moved in `~/.aqua`: `grids`, `fixes` and `styles` have `core`, `<project>` and `custom` subfolders, `tools/<tool>` is no longer per project and the analysis templates are in `templates/analysis` (#3414)
+- Catalogs: the first one listed is the default, used when a model-experiment-source is in more catalogs; `aqua catalog add` makes the new one the default, `aqua catalog update` keeps the installed one if the download fails (#3414)
+- `aqua check` validates the installation; `aqua update` stops before any change if the package of an installed project is missing; `aqua grids|fixes|styles add` exits 1 on a file that cannot be added (#3412, #3414)
+- Installations that predate project support are refused by `aqua update` and the project verbs, with a message asking to run `aqua install` (#3414)
+- Notebooks refreshed to the current AQUA version (#3449)
+- CI: a manually launched conda relock relocks the branch selected in the Actions tab instead of always `main` (#3419)
 - Tests: polytope tests fall back from the MN5 to the LUMI data bridge when one is unavailable (#3465)
 - New `lon-lat-r100-skipna` grid: skipna regridding of r100 data from the grid file, without reading the data (#3458)
+- CI: daily workflow opening or updating an issue with the errors of the latest AQUA analysis run (#3434)
 - Docs: "Start here" link table at the top of the Getting Started page (#3444)
 - DROP: r050 is now a supported default LRA resolution with `lra-r050-monthly` (#3457)
 - Graphics: boxplot legend in one row between the title and the boxes, with a smaller text when wider than the axes (#3442)

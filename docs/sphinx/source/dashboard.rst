@@ -75,8 +75,9 @@ Additional options
 
 .. option:: -c <configfile>, --config <configfile>
 
-    Alternate config file for make_contents (default is ``analysis/config.grouping.yaml``
-    under ``AQUA_CONFIG`` or ``~/.aqua``).
+    Alternate config file for make_contents (default is ``config.grouping.yaml`` in the ``analysis`` folder
+    of the active project, see :ref:`aqua_analysis_project`, under ``AQUA_CONFIG`` or ``~/.aqua``).
+    Set ``AQUA_PROJECT=<project>`` to take it from another installed project for one run.
 
 .. option:: --no-ensemble
 
@@ -125,8 +126,8 @@ As an example, the file should look like this:
 .. code-block:: yaml
 
     [default]
-    aws_access_key_id = 5RQ83GL0NJ4XXC72Y9VK
-    aws_secret_access_key = DZW9SaKtIhRqYXXX3P2Sbv0te2Lb4R0kTxCsTEoc
+    aws_access_key_id = XXXXXXXXXXXXXXXXXXXX
+    aws_secret_access_key = XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
 
 The `access_key` and `secret_key` are the AWS credentials for the LUMI-O S3 bucket (the tokens above are fake).
 As an alternative, set the environment variables ``AWS_ACCESS_KEY_ID`` and ``AWS_SECRET_ACCESS_KEY``
@@ -214,9 +215,9 @@ This will read a text file EXPLIST containing a list of models/experiments in th
     # List of experiments to analyze in the format
     # catalog model exp [source]
 
-    climatedt-phase1 IFS-NEMO  ssp370  lra-r100-monthly
-    climatedt-phase1 IFS-NEMO historical-1990
-    climatedt-phase1 ICON historical-1990
+    climatedt-gen2 IFS-NEMO-5km projections-ssp370 lra-r100-monthly
+    climatedt-gen2 IFS-NEMO-5km baseline-hist
+    climatedt-gen2 ICON-5km baseline-hist
     nextgems4 IFS-FESOM ssp370
 
 A sample file ``aqua-web.experiment.list`` is provided in the source code of AQUA.

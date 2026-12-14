@@ -250,7 +250,7 @@ class TestRegridder:
         (tmp_path / "grids.yaml").write_text(
             'grids:\n  test-healpix:\n    path: "{{ grids }}/ICON/icon_healpix{{ zoom }}.nc"\n    cdo_options: "--force"\n'
         )
-        reader.grids_folder = tmp_path
+        reader.grids_folders = [tmp_path]
         reader.backend.kwargs = {"zoom": 0}  # fake intake parameter of the source
 
         reader._configure_regridder(reader.machine_paths, areas=True)
