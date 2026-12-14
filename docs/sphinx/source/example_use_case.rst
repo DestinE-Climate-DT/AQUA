@@ -5,11 +5,11 @@ Example use case
 
 If you have not followed the :ref:`getting_started` guide, please consider doing so before proceeding with this example.
 
-We suppose that AQUA core is installed in our favourite machine and we have added the ``climate-dt-phase1`` catalog, available on Lumi HPC.
+We suppose that AQUA core is installed in our favourite machine and we have added the ``climatedt-gen2`` catalog, available on Lumi HPC.
 
 .. note ::
 
-    Data from the ``climate-dt-phase1`` catalog can also be accessed with Polytope from your local machine.
+    Data from the ``climatedt-gen2`` catalog can also be accessed with Polytope from your local machine.
     Please refer to the :ref:`polytope` section for more information.
 
 We will walk you through an example using AQUA core to interpolate atmospherically

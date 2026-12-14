@@ -29,6 +29,7 @@ Main changes:
 Complete list:
 - Graphics: bold ClimateDT fonts (#3470)
 - Graphics: centralized legend (#3462)
+- Docs: table of the `Reader` methods in the Reader class page, ClimateDT naming rules in the Climate-DT data access page and examples updated to `climatedt-gen2` (#3453)
 - Projects: a project is a package shipping configuration files and extra features, selected with `aqua project add|set|list|update|remove`, `aqua check` validates the installation and `ConfigContext.project` gives the active one (#3409, #3410, #3412, #3414, #3416, #3418)
 - Console: Grids, fixes and styles are read in layers (core, project and custom) and an entry defined twice is an error; files added with `aqua grids|fixes|styles add` go to the `custom` layer and survive updates (#3414, #3447)
 - Console: Console verbs behave the same for catalogs and projects: a name already installed is refused (#3414)
