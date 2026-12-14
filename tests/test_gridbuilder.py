@@ -19,7 +19,7 @@ class TestPolytopeGridBuilder:
 
     pytestmark = [pytest.mark.polytope]
 
-    grid_dir = ConfigContext().get_folder("grids")
+    grid_dir = os.path.join(ConfigContext().get_config_dir(), "grids", "custom")
 
     # Original resolution of the HEALPix data on each bridge
     original_resolution = {
@@ -56,7 +56,7 @@ class TestBasicGridBuilder:
 
     pytestmark = [pytest.mark.aqua]
 
-    grid_dir = ConfigContext().get_folder("grids")
+    grid_dir = os.path.join(ConfigContext().get_config_dir(), "grids", "custom")
 
     @pytest.mark.parametrize("rebuild", [False, True])
     def test_grid_regular(self, tmp_path, rebuild, ifs_tco79_long_areasfalse_fixfalse_reader):
@@ -141,3 +141,17 @@ class TestGridEntryManager:
         assert block["cdo_options"] == "-f nc"
         assert block["remap_method"] == "bil"
         assert block["path"]["depth"] == "orca2_oce_depth_v1.nc"
+
+
+@pytest.mark.aqua
+def test_grid_entry_of_core_is_not_written_in_custom(tmp_path):
+    """Fails if the grid builder writes in the custom layer an entry that core defines (r100 is in grids/core): every
+    reading of the grids would then fail on the duplicate. Rebuilding it there is an error."""
+    gem = GridEntryManager(loglevel=LOGLEVEL)
+    gridfile = os.path.join(gem.gridpath, "test-core-entry.yaml")
+
+    gem.create_grid_entry(gridfile, "r100", {"path": "r100.nc"})
+    assert not os.path.exists(gridfile)
+
+    with pytest.raises(ValueError, match="r100 is defined by aqua-core or by the active project"):
+        gem.create_grid_entry(gridfile, "r100", {"path": "r100.nc"}, rebuild=True)
