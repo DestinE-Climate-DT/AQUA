@@ -1,0 +1,29 @@
+# MOAAP fixes: input stores of the MOAAP object tracking on Levante (precipitation, OLR and
+# synoptic fields of DestinE Climate DT, ERA5 and HighResMIP, renamed for the tracking).
+
+fixer_name:
+  # Hourly precipitation and OLR: pr is mapped by the eccodes convention (CMOR name),
+  # OLR is positive upward, so tnlwrf needs the opposite sign. Tb_proxy keeps its name.
+  moaap-hourly:
+    convention: eccodes
+    delete:
+      - OLR
+    vars:
+      tnlwrf:  # top net long-wave radiation flux
+        derived: -OLR
+        src_units: W m**-2
+
+  # 6-hourly synoptic fields: the single-level fields (z500, u850, ...) keep their names
+  moaap-synoptic:
+    convention: eccodes
+    vars:
+      msl:
+        source: slp
+        src_units: Pa
+
+  # ERA5 on its native reduced Gaussian grid: dimension value, renamed as in era5-n320
+  moaap-synoptic-era5:
+    parent: moaap-synoptic
+    dims:
+      values:
+        source: value

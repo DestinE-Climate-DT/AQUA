@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 Unreleased in the current development version (target v1.3.1):
 - New `hpz0-nested-skipna` to `hpz10-nested-skipna` grids and `climatedt-phase2-production-wo` fixer, for HEALPix data with missing values such as ocean fields (#3475)
+- New `moaap-hourly`, `moaap-synoptic` and `moaap-synoptic-era5` fixers for the MOAAP tracking input stores on Levante (`OLR` to `tnlwrf` with the opposite sign, `slp` to `msl`) (#3475)
 
 ## [v1.3.0]
 
