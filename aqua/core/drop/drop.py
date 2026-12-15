@@ -461,6 +461,9 @@ class Drop:
         """ "
         Define the source grid name based on the resolution
         """
+        lonlat_grid = f"lon-lat-{self.resolution}"
+        if self.region is None and lonlat_grid in self.default_grids["grids"]:
+            return lonlat_grid
         if self.resolution in self.default_grids:
             return "lon-lat"
         if self.resolution == "native":

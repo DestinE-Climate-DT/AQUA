@@ -81,9 +81,10 @@ DROP automatically generates catalog source names following a consistent pattern
   - ``r100-daily`` (1° resolution, daily frequency)
   - ``r25-monthly`` (0.25° resolution, monthly frequency)
 
-**Default LRA source:**
+**Default LRA sources:**
 
 - ``lra-r100-monthly``
+- ``lra-r050-monthly``
 
 **Zarr variants:**
 All sources have corresponding Zarr reference versions with ``-zarr`` suffix:

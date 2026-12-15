@@ -7,6 +7,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 Unreleased in the current development version (target v1.3.1):
 
+Complete list:
+- DROP: r050 is a default LRA resolution `lra-r050-monthly`. New global r050 and r100 entries use the `lon-lat-r050`/`lon-lat-r100` grid files from aqua-dvc (#3457)
+
 ## [v1.3.0]
 
 ClimateDT workflow modification (console API changes and plugins, see `aqua --help` and the new Projects page of the documentation):
