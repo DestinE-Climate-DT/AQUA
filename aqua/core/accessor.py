@@ -1,5 +1,7 @@
 "Module defining a new aqua accessor to extend xarray"
 
+__lazy_modules__ = ["aqua.core.graphics", "aqua.core.reader"]
+
 import xarray as xr
 
 from .graphics import plot_single_map
