@@ -18,6 +18,16 @@ on:
         required: false
         type: string
         default: failure
+      report-artifact:
+        description: Name of an artifact holding a ready-made report.md, used as issue text instead of the junit report
+        required: false
+        type: string
+        default: ''
+      title:
+        description: "Fixed issue title (default: '[CI/CD] <test-name> tests failed (N failures, last: <date>)')"
+        required: false
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -32,6 +42,7 @@ jobs:
       GH_REPO: ${{ github.repository }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
       TEST_NAME: ${{ inputs.test-name }}
+      INPUT_TITLE: ${{ inputs.title }}
     steps:
       - name: Set issue label
         run: |
@@ -42,11 +53,15 @@ jobs:
         if: inputs.result == 'failure'
         uses: actions/download-artifact@v8
         with:
-          pattern: aqua-test-artifacts-*
+          pattern: ${{ inputs.report-artifact || 'aqua-test-artifacts-*' }}
           path: artifacts
 
+      - name: Use the supplied report
+        if: inputs.result == 'failure' && inputs.report-artifact != ''
+        run: cp "$(find artifacts -name report.md | head -n 1)" report.md
+
       - name: Build failure report
-        if: inputs.result == 'failure'
+        if: inputs.result == 'failure' && inputs.report-artifact == ''
         run: |
           python3 - <<'EOF'
           import glob, json, os, subprocess
@@ -93,12 +108,19 @@ jobs:
             # Failure count is stored in the title, e.g. "(3 failures, last: 2026-11-03)"; default to 1 if missing
             COUNT=$(echo "$EXISTING" | jq -r '.title | capture("\\((?<n>[0-9]+) failures?,").n // 1')
             COUNT=$((COUNT + 1))
+            TITLE="${INPUT_TITLE:-[CI/CD] $TEST_NAME tests failed ($COUNT failures, last: $TODAY)}"
+            # A fixed title that is already set means the same failure was reported: do not repeat the comment
+            if [ "$(echo "$EXISTING" | jq -r .title)" = "$TITLE" ]; then
+              echo "Issue #$NUMBER already reports this failure: nothing to do"
+              exit 0
+            fi
             # Editing the title and commenting both bump "updated", so the issue tops the "Recently updated" sort
-            gh issue edit "$NUMBER" --title "[CI/CD] $TEST_NAME tests failed ($COUNT failures, last: $TODAY)"
+            gh issue edit "$NUMBER" --title "$TITLE"
             { echo "### Failure $TODAY - $RUN_URL"; echo; cat report.md; } > comment.md
             gh issue comment "$NUMBER" --body-file comment.md
           else
-            gh issue create --label "$LABEL" --type Bug --title "[CI/CD] $TEST_NAME tests failed (1 failure, last: $TODAY)" --body-file report.md
+            TITLE="${INPUT_TITLE:-[CI/CD] $TEST_NAME tests failed (1 failure, last: $TODAY)}"
+            gh issue create --label "$LABEL" --type Bug --title "$TITLE" --body-file report.md
           fi
 
       - name: Close issue after a successful run

@@ -87,6 +87,7 @@ class TestCatalogEntryBuilder:
         "resolution, frequency, realization, region, stat, source_grid_name",
         [
             ("r100", "monthly", "r1", "global", "mean", "lon-lat-r100"),
+            ("r050", "monthly", "r1", "global", "mean", "lon-lat-r050"),
             ("r200", "daily", "r1", "global", "mean", "lon-lat"),
             ("r050s", "monthly", "r4", "europe", "max", "lon-lat"),
         ],
@@ -119,7 +120,7 @@ class TestCatalogEntryBuilder:
             basedir=drop_arguments["outdir"], source_grid_name=source_grid_name, output_format="zarr"
         )
 
-        if resolution == "r100" and frequency == "monthly":
+        if resolution in ("r100", "r050") and frequency == "monthly":
             expected_name = f"lra-{resolution}-{frequency}"
         else:
             expected_name = f"{resolution}-{frequency}"
@@ -367,16 +368,50 @@ class TestDROP:
 
         assert drop._remove_regridded(None) is None
 
+    def test_catalog_entry_r050(self, drop_arguments, tmp_path):
+        """A global r050 entry is lra-r050-monthly and opens with the lon-lat-r050 grid file:
+        a wrong grid name or a missing grid file gives another grid or no cell areas."""
+        test = Drop(
+            catalog="ci", **drop_arguments, tmpdir=str(tmp_path), resolution="r050", frequency="monthly", loglevel=LOGLEVEL
+        )
+        # one synthetic month instead of a DROP run: only the catalog entry and its grid are tested
+        self._write_zero_month(
+            os.path.join(
+                drop_arguments["outdir"],
+                "ci/IFS/test-tco79/r1/r050/monthly/mean/global",
+                "2t_ci_IFS_test-tco79_r1_r050_monthly_mean_global_202001.nc",
+            ),
+            "netcdf",
+            step=0.5,
+        )
+        test.create_catalog_entry()
+
+        reader = Reader(
+            catalog="ci",
+            model=drop_arguments["model"],
+            exp=drop_arguments["exp"],
+            source="lra-r050-monthly",
+            loglevel=LOGLEVEL,
+        )
+        assert reader.src_grid_name == "lon-lat-r050"
+        # the cell areas are computed from the grid file
+        assert dict(reader.src_grid_area.cell_area.sizes) == {"lat": 360, "lon": 720}
+
+        catalogfile = os.path.join(test.configdir, "catalogs", test.catalog, "catalog", test.model, test.exp + ".yaml")
+        with SafeFileLock(catalogfile + ".lock"):
+            cat_file = load_yaml(catalogfile)
+            del cat_file["sources"]["lra-r050-monthly"]
+            dump_yaml(outfile=catalogfile, cfg=cat_file)
+
     @staticmethod
-    def _write_zero_month(path, output_format):
-        """Write a complete but wrong output (zeros) of one month at path: only overwrite=True replaces it."""
+    def _write_zero_month(path, output_format, step=1.0):
+        """Write a complete but wrong output (zeros) of one month at path, on a global grid of step degrees:
+        only overwrite=True replaces it."""
+        lat = np.arange(-90 + step / 2, 90, step)
+        lon = np.arange(step / 2, 360, step)
         zeros = xr.Dataset(
-            {"2t": (("time", "lat", "lon"), np.zeros((1, 180, 360), dtype="float32"))},
-            coords={
-                "time": [np.datetime64("2020-01-01")],
-                "lat": np.linspace(-89.5, 89.5, 180),
-                "lon": np.linspace(0.5, 359.5, 360),
-            },
+            {"2t": (("time", "lat", "lon"), np.zeros((1, lat.size, lon.size), dtype="float32"))},
+            coords={"time": [np.datetime64("2020-01-01")], "lat": lat, "lon": lon},
         )
         os.makedirs(os.path.dirname(path), exist_ok=True)
         if output_format == "zarr":
@@ -489,6 +524,8 @@ class TestDROP:
         # monthly files hold a single time step, horizontal dims are kept whole
         cat_file = load_yaml(os.path.join(test.configdir, "catalogs", test.catalog, "catalog", test.model, test.exp + ".yaml"))
         assert cat_file["sources"][source_name]["args"]["chunks"] == {"time": 1, "lat": -1, "lon": -1}
+        # global r100 entries read their grid from the lon-lat-r100 grid file
+        assert cat_file["sources"][source_name]["metadata"]["source_grid_name"] == "lon-lat-r100"
 
         # Use Reader to access the newly created source through intake
         reader = Reader(

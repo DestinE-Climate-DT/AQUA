@@ -20,8 +20,8 @@ In the example below, we regrid data to a regular 1° grid (``r100``).
 
 .. code-block:: python
 
-    reader = Reader(model='IFS-NEMO', exp='historical-1990', source='hourly-native-atm2d',
-                    regrid='r100')
+    reader = Reader(catalog='climatedt-gen2', model='IFS-NEMO-5km', exp='baseline-hist',
+                    source='hourly-hpz7-sfc', regrid='r100')
     data = reader.retrieve()
     data_r = reader.regrid(data)
 
@@ -98,7 +98,7 @@ The idea of the regridder is first to generate the weights for the interpolation
 then to use them for each regridding operation.
 The ``Reader`` generates the regridding weights automatically (with CDO) if not already
 existent and stored in a directory specified in the ``config/catalogs/<catalog-name>/machine.yaml`` file
-or set with the ``aqua grids set <path>`` command (see :ref:`aqua-grids`).
+or set with the ``aqua grids path <path>`` command (see :ref:`aqua-grids`).
 If the ``machine.yaml`` is used, a ``default`` argument will be used as path if no machine name match is found.
 
 In other words, weights are computed externally by CDO (an operation that needs to be done only once) and
@@ -161,7 +161,9 @@ The list is available in the ``aqua/core/config/grids/default.yaml`` file.
     an s to the corresponding convention defined above (e.g. ``r100s`` ).
 
 .. note::
-    Inside the ``aqua/core/config/grids`` directory, it is possible to define custom grids that can be used in the regridding process.
+    Custom grids can be defined in a YAML file added with ``aqua grids add <file>``, in the ``custom`` layer of the grids
+    (see :ref:`aqua-layers`), and then used in the regridding process. A grid already defined by AQUA core or by the
+    active project cannot be redefined: give it a new name, or propose the change to AQUA with a pull request.
     Grids supported by CDO can be used directly as target grids. CDO options needed by the target grid (``cdo_options``) are used
     when generating the weights.
 
@@ -211,6 +213,8 @@ Examples
     - **Version**: Not specified
 
 
+.. _vertical-interpolation:
+
 Vertical interpolation
 ^^^^^^^^^^^^^^^^^^^^^^
 
@@ -223,7 +227,8 @@ Users can also change the unit of the vertical coordinate.
 
 .. code-block:: python
 
-    reader = Reader(model="IFS", exp="tco2559-ng5", source="ICMU_atm3d", regrid='r100')
+    reader = Reader(catalog="climatedt-gen2", model="IFS-NEMO-5km", exp="baseline-hist",
+                    source="hourly-hpz7-pl", regrid='r100')
     data = reader.retrieve()
     field = data['u'].isel(time=slice(0,5)).aqua.regrid()
     interp = field.aqua.vertinterp(levels=[830, 835], units='hPa', method='linear')

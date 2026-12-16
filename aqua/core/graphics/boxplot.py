@@ -9,7 +9,7 @@ from matplotlib import colors as mcolors
 from metpy.units import units
 
 from aqua.core.logger import log_configure
-from aqua.core.util import figure_size, to_list, unit_to_latex
+from aqua.core.util import figure_size, legend_above, to_list, unit_to_latex
 
 from .styles import ConfigStyle
 
@@ -162,6 +162,6 @@ def boxplot(
     else:
         ax.set_ylabel("Values (various units)", labelpad=12)
 
-    ax.legend(loc="upper right", fontsize="medium")
+    legend_above(ax)
     ax.grid(True)
     return fig, ax

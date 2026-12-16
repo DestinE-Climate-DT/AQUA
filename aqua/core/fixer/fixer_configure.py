@@ -59,8 +59,8 @@ class FixerConfigure:
         Returns:
             The default fixes dictionary
         """
-        fixes_folder = ConfigContext().get_folder("fixes")
-        fixes_dictionary = load_multi_yaml(fixes_folder)
+        fixes_folders = ConfigContext().get_layered_folders("fixes")
+        fixes_dictionary = load_multi_yaml(fixes_folders, check_duplicates=True)
 
         return fixes_dictionary
 

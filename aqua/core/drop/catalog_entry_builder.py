@@ -77,8 +77,8 @@ class CatalogEntryBuilder:
         """
         Create an entry name for the DROP outputs
         """
-        # Default LRA-100-monthly entry keeps the 'lra-' prefix
-        if self.resolution == "r100" and self.frequency == "monthly":
+        # Default LRA entries (r100/r050 monthly) keep the 'lra-' prefix
+        if self.resolution in ("r100", "r050") and self.frequency == "monthly":
             entry_name = f"lra-{self.resolution}-{self.frequency}"
         else:
             # All other entries drop the 'lra-' prefix

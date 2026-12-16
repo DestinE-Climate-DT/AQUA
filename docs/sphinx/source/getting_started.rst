@@ -3,6 +3,32 @@
 Getting Started
 ===============
 
+Start here
+----------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 55 45
+
+   * - I want to...
+     - Go to
+   * - Install and set up AQUA
+     - :ref:`Installation <installation>`
+   * - See a complete example first
+     - :ref:`Example Use Case <example_use_case>`
+   * - Read data already in a catalog
+     - :doc:`Data Access <reader>`
+   * - Regrid and average data
+     - :ref:`Regridding <regrid>`, :ref:`Other functionalities <other-components>`
+   * - Visualize data
+     - :ref:`Graphics <graphic-tools>`
+   * - Add my own data to a catalog
+     - :ref:`Adding Data <add-data>`
+   * - Run the full analysis on an experiment
+     - :ref:`AQUA Analysis <aqua_analysis>`
+   * - Solve a problem or ask for help
+     - :ref:`Troubleshooting and FAQ <faq>`
+
 Basic Concepts
 --------------
 
@@ -82,13 +108,13 @@ To add a catalog, run the following command:
 
 .. code-block:: bash
 
-    aqua add <catalog>
+    aqua catalog add <catalog>
 
 For example, to add the catalog for ``climatedt-gen2``, run:
 
 .. code-block:: bash
 
-    aqua add climatedt-gen2
+    aqua catalog add climatedt-gen2
 
 This command will copy the catalog folder to the configuration folder. Please notice that will operate fetching the catalog.
 

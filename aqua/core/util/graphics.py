@@ -85,6 +85,45 @@ def grid_figure_size(nrows: int, ncols: int, panel_ratio: float = 5 / 6) -> tupl
     return figure_size(nrows * panel_ratio / ncols)
 
 
+def legend_above(ax, fontsize="medium", ncol=None, **kwargs):
+    """
+    Legend between the title and the box of the axes, in one row or ncol columns, with a smaller text if wider than the axes.
+    Call it after setting the title, in a figure with the constrained layout.
+
+    Args:
+        ax (matplotlib.axes.Axes): Axes with the labelled lines.
+        fontsize (str or float): Font size of the legend before any reduction. Default is "medium".
+        ncol (int): Number of columns, filled row by row. Default is all the entries in one row.
+        **kwargs: Other arguments of Axes.legend, e.g. handlelength.
+    """
+    handles, labels = ax.get_legend_handles_labels()
+    if not labels:  # matplotlib fails on a legend with no columns
+        return
+    fig = ax.figure
+    ncol = ncol or len(labels)
+    # matplotlib fills the columns first: reorder the entries so that they read row by row
+    order = [i for col in range(ncol) for i in range(col, len(labels), ncol)]
+    handles, labels = [handles[i] for i in order], [labels[i] for i in order]
+    kwargs.update(loc="lower center", bbox_to_anchor=(0.5, 1), ncol=ncol, frameon=False)
+
+    # Draw the figure to measure the legend and the axes, with the legend out of the layout,
+    # which would otherwise shrink the axes to fit a legend wider than them
+    legend = ax.legend(handles, labels, fontsize=fontsize, **kwargs)
+    legend.set_in_layout(False)
+    fig.draw_without_rendering()
+    width_ratio = ax.get_window_extent().width / legend.get_window_extent().width
+
+    # A legend wider than the axes gets a text smaller by the same ratio, with a 5% margin
+    # as text widths do not scale exactly with the font size
+    if width_ratio < 1:
+        fontsize = 0.95 * width_ratio * legend.get_texts()[0].get_fontsize()
+    legend = ax.legend(handles, labels, fontsize=fontsize, **kwargs)  # in the layout: room for it also without a title
+
+    # matplotlib does not raise the title above the legend (the title pad is in points, the extents in pixels)
+    legend_top = legend.get_window_extent().y1 - ax.get_window_extent().y1
+    ax.set_title(ax.get_title(), pad=plt.rcParams["axes.titlepad"] + legend_top * 72 / fig.dpi)
+
+
 def plot_box(num_plots=0):
     """
     Evaluate the number of rows and columns for a plot
@@ -346,7 +385,7 @@ def set_ticks(
         data (xr.DataArray): Data to plot.
         fig (matplotlib.figure.Figure): Figure.
         ax (matplotlib.axes._subplots.AxesSubplot): Axes.
-        nticks (tuple): Number of ticks for x and y axes.
+        nticks (tuple): Maximum number of ticks for x and y axes, placed at round values within the data range.
         lon_name (str): Name of the longitude coordinate.
         lat_name (str): Name of the latitude coordinate.
         ticks_rounding (int, optional): Number of digits to round the ticks.
@@ -371,9 +410,9 @@ def set_ticks(
         logger.critical("No longitude coordinate found, setting default values")
         lon_min = -180
         lon_max = 180
-    step = (lon_max - lon_min) / (nxticks - 1)
-    xticks = np.arange(lon_min, lon_max + 1, step)
+    xticks = cticker.LongitudeLocator(nbins=nxticks - 1).tick_values(lon_min, lon_max)
     xticks = ticks_round(ticks=xticks, round_to=ticks_rounding)
+    xticks = xticks[(xticks >= lon_min) & (xticks <= lon_max)]
     logger.debug("Setting longitude ticks to %s", xticks)
     ax.set_xticks(xticks, crs=proj)
     lon_formatter = cticker.LongitudeFormatter()
@@ -394,9 +433,9 @@ def set_ticks(
         logger.critical("No latitude coordinate found, setting default values")
         lat_min = -90
         lat_max = 90
-    step = (lat_max - lat_min) / (nyticks - 1)
-    yticks = np.arange(lat_min, lat_max + 1, step)
+    yticks = cticker.LatitudeLocator(nbins=nyticks - 1).tick_values(lat_min, lat_max)
     yticks = ticks_round(ticks=yticks, round_to=ticks_rounding)
+    yticks = yticks[(yticks >= lat_min) & (yticks <= lat_max)]
     logger.debug("Setting latitude ticks to %s", yticks)
     ax.set_yticks(yticks, crs=proj)
     lat_formatter = cticker.LatitudeFormatter()
@@ -517,6 +556,27 @@ def prettify_levels(vmin: float, vmax: float, nlevels: int) -> np.ndarray:
     levels = np.arange(start, vmax + best_step * 0.5, best_step)
 
     return np.round(levels, decimals=get_decimals(best_step))
+
+
+def prettify_limit(limit: float, nlevels: int = 11) -> float:
+    """
+    Round up a symmetric colorbar limit so that its level boundaries are round numbers.
+
+    Args:
+        limit (float): Positive limit of the colorbar ``[-limit, limit]``.
+        nlevels (int): Number of colorbar levels. Defaults to 11.
+
+    Returns:
+        float: The rounded limit, at most a third larger. Non-positive values are returned unchanged.
+    """
+    if not np.isfinite(limit) or limit <= 0:
+        return limit
+    # The boundaries are multiples of limit / nlevels: round it to a short number.
+    # The tolerance keeps a step that is already round, e.g. 0.06 / 0.01 = 5.999999999999999
+    raw_step = limit / nlevels
+    magnitude = 10 ** np.floor(np.log10(raw_step))
+    step = next(m * magnitude for m in [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10] if m * magnitude >= raw_step * (1 - 1e-9))
+    return float(f"{step * nlevels:.12g}")
 
 
 def get_decimals(step: float) -> int:

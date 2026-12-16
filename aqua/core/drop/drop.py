@@ -221,8 +221,8 @@ class Drop:
         self.configdir = configpath.get_config_dir()
 
         # get default grids
-        _, grids_path = configpath.get_reader_folders()
-        self.default_grids = load_yaml(os.path.join(grids_path, "default.yaml"))
+        core_grids = configpath.get_layered_folders("grids")[0]
+        self.default_grids = load_yaml(os.path.join(core_grids, "default.yaml"))
 
         # add the performance report
         self.performance_reporting = performance_reporting
@@ -461,6 +461,9 @@ class Drop:
         """ "
         Define the source grid name based on the resolution
         """
+        lonlat_grid = f"lon-lat-{self.resolution}"
+        if self.region is None and lonlat_grid in self.default_grids["grids"]:
+            return lonlat_grid
         if self.resolution in self.default_grids:
             return "lon-lat"
         if self.resolution == "native":

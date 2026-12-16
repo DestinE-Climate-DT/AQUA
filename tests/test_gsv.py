@@ -2,8 +2,10 @@ import pytest
 import xarray as xr
 from dask.distributed import Client, LocalCluster
 from utils_tests import LOGLEVEL
+from utils_tests.polytope import polytope_retrieve
 
 from aqua import Reader
+from aqua.core.backend.backend_factory import BackendFactory
 from aqua.core.configurer import ConfigContext
 from aqua.core.intake_drivers.fdb.openers import open_gsv
 from aqua.core.intake_drivers.fdb.openers.gsv_source import GSVSource, gsv_available
@@ -331,62 +333,78 @@ class TestGsv:
         assert data.tcc.isel(time=-1).values.mean() == pytest.approx(66.79689864974151)
 
     @pytest.mark.polytope
-    def test_reader_polytope(self) -> None:
+    @pytest.mark.parametrize(
+        "model, exp, bridge",
+        [
+            ("IFS-FESOM-10km", "story-nudging-cont", "mn5"),
+            ("IFS-FESOM-10km", "story-nudging-Tplus2K", "mn5"),
+            ("IFS-NEMO-5km", "projections-ssp370", "mn5"),
+            ("IFS-FESOM-5km", "baseline-hist", None),
+        ],
+    )
+    def test_polytope_databridge_routing(self, model, exp, bridge) -> None:
         """
-        Reading from a remote databridge using polytope
+        The catalog 'machine' sets the polytope databridge (none: polytope default, lumi); offline, no bridge contacted
         """
-
-        reader = Reader(
+        factory = BackendFactory(
+            configurer=ConfigContext(),
             catalog="climatedt-gen2",
-            model="IFS-NEMO-5km",
-            exp="projections-ssp370",
+            model=model,
+            exp=exp,
             source="hourly-hpz7-sfc",
-            startdate="20210101T0000",
-            enddate="20210101T2300",
             loglevel=LOGLEVEL,
-            engine="polytope",
+        )
+        factory.select_backend()
+        backend = factory.create_backend(engine="polytope", loglevel=LOGLEVEL)
+        if bridge is None:
+            assert "databridge" not in backend.kwargs
+        else:
+            assert "databridge" in backend.kwargs
+            # the catalog 'machine' may be uppercase (e.g. 'MN5')
+            assert backend.kwargs["databridge"].lower() == bridge
+
+    @pytest.mark.polytope
+    def test_reader_polytope(self, record_property) -> None:
+        """
+        Reading SSP370 from a remote databridge using polytope, from MN5 (IFS-NEMO) or else from LUMI (IFS-FESOM)
+        """
+        # Mean of 2t at 2021-01-01T01 on each bridge
+        expected = {"mn5": 285.1543, "lumi": 285.65736850549}
+        ssp370 = {
+            "catalog": "climatedt-gen2",
+            "exp": "projections-ssp370",
+            "startdate": "20210101T0000",
+            "enddate": "20210101T2300",
+        }
+        bridge, _, data = polytope_retrieve(
+            [("mn5", {**ssp370, "model": "IFS-NEMO-5km"}), ("lumi", {**ssp370, "model": "IFS-FESOM-5km"})],
+            var="2t",
+            source="hourly-hpz7-sfc",
+            loglevel=LOGLEVEL,
             chunks="h",
         )
-        data = reader.retrieve(var="2t")
-        assert data.isel(time=1)["2t"].mean().values == pytest.approx(285.1543)
+        record_property("databridge", bridge)
+        assert data.isel(time=1)["2t"].mean().values == pytest.approx(expected[bridge])
 
     @pytest.mark.polytope
-    def test_reader_stac_polytope(self) -> None:
+    def test_reader_polytope_default_dates(self, record_property) -> None:
         """
-        Reading from a remote databridge using polytope
+        Reading from polytope without dates (MN5, or else LUMI): dates come from the catalog
         """
-        reader = Reader(
-            catalog="climatedt-gen2",
-            model="IFS-FESOM-10km",
-            exp="story-nudging-Tplus2K",
+        # Mean of 2t at time index 20, counted from the first date of the data (MN5: 2017-01-01, LUMI: 1990-01-01)
+        expected = {"mn5": 286.9244, "lumi": 285.4475366633851}
+        bridge, _, data = polytope_retrieve(
+            [
+                ("mn5", {"catalog": "climatedt-gen2", "model": "IFS-FESOM-10km", "exp": "story-nudging-Tplus2K"}),
+                ("lumi", {"catalog": "climatedt-gen2", "model": "IFS-FESOM-5km", "exp": "baseline-hist"}),
+            ],
+            var="2t",
             source="hourly-hpz7-sfc",
             loglevel=LOGLEVEL,
-            engine="polytope",
             areas=False,
         )
-        data = reader.retrieve(var="2t")
-        assert data.isel(time=20)["2t"].mean().values == pytest.approx(286.9244)
-
-    @pytest.mark.polytope
-    def test_reader_polytope_mn5(self) -> None:
-        """
-        Reading from mn5 databridge using polytope
-        """
-        reader = Reader(
-            catalog="climatedt-gen2",
-            model="IFS-NEMO-5km",
-            exp="baseline-hist",
-            source="hourly-hpz7-sfc",
-            startdate="19900101T0000",
-            enddate="19910101T0025",
-            loglevel=LOGLEVEL,
-            engine="polytope",
-            areas=False,
-        )
-        data = reader.retrieve(var="2t")
-        assert "databridge" in reader.backend.kwargs
-        assert reader.backend.kwargs["databridge"] == "mn5"
-        assert data.isel(time=20)["2t"].values[0] == pytest.approx(301.0878448486328)
+        record_property("databridge", bridge)
+        assert data.isel(time=20)["2t"].mean().values == pytest.approx(expected[bridge])
 
     def test_fdb_from_file(self) -> None:
         """

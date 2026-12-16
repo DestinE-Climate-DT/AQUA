@@ -5,9 +5,57 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
-Unreleased in the current development version (target v1.2.5):
+Unreleased in the current development version (target v1.3.1):
 
 Complete list:
+- DROP: r050 is a default LRA resolution `lra-r050-monthly`. New global r050 and r100 entries use the `lon-lat-r050`/`lon-lat-r100` grid files from aqua-dvc (#3457)
+
+## [v1.3.0]
+
+ClimateDT workflow modification (console API changes and plugins, see `aqua --help` and the new Projects page of the documentation):
+- Console commands are noun-first: `aqua add`, `remove`, `set`, `avail`, `update -c` and `grids set` become `aqua catalog add|remove|set|list|update` and `aqua grids|fixes|styles add|remove|path`.
+- `config-aqua.yaml` has a new `project` key (installed projects, the active one first): grids, fixes and styles are read in layers (`core`, active project, `custom`). Old installations must be created again with `aqua install`.
+- Plugins must declare `get_install_dirs()` with contract v2 (`project`, `exclusive`, `shared` keys); `tools` and `templates` are no longer per project (`~/.aqua/tools/<tool>`, `~/.aqua/templates/<dir>`).
+- `aqua analysis` and `aqua push` read the configuration of the active project, selectable with `AQUA_PROJECT`.
+
+Main changes:
+- Project support: a project is a package shipping configuration files and extra features, managed with `aqua project add|set|list|update|remove`; `aqua check` validates the installation
+- Noun-first console (`aqua catalog|project|grids|fixes|styles <verb>`); grids, fixes and styles are read in layers (`core`, project, `custom`) and core entries cannot be overridden locally
+- Installations made before AQUA 1.3 must be recreated with `aqua install` (see the migration table in the console documentation)
+- New `lon-lat-r100-skipna` grid, regridding to HEALPix target grids, grid paths with the Jinja `{{ zoom }}` syntax and `source_grid_name` resolved with the intake parameters
+- New fixers: `cmor-to-eccodes`, `ERA5-healpix`, `JRA3Q-healpix`, `MERRA2-healpix`
+- Graphics: ClimateDT fonts, centralized legend, boxplot legend in one row, round longitude/latitude ticks, symmetric colorbar limits from the 99th percentile, new `plot_seasonalcycle_difference`
+- DROP Zarr output sharded to match the read chunks
+- CI: daily issue with the errors of the latest analysis run, conda relock on the selected branch, polytope tests falling back to the LUMI data bridge
+- Notebooks refreshed and contributing guidelines for small, reviewable pull requests
+
+Complete list:
+- Graphics: bold ClimateDT fonts (#3470)
+- Graphics: centralized legend (#3462)
+- Allow eight core defaults to be overridden through the optional `defaults` section in `config-aqua.yaml` (#3397).
+- Docs: table of the `Reader` methods in the Reader class page, ClimateDT naming rules in the Climate-DT data access page and examples updated to `climatedt-gen2` (#3453)
+- Projects: a project is a package shipping configuration files and extra features, selected with `aqua project add|set|list|update|remove`, `aqua check` validates the installation and `ConfigContext.project` gives the active one (#3409, #3410, #3412, #3414, #3416, #3418)
+- Console: Grids, fixes and styles are read in layers (core, project and custom) and an entry defined twice is an error; files added with `aqua grids|fixes|styles add` go to the `custom` layer and survive updates (#3414, #3447)
+- Console: Console verbs behave the same for catalogs and projects: a name already installed is refused (#3414)
+- `aqua update` and `aqua project update` replace the installed folders as core does: a file not shipped by the package is removed after a warning, only links are kept; `aqua project add diagnostics` is refused, use `aqua install -d` (#3414)
+- Upgrading: an installation made before projects must be recreated with `aqua install`; save your own grids, fixes and styles first and add them back with `aqua grids|fixes|styles add` (#3414)
+- An entry defined by AQUA core (grid or fix) cannot be overridden locally, also by `aqua grids build`: use a new name, or propose the change to core with a pull request (#3414)
+- `aqua install` installs only core and `aqua-diagnostics`; other projects are added with `aqua project add` (#3416)
+- The `reader.fixer` and `reader.regrid` keys of `config-aqua.yaml` are removed (#3447)
+- Files moved in `~/.aqua`: `grids`, `fixes` and `styles` have `core`, `<project>` and `custom` subfolders, `tools/<tool>` is no longer per project and the analysis templates are in `templates/analysis` (#3414)
+- Catalogs: the first one listed is the default, used when a model-experiment-source is in more catalogs; `aqua catalog add` makes the new one the default, `aqua catalog update` keeps the installed one if the download fails (#3414)
+- `aqua check` validates the installation; `aqua update` stops before any change if the package of an installed project is missing; `aqua grids|fixes|styles add` exits 1 on a file that cannot be added (#3412, #3414)
+- Installations that predate project support are refused by `aqua update` and the project verbs, with a message asking to run `aqua install` (#3414)
+- Notebooks refreshed to the current AQUA version (#3449)
+- CI: a manually launched conda relock relocks the branch selected in the Actions tab instead of always `main` (#3419)
+- Tests: polytope tests fall back from the MN5 to the LUMI data bridge when one is unavailable (#3465)
+- New `lon-lat-r100-skipna` grid: skipna regridding of r100 data from the grid file, without reading the data (#3458)
+- CI: daily workflow opening or updating an issue with the errors of the latest AQUA analysis run (#3434)
+- Docs: "Start here" link table at the top of the Getting Started page (#3444)
+- Graphics: boxplot legend in one row between the title and the boxes, with a smaller text when wider than the axes (#3442)
+- Graphics: implementation of the official ClimateDT font (#3440)
+- Single maps with symmetric colorbar take vmin/vmax from the 99th percentile (#3435)
+- Graphics: longitude and latitude ticks at round values (#3426)
 - New `cmor-to-eccodes` fixer for CMOR variables needing sign or unit changes, and fixes to the eccodes convention (#3422)
 - New pure `pystac` backend: `Reader(url=...)` opens an asset of a STAC catalog, collection or item with xarray, selected with `collection`/`item`/`asset` or with `stac_path` (list of child/item ids ending with the asset key); the STAC ids are stored as `AQUA_catalog`/`AQUA_model`/`AQUA_exp`/`AQUA_source`. `model`/`exp`/`source`/`catalog` given with `path` are now stored as `AQUA_*` labels instead of being ignored (behaviour change); area/weight filenames of STAC data hash the href of the selected asset; `xarray_engine` overrides the asset engine and no longer clashes with the factory default for `path`; `Reader` chunks override the asset `xarray:open_kwargs`, `xarray:storage_options` are dropped for engines not accepting them, and the STAC tree is read once per `Reader`; `url` together with `path` raises a `ValueError`. `pystac` added as dependency and `conda-linux-64.lock` relocked (#3164)
 - Field statistics work with single precision coordinates: the area alignment tolerance follows the coordinate precision (#3421)
