@@ -4,7 +4,7 @@ Installation
 ============
 
 In this section we will provide a step-by-step guide to install the Python package ``aqua-core``.
-AQUA is developed and tested with Python 3.14 and it supports Python>=3.12,<3.16.
+AQUA is developed and tested with Python 3.15 and it supports Python>=3.12,<3.16.
 
 .. note ::
 
