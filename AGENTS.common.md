@@ -110,6 +110,11 @@ Catalog → Reader → Fixer → DataModel → Regridder → Statistics → Outp
 - **Backward compatibility**: new parameters must have defaults so existing call sites keep working
 - **Coding rules**: follow [Preferred Tools and Coding Rules](#preferred-tools-and-coding-rules) for paths, dates, logging, imports and type hints
 
+- **Start-up time and the CLI**: the `aqua` command must start fast. `import aqua`, `aqua --version`, `aqua --help` and the light console commands (`catalog`, `grids`, `check`, ...) must not import `Reader`, `Drop`, the graphics, `dask.array` or the heavy libraries; they are loaded by the command that needs them.
+  - Code in `aqua/__init__.py`, `aqua/core/__init__.py`, `aqua/core/console/`, the accessor and `aqua/core/util/` is on the import path of every command: new module-level imports there need `__lazy_modules__` or a good reason.
+  - When a change touches that code, or adds a module-level import of a heavy library anywhere, measure before and after on the same machine, Python version and environment, and report both numbers in the pull request: `python -X importtime -c "import aqua" 2> imports.txt` (find the heavy imports in the cumulative column), plus the median of several runs of `aqua --version` and `python -c "import aqua"`. Do not regress them without saying why. On Python 3.15 the reference is about 0.5 s for `import aqua` and 0.7 s for `aqua --version`, against about 2.7 s without lazy imports.
+  - Keep `tests/test_lazy_imports.py` passing: it checks that `import aqua` and the console import do not load `Reader`, the graphics or the heavy libraries.
+
 ---
 
 ## Intake Usage Rules
@@ -215,6 +220,10 @@ These rules apply to new and modified code. Existing code that does not follow t
   - an optional dependency, inside `try/except ImportError` (e.g. `gsv`, `polytope`, `z3fdb`);
   - type-checking-only imports under `if TYPE_CHECKING:`;
   - breaking an import cycle, with a comment saying which.
+- **Lazy imports (PEP 810, Python >= 3.15)**: never move an import into a function to make start-up faster. List the modules that are not needed when the module is imported in a module-level `__lazy_modules__ = [...]`, placed before the imports. It is a plain list, ignored by Python < 3.15, so it is safe on all supported versions (the `lazy import` syntax is not: it is a SyntaxError before 3.15).
+  - The names must be exact: `matplotlib.pyplot` does not cover `matplotlib`, and the other way round; list each imported module (for `from x import y` list `x`).
+  - Do it for heavy third-party libraries (`smmregrid`, `matplotlib`, `cartopy`, `scipy`, `metpy`, `zarr`, `seaborn`, ...) and for AQUA modules that the importing module only uses inside functions (e.g. `aqua.core.reader`, `aqua.core.graphics`).
+  - Lazy imports do not apply inside `try`/`with` blocks, to `import *`, nor to names used at import time (decorators, class bodies, annotations, defaults): those stay eager, so do not list them.
 - **Type hints are optional**. When used, write built-in generics and PEP 604 unions (`list[str]`, `dict[str, int]`, `str | None`); do not use `typing.Optional`, `Union`, `List` or `Dict`.
 
 ---
@@ -270,5 +279,6 @@ def method(self, arg1, arg2=None):
 - [ ] Semantic data transforms call `log_history()` and preserve `AQUA_*` attrs
 - [ ] xarray outputs for AQUA chaining are bound to their Reader (`_bind_reader` or `_preserve_reader_binding`) without changing the global default
 - [ ] Operations remain lazy until write/output boundaries
+- [ ] New imports follow the lazy import rules, and the speed of `import aqua` and `aqua --version` is reported if the import path of the CLI changed
 - [ ] No new dependency added unless explicitly requested
 - [ ] Public API changes have a CHANGELOG entry (citing only the PR, not the issue) and new parameters have defaults
