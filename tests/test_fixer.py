@@ -131,6 +131,20 @@ def test_fixer_stat_varname_undefined():
 
 
 @pytest.mark.aqua
+def test_fixer_stat_varname_convention_name(monkeypatch):
+    """The name comes from the convention even if the eccodes shortName differs"""
+
+    fixer = Fixer(fixer_name="IFS-default", loglevel=LOGLEVEL)
+    monkeypatch.setattr(
+        fixer, "_get_variables_grib_attributes", lambda _: ({"paramId": "237167", "shortName": "mx2t"}, "mx2t")
+    )
+    newname, attributes = fixer.get_stat_varname("2t", "max")
+    assert newname == "max_2t"
+    assert attributes["shortName"] == "max_2t"
+    assert attributes["paramId"] == "237167"
+
+
+@pytest.mark.aqua
 def test_fixer_stat_varname_no_grib():
     """New name without a grib id: only the attributes from the fixes, units dropped"""
 

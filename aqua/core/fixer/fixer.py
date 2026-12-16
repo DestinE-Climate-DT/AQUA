@@ -422,7 +422,10 @@ class Fixer:
         newfix = varfixes.get(newname, {})
         grib = newfix.get("grib")
         if isinstance(grib, int) and not isinstance(grib, bool):
-            attributes, newname = self._get_variables_grib_attributes(f"var{grib}")
+            # the name is the one of the convention, not the eccodes shortName, so that the names
+            # of the output files do not depend on the installed eccodes version
+            attributes, _ = self._get_variables_grib_attributes(f"var{grib}")
+            attributes["shortName"] = newname
         else:
             attributes = {}
         attributes.update(newfix.get("attributes", {}))

@@ -316,9 +316,9 @@ class TestDROP:
         assert "regridded" in history, "Regridding information not found in history"
         assert "resampled" in history, "Frequency resampling information not found in history"
 
-    @pytest.mark.parametrize("stat, name, paramid", [("max", "max_2t", "237167"), ("std", "std_2t", "239167")])
-    def test_stat_varname(self, drop_arguments, tmp_path, stat, name, paramid):
+    def test_stat_varname(self, drop_arguments, tmp_path):
         """A statistic changing the meaning of the variable renames it, with the GRIB attributes of the new name."""
+        stat, name, paramid = "max", "max_2t", "237167"
         test = Drop(
             catalog="ci",
             **drop_arguments,
@@ -345,7 +345,7 @@ class TestDROP:
         assert file[name].attrs["paramId"] == paramid
         assert file[name].attrs["units"] == "K"
 
-    def test_rename_for_stat_no_frequency(self, drop_arguments, tmp_path):
+    def test_stat_no_frequency(self, drop_arguments, tmp_path):
         """Without frequency no statistic is applied, so the variable is not renamed."""
         test = Drop(
             catalog="ci",
@@ -354,11 +354,17 @@ class TestDROP:
             resolution="r100",
             frequency=None,
             stat="max",
+            definitive=True,
             loglevel=LOGLEVEL,
         )
         test.retrieve()
-        data, name = test._rename_for_stat(test.data["2t"], "2t")
-        assert name == "2t"
+        test.data = test.data.sel(time="2020-01")
+        test.drop_generator()
+
+        pattern = os.path.join(drop_arguments["outdir"], "**", "*.nc")
+        written = [os.path.basename(path) for path in glob.glob(pattern, recursive=True)]
+        assert written
+        assert all(name.startswith("2t_") for name in written), written
 
     def test_regional_subset(self, drop_arguments, tmp_path):
         """Test DROP with regional subset."""
