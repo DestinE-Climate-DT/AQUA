@@ -1,6 +1,7 @@
 """The main AQUA Reader class"""
 
 # import intake_esm
+__lazy_modules__ = ["metpy.units", "smmregrid"]
 import xarray as xr
 from metpy.units import units
 from smmregrid import GridInspector

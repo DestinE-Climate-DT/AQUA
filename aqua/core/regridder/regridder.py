@@ -1,5 +1,6 @@
 """New Regrid class independent from the Reader"""
 
+__lazy_modules__ = ["smmregrid"]
 import os
 from tempfile import TemporaryDirectory
 

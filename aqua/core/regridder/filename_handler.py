@@ -1,5 +1,6 @@
 """Filename generation for regridding areas and weights."""
 
+__lazy_modules__ = ["smmregrid.util"]
 import os
 import re
 

@@ -1,5 +1,6 @@
 """Class to load the choosen style for graphical utilities."""
 
+__lazy_modules__ = ["matplotlib", "matplotlib.pyplot"]
 import glob
 import os
 

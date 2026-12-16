@@ -1,5 +1,6 @@
 """Module for aqua grid build"""
 
+__lazy_modules__ = ["smmregrid"]
 import os
 from typing import Any, Optional
 
