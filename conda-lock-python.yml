@@ -1,6 +1,0 @@
-# Extra spec used only by the relock workflow (conda-relock.yml): the lock file is solved for this Python.
-# environment.yml keeps the wider range supported for users.
-channels:
-  - conda-forge
-dependencies:
-  - python=3.15
