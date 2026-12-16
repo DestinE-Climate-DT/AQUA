@@ -345,6 +345,21 @@ class TestDROP:
         assert file[name].attrs["paramId"] == paramid
         assert file[name].attrs["units"] == "K"
 
+    def test_rename_for_stat_no_frequency(self, drop_arguments, tmp_path):
+        """Without frequency no statistic is applied, so the variable is not renamed."""
+        test = Drop(
+            catalog="ci",
+            **drop_arguments,
+            tmpdir=str(tmp_path),
+            resolution="r100",
+            frequency=None,
+            stat="max",
+            loglevel=LOGLEVEL,
+        )
+        test.retrieve()
+        data, name = test._rename_for_stat(test.data["2t"], "2t")
+        assert name == "2t"
+
     def test_regional_subset(self, drop_arguments, tmp_path):
         """Test DROP with regional subset."""
         region = {"name": "europe", "lon": [-10, 30], "lat": [35, 70]}

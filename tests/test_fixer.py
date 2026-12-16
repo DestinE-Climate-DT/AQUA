@@ -131,6 +131,22 @@ def test_fixer_stat_varname_undefined():
 
 
 @pytest.mark.aqua
+def test_fixer_stat_varname_no_grib():
+    """New name without a grib id: only the attributes from the fixes, units dropped"""
+
+    fixer = Fixer(fixer_name="IFS-default", loglevel=LOGLEVEL)
+    fixer.fixes = {
+        "vars": {
+            "foo": {"stats": {"max": "max_foo"}},
+            "max_foo": {"attributes": {"long_name": "Max foo", "units": "K"}},
+        }
+    }
+    newname, attributes = fixer.get_stat_varname("foo", "max")
+    assert newname == "max_foo"
+    assert attributes == {"long_name": "Max foo"}
+
+
+@pytest.mark.aqua
 def test_fixer_ifs_disable():
     """Check with fixer_name: False method"""
 
