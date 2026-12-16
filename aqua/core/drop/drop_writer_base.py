@@ -5,6 +5,7 @@ Abstract base class implementing the Template Method pattern for
 NetCDF and Zarr writers. Contains common logic for writing climate data chunks.
 """
 
+__lazy_modules__ = ["smmregrid"]
 import glob
 import os
 import shutil
