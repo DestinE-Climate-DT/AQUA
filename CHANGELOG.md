@@ -27,7 +27,7 @@ Main changes:
 - Notebooks refreshed and contributing guidelines for small, reviewable pull requests
 
 Complete list:
-- Fix: `aqua push --rsync` works with the macOS system `rsync` (#3468)
+- Fix: `aqua push --rsync` works with the macOS system `rsync` (#3487)
 - Tests: `aqua push --rsync` is tested with the real `rsync` on a local target (#3469)
 - Graphics: bold ClimateDT fonts (#3470)
 - Graphics: centralized legend (#3462)
