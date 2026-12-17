@@ -90,6 +90,8 @@ Each variable is defined by a block with the following keys:
   The fixer will look for the variable in the source and will rename it to the target name.
 - **grib**: the GRIB2 code of the target variable. This is used to retrieve the metadata from the eccodes tables.
   This is also used to set the target units and trigger possible units conversion.
+- **stats**: an optional dictionary mapping a time statistic (``max``, ``min``, ``std``) to the name of the variable after that statistic
+  (e.g. ``max: max_2t``). It is used by DROP to rename the output; the new name must be defined as a variable too.
 
 .. warning::
 
