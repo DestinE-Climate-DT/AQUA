@@ -11,7 +11,7 @@ ClimateDT workflow modifications:
 - DROP writes `max`, `min` and `std` outputs under the renamed variable (e.g. `max_2t`): existing archives of these statistics must be regenerated or their old files removed (#3452).
 
 Complete list:
-- FldStat: `areasum` no longer counts the NaN cells of a masked field or the cells outside the area selection (#XXXX)
+- FldStat: `areasum` no longer counts the NaN cells of a masked field or the cells outside the area selection (#3486)
 - DROP: r050 is a default LRA resolution `lra-r050-monthly`. New global r050 and r100 entries use the `lon-lat-r050`/`lon-lat-r100` grid files from aqua-dvc (#3457)
 
 ## [v1.3.0]
