@@ -5,6 +5,7 @@
 AQUA CLI wrapper for the FDB catalog generator.
 """
 
+__lazy_modules__ = ["aqua"]
 import argparse
 import sys
 

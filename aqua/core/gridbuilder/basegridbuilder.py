@@ -1,5 +1,6 @@
 """This module base class for grid type builders and its extensions."""
 
+__lazy_modules__ = ["smmregrid"]
 import os
 from tempfile import TemporaryDirectory
 from typing import Dict, Optional

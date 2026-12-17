@@ -54,7 +54,7 @@ jobs:
     uses: ./.github/workflows/aqua-test-reusable.yml
     with:
       platform: ${{ matrix.platform }}
-      python-version: '3.14'
+      python-version: '3.15'
       pytest-markers: ${{ matrix.markers }}
       enable-parallel: true
       enable-coverage: false

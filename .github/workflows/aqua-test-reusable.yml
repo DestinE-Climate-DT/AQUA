@@ -90,7 +90,7 @@ defaults:
 
 jobs:
   aqua_test:
-    # Keeps the name of the former Python matrix: 'aqua-tests / aqua_test (3.14)' is a required check
+    # Keeps the name of the former Python matrix: 'aqua-tests / aqua_test (3.15)' is a required check (aqua.yml)
     name: aqua_test (${{ inputs.python-version }})
     runs-on: ${{ inputs.platform }}
     continue-on-error: false

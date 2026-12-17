@@ -1,3 +1,4 @@
+__lazy_modules__ = ["matplotlib", "matplotlib.pyplot", "metpy.units", "seaborn"]
 import textwrap
 
 import matplotlib.pyplot as plt
