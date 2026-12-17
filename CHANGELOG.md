@@ -6,6 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 ## [Unreleased]
 
 Unreleased in the current development version (target v1.3.1):
+- `Trender` rechunks dask data before the polynomial fit, so trends of sources with large chunks (e.g. DROP LRA) no longer exhaust dask workers' memory (#3488)
 
 ClimateDT workflow modifications:
 - DROP writes `max`, `min` and `std` outputs under the renamed variable (e.g. `max_2t`): existing archives of these statistics must be regenerated or their old files removed (#3452).

@@ -89,7 +89,7 @@ class Trender:
         Returns:
             DataArray or Dataset: Coefficients of the polynomial fit adjusted to the input data.
         """
-        coeffs = data.polyfit(dim=dim, deg=degree, skipna=skipna)
+        coeffs = self._polyfit(data, dim=dim, degree=degree, skipna=skipna)
 
         # keep consistency with datasets
         # coeffs.rename_vars({"polyfit_coefficients": data.name})
@@ -125,6 +125,14 @@ class Trender:
             coeffs = coeffs * factor_da
 
         return coeffs.polyfit_coefficients
+
+    def _polyfit(self, data: xr.DataArray, dim: str, degree: int, skipna: bool) -> xr.Dataset:
+        """Polynomial fit along dim, with dim in a single chunk and the other dimensions split by dask."""
+        # polyfit merges all the chunks of dim and keeps the others: with chunks spanning the whole
+        # horizontal grid (e.g. DROP zarr) the merged chunks can exceed the memory of a dask worker
+        if data.chunks:
+            data = data.chunk({d: -1 if d == dim else "auto" for d in data.dims})
+        return data.polyfit(dim=dim, deg=degree, skipna=skipna)
 
     def _apply_trend_or_detrend(self, data, func, dim, degree, skipna, **kwargs):
         """
@@ -162,7 +170,7 @@ class Trender:
             DataArray: Trend component.
 
         """
-        coeffs = data.polyfit(dim=dim, deg=degree, skipna=skipna)
+        coeffs = self._polyfit(data, dim=dim, degree=degree, skipna=skipna)
         return xr.polyval(data[dim], coeffs.polyfit_coefficients)
 
     def _detrend(self, data: xr.DataArray, dim: str, degree: int, skipna: bool) -> xr.DataArray:
