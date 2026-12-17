@@ -6,6 +6,12 @@ from .default import _load_defaults
 
 _load_defaults()
 
+# PEP 810: the public names are bound when first used (ignored by Python < 3.15)
+__lazy_modules__ = [
+    "aqua.core.graphics", "aqua.core.catgen", "aqua.core.drop", "aqua.core.reader", "aqua.core.regridder",
+    "aqua.core.gridbuilder", "aqua.core.fldstat", "aqua.core.fixer",
+]
+
 from .graphics import plot_single_map, plot_maps, plot_single_map_diff, plot_timeseries
 from .graphics import plot_hovmoller
 from .graphics import plot_lat_lon_profiles, plot_seasonal_lat_lon_profiles

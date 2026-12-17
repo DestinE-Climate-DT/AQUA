@@ -1,3 +1,4 @@
+__lazy_modules__ = ["metpy.units"]
 import os
 
 import xarray as xr

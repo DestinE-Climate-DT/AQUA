@@ -1,5 +1,6 @@
 """AQUA class for field statitics"""
 
+__lazy_modules__ = ["smmregrid"]
 import numpy as np
 import regionmask
 import xarray as xr

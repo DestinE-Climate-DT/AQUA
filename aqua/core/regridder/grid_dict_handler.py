@@ -1,5 +1,6 @@
 """Basic grid dictionary handling."""
 
+__lazy_modules__ = ["smmregrid"]
 from smmregrid import CdoGrid
 
 from aqua.core.default import DEFAULT_GRID_DATA

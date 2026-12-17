@@ -1,3 +1,4 @@
+__lazy_modules__ = ["smmregrid"]
 from abc import ABC, abstractmethod
 
 import dask.array as da

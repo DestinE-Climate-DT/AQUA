@@ -7,6 +7,7 @@ Functionality can be controlled through CLI options and
 a configuration yaml file.
 """
 
+__lazy_modules__ = ["aqua"]
 import argparse
 import sys
 

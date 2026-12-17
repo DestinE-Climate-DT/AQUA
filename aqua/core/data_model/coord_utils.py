@@ -1,5 +1,6 @@
 """Utility functions for coordinate handling and data model loading."""
 
+__lazy_modules__ = ["metpy.units"]
 import os
 from functools import cache
 
