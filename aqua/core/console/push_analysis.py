@@ -114,9 +114,10 @@ def _get_experiments_file(workspace, bucket, rsync_target, client, logger, logle
     destination = os.path.join(workspace, "content", "experiments.yaml")
     os.makedirs(os.path.dirname(destination), exist_ok=True)
     if rsync_target:
+        # Into the directory: for an absent file the macOS openrsync creates a directory at a file destination.
         result = _rsync(
             f"{rsync_target}/content/experiments.yaml",
-            destination,
+            os.path.dirname(destination),
             logger=logger,
             check=False,
         )
@@ -134,13 +135,17 @@ def _publish(workspace, experiment, formats, bucket, rsync_target, client, logge
     """Publish the merged index and the selected experiment's figures."""
     index = os.path.join(workspace, "content", "experiments.yaml")
     if rsync_target:
+        # Modes travel with the files (rsync -a): --chmod=D775,F664 is not understood by the macOS openrsync.
+        for root, _, files in os.walk(os.path.join(workspace, "content")):
+            os.chmod(root, 0o775)
+            for name in files:
+                os.chmod(os.path.join(root, name), 0o664)
         for fmt in formats:
             relative = f"content/{fmt}/{experiment}/"
             logger.info("Transferring %s figures to %s/%s", fmt, rsync_target, relative)
             # --relative recreates the content/format/experiment path at the remote root.
             _rsync(
                 "--relative",
-                "--chmod=D775,F664",
                 relative,
                 f"{rsync_target}/",
                 logger=logger,
