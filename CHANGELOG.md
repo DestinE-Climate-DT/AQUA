@@ -7,6 +7,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 Unreleased in the current development version (target v1.3.1):
 
+ClimateDT workflow modifications:
+- DROP writes `max`, `min` and `std` outputs under the renamed variable (e.g. `max_2t`): existing archives of these statistics must be regenerated or their old files removed (#3452).
+
 Complete list:
 - DROP: r050 is a default LRA resolution `lra-r050-monthly`. New global r050 and r100 entries use the `lon-lat-r050`/`lon-lat-r100` grid files from aqua-dvc (#3457)
 
@@ -51,6 +54,7 @@ Complete list:
 - Tests: polytope tests fall back from the MN5 to the LUMI data bridge when one is unavailable (#3465)
 - New `lon-lat-r100-skipna` grid: skipna regridding of r100 data from the grid file, without reading the data (#3458)
 - CI: daily workflow opening or updating an issue with the errors of the latest AQUA analysis run (#3434)
+- DROP renames variables after `max`, `min` and `std` statistics (e.g. `2t` becomes `max_2t`) following the eccodes convention (#3452)
 - Docs: "Start here" link table at the top of the Getting Started page (#3444)
 - Graphics: boxplot legend in one row between the title and the boxes, with a smaller text when wider than the axes (#3442)
 - Graphics: implementation of the official ClimateDT font (#3440)

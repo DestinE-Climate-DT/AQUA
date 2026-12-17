@@ -37,6 +37,10 @@ convention_name:
           - t2m
           - tg # E-OBS
         grib: 167
+        stats: # names of the variable after a time statistic computed by DROP
+          max: max_2t
+          min: min_2t
+          std: std_2t
       max_2t: # Time-maximum 2 metre temperature
         source:
           - 237167 # original GRIB2 code
@@ -59,6 +63,11 @@ convention_name:
           - tn # E-OBS
           - tasmin # cmor
         grib: 238167
+      std_2t: # Time-standard deviation 2 metre temperature
+        source:
+          - 239167 # original GRIB2 code
+          - std_2t
+        grib: 239167
       10si: # 10 metre wind speed
         source:
           - 207 # original GRIB2 code
@@ -531,6 +540,29 @@ convention_name:
           - precipitation # GPM IMERG V07, MSWEP
           - pr # cmor
         grib: 260048
+        stats: # names of the variable after a time statistic computed by DROP
+          max: max_tprate
+          min: min_tprate
+          std: std_tprate
+      max_tprate: # Time-maximum total precipitation rate
+        source:
+          - 237055 # original GRIB2 code
+          - 228226 # mxtpr
+          - max_tprate
+          - mxtpr # legacy eccodes
+        grib: 237055
+      min_tprate: # Time-minimum total precipitation rate
+        source:
+          - 238055 # original GRIB2 code
+          - 228227 # mntpr
+          - min_tprate
+          - mntpr # legacy eccodes
+        grib: 238055
+      std_tprate: # Time-standard deviation total precipitation rate
+        source:
+          - 239055 # original GRIB2 code
+          - std_tprate
+        grib: 239055
       tsrwe: # Total snowfall rate water equivalent
         source:
           - 260049
