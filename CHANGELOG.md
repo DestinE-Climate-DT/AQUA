@@ -6,6 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 ## [Unreleased]
 
 Unreleased in the current development version (target v1.3.1):
+- Tests: `aqua push --rsync` is tested with the real `rsync` on a local target (#3469)
 
 ClimateDT workflow modifications:
 - DROP writes `max`, `min` and `std` outputs under the renamed variable (e.g. `max_2t`): existing archives of these statistics must be regenerated or their old files removed (#3452).
