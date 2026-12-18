@@ -58,8 +58,7 @@ class InstallMixin:
                 configfile = None
             if configfile and os.path.exists(configfile):
                 self.logger.error(
-                    "AQUA configuration found at %s but failed to load. "
-                    "A configured catalog might be missing or corrupted.",
+                    "AQUA configuration found at %s but failed to load. A configured catalog might be missing or corrupted.",
                     configfile,
                 )
             else:
