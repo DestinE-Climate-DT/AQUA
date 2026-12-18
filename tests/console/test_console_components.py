@@ -176,6 +176,41 @@ class TestPluginInstall:
         # the fake plugins have no diagnostics package
         assert load_yaml(os.path.join(home, "config-aqua.yaml")).get("project", "missing") is None
 
+    @pytest.mark.parametrize("configured", [None, "target", "home"])
+    def test_install_explicit_path_with_home_installation(
+        self, mock_plugin_entrypoint, tmp_path, set_home, run_aqua, run_aqua_console_with_input, monkeypatch, configured
+    ):
+        """Fails if an existing home installation prevents installation into a fresh explicit target."""
+        set_home(tmp_path)
+        run_aqua(["install", MACHINE, "--core"])
+        home_config = tmp_path / ".aqua" / "config-aqua.yaml"
+        original_config = home_config.read_bytes()
+        target = tmp_path / "target"
+        if configured == "target":
+            monkeypatch.setenv("AQUA_CONFIG", str(target))
+        elif configured == "home":
+            monkeypatch.setenv("AQUA_CONFIG", str(home_config.parent))
+
+        run_aqua_console_with_input(["install", "lumi", "--core", "-p", str(target)], "no\nno")
+
+        assert load_yaml(target / "config-aqua.yaml")["machine"] == "lumi"
+        assert (target / "grids" / "core").is_dir()
+        assert home_config.read_bytes() == original_config
+
+    def test_install_explicit_path_declined_reinstall(
+        self, mock_plugin_entrypoint, tmp_path, set_home, run_aqua_console_with_input
+    ):
+        """Fails if an existing explicit installation is overwritten when reinstallation is declined."""
+        set_home(tmp_path)
+        target = tmp_path / "target"
+        run_aqua_console_with_input(["install", MACHINE, "--core", "-p", str(target)], "no")
+
+        with pytest.raises(SystemExit, match="^$") as excinfo:
+            run_aqua_console_with_input(["install", "lumi", "--core", "-p", str(target)], "no\nno")
+
+        assert excinfo.value.code is None
+        assert load_yaml(target / "config-aqua.yaml")["machine"] == MACHINE
+
     def test_adding_a_project_makes_it_active(self, mock_plugin_entrypoint, home, run_aqua):
         """Fails if core alone changes the template project, project folders are installed flat, or adding a
         project does not switch to it."""
@@ -338,6 +373,23 @@ class TestPluginInstall:
         run_aqua(["check"])
 
         assert f"AQUA installation in {home} is valid (1 catalogs checked)" in capfd.readouterr().out
+
+    def test_check_missing_explicit_config(
+        self, mock_plugin_entrypoint, tmp_path, set_home, run_aqua, monkeypatch, aqua_caplog
+    ):
+        """Fails if a missing AQUA_CONFIG installation is accepted because the home installation is valid."""
+        set_home(tmp_path)
+        run_aqua(["install", MACHINE, "--core"])
+        target = tmp_path / "target"
+        target.mkdir()
+        monkeypatch.setenv("AQUA_CONFIG", str(target))
+        caplog = aqua_caplog(logging.getLogger("AQUA"))
+
+        with pytest.raises(SystemExit, match="1") as excinfo:
+            run_aqua(["check"])
+
+        assert excinfo.value.code == 1
+        assert any("No AQUA configuration found" in message and str(target) in message for message in caplog.messages)
 
     @pytest.mark.parametrize(
         "breakage, message",
