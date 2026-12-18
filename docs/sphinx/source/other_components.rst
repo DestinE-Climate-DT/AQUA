@@ -145,6 +145,8 @@ The class is nested into the ``Reader()``, which computes/load the areas of the 
 Thus when calling for example ``reader.fldmean()`` method area-weighted spatial averaging will be performed.
 The methods are exposed so that is sufficient to use ``fldstat(data, stat=statname)`` with `statname` being a string such as: ``mean``, ``min``, ``max``, ``sum``, ``std``, ``integral``, ``areasum``;
 Otherwise the relative sibilings can be called ``fldmean()``, ``fldmin()``, ``fldmax()``, ``fldsum()``, ``fldstd()``, ``fldintg()``, ``fldarea()``.
+When cell areas are unavailable, for example with ``Reader(areas=False)``, the standard statistics are unweighted and still respect the requested dimensions and regions.
+The ``integral`` and ``areasum`` statistics require cell areas.
 For example, if we run the following commands:
 
 .. code-block:: python
