@@ -142,6 +142,7 @@ Optional arguments are:
 .. option:: --path, -p <path>
 
     The folder where the configuration file is copied to. Default is ``$HOME/.aqua``.
+    When the path is specified, the reinstallation prompt only refers to an existing installation at that path.
     If this option is used, the tool will ask the user if they want a link in the default folder ``$HOME/.aqua``.
     If this link is not created, the environment variable ``AQUA_CONFIG`` has to be set to the folder specified
     in order to expose it to AQUA.
@@ -210,7 +211,8 @@ To update the catalogs, use :ref:`aqua-catalog-update`.
 aqua check
 ----------
 
-This command validates the current installation and exits with a non-zero code if a check fails:
+This command validates the installation specified by ``AQUA_CONFIG``, or ``$HOME/.aqua`` when it is unset or empty.
+It exits with a non-zero code if the selected installation is missing or any of the following checks fails:
 
 - the ``project`` key is present in ``config-aqua.yaml`` (see :ref:`aqua-pre-project`);
 - the active project is installed, i.e. listed by the ``project`` key;

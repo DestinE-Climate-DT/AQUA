@@ -23,13 +23,14 @@ from .util import query_yes_no
 class InstallMixin:
     """Mixin for AQUA installation operations"""
 
-    def _check(self, silent=False, return_info=False):
+    def _check(self, silent=False, return_info=False, configdir=None):
         """
         Check installation and optionally return detailed information
 
         Args:
             silent (bool): If True, suppress errors and use ERROR loglevel
             return_info (bool): If True, return installation info dict instead of exiting
+            configdir (str, optional): Check this specific configuration directory when provided.
 
         Returns:
             dict or None: If return_info=True, returns {'installed': bool, 'configpath': str or None}
@@ -37,7 +38,7 @@ class InstallMixin:
         checklevel = "ERROR" if silent else self.loglevel
 
         try:
-            self.configurer = ConfigContext(loglevel=checklevel)
+            self.configurer = ConfigContext(configdir=configdir, loglevel=checklevel)
             self.configpath = self.configurer.get_config_dir()
             self.configfile = os.path.join(self.configpath, "config-aqua.yaml")
             self.templatepath = os.path.join(self.configpath, "templates")
@@ -50,21 +51,24 @@ class InstallMixin:
             if return_info:
                 return {"installed": False, "configpath": None}
 
-            locator = ConfigLocator(logger=self.logger)
+            locator = ConfigLocator(configdir=configdir, logger=self.logger)
             try:
-                if os.path.exists(locator.config_file):
-                    self.logger.error(
-                        "AQUA configuration found at %s but failed to load. "
-                        "A configured catalog might be missing or corrupted.",
-                        locator.config_file,
-                    )
-                    sys.exit(1)
+                configfile = locator.config_file
             except FileNotFoundError:
+                configfile = None
+            if configfile and os.path.exists(configfile):
                 self.logger.error(
-                    "No AQUA configuration found (config-aqua.yaml). Use `aqua install` to initialize a new installation, "
-                    "or manually set the AQUA_CONFIG environment variable to an existing AQUA installation directory."
+                    "AQUA configuration found at %s but failed to load. "
+                    "A configured catalog might be missing or corrupted.",
+                    configfile,
                 )
-                sys.exit(1)
+            else:
+                self.logger.error(
+                    "No AQUA configuration found (config-aqua.yaml) in %s. Use `aqua install` to initialize a new "
+                    "installation, or set the AQUA_CONFIG environment variable to an existing AQUA installation directory.",
+                    configdir or "the default configuration directories",
+                )
+            sys.exit(1)
 
     def _component_targets(self, component, source=None):
         """Folders owned by a component alone, as (source, target) pairs.
@@ -402,7 +406,7 @@ class InstallMixin:
         self.templatepath = os.path.join(self.configpath, "templates")
 
         # Check current installation status
-        install_info = self._check(silent=True, return_info=True)
+        install_info = self._check(silent=True, return_info=True, configdir=args.path)
 
         # -c and -d: not given, given alone (standard mode) or given with the path of a repository (editable mode)
         want_core, want_diagnostics = args.core is not None, args.diagnostics is not None
@@ -652,7 +656,7 @@ class InstallMixin:
         Args:
             args (argparse.Namespace): arguments from the command line
         """
-        self._check()
+        self._check(configdir=os.environ.get("AQUA_CONFIG") or None)
         failures = []
 
         if not self.configurer.has_project_layout():
