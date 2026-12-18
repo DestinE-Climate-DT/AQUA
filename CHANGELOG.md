@@ -6,6 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 ## [Unreleased]
 
 Unreleased in the current development version (target v1.3.1):
+- Tests: `aqua push --rsync` is tested with the real `rsync` on a local target (#3469)
 
 ## [v1.3.0]
 
@@ -27,7 +28,6 @@ Main changes:
 - Notebooks refreshed and contributing guidelines for small, reviewable pull requests
 
 Complete list:
-- Tests: `aqua push --rsync` is tested with the real `rsync` on a local target (#3469)
 - Graphics: bold ClimateDT fonts (#3470)
 - Graphics: centralized legend (#3462)
 - Allow eight core defaults to be overridden through the optional `defaults` section in `config-aqua.yaml` (#3397).
