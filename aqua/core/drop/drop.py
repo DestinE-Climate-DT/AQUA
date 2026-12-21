@@ -15,6 +15,7 @@ Main features:
 """
 
 import os
+import re
 import shutil
 from time import time
 
@@ -460,16 +461,19 @@ class Drop:
     def _define_source_grid_name(self):
         """
         Define the source grid name based on the resolution. Global data: DEFAULT_DROP_GRID for r100,
-        else the lon-lat-<resolution> grid file if defined (e.g. lon-lat-r050). Regional subsets and the
-        other regular grids of default.yaml (e.g. r200: r180x90): lon-lat-skipna, grid read from the data.
+        else the lon-lat-<resolution>-skipna grid file if defined (e.g. lon-lat-r050-skipna).
+        Regional subsets and the other regular lon-lat grids (rNxM, given directly or through default.yaml,
+        e.g. r200: r180x90): lon-lat-skipna, grid read from the data. Native: the grid of the original source.
+        Any other CDO grid (e.g. F256): the grid name itself.
         """
         if self.region is None:
             if self.resolution == "r100":
                 return DEFAULT_DROP_GRID
-            lonlat_grid = f"lon-lat-{self.resolution}"
+            lonlat_grid = f"lon-lat-{self.resolution}-skipna"
             if lonlat_grid in self.default_grids["grids"]:
                 return lonlat_grid
-        if isinstance(self.default_grids["grids"].get(self.resolution), str):
+        cdo_grid = self.default_grids["grids"].get(self.resolution, self.resolution)
+        if isinstance(cdo_grid, str) and re.fullmatch(r"r\d+x\d+", cdo_grid):
             return "lon-lat-skipna"
         if self.resolution == "native":
             try:
