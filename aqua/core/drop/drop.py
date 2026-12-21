@@ -459,11 +459,16 @@ class Drop:
 
     def _define_source_grid_name(self):
         """
-        Define the source grid name based on the resolution: DEFAULT_DROP_GRID for r100,
-        lon-lat-skipna for the other regular grids of default.yaml (e.g. r200: r180x90).
+        Define the source grid name based on the resolution. Global data: DEFAULT_DROP_GRID for r100,
+        else the lon-lat-<resolution> grid file if defined (e.g. lon-lat-r050). Regional subsets and the
+        other regular grids of default.yaml (e.g. r200: r180x90): lon-lat-skipna, grid read from the data.
         """
-        if self.resolution == "r100":
-            return DEFAULT_DROP_GRID
+        if self.region is None:
+            if self.resolution == "r100":
+                return DEFAULT_DROP_GRID
+            lonlat_grid = f"lon-lat-{self.resolution}"
+            if lonlat_grid in self.default_grids["grids"]:
+                return lonlat_grid
         if isinstance(self.default_grids["grids"].get(self.resolution), str):
             return "lon-lat-skipna"
         if self.resolution == "native":
@@ -583,6 +588,30 @@ class Drop:
                 return None
         return data
 
+    def _rename_for_stat(self, data, var):
+        """
+        Rename a variable after a time statistic when the convention defines its name
+        (e.g. 2t becomes max_2t for stat max), setting the corresponding attributes.
+
+        Args:
+            data (xr.DataArray): data after the time statistic
+            var (str): original variable name
+
+        Returns:
+            The data and the name to be used to write them
+        """
+        fixer = self.reader.fixer
+        if not self.frequency or fixer is None:
+            return data, var
+        renamed = fixer.get_stat_varname(var, self.stat)
+        if renamed is None:
+            return data, var
+        newname, attributes = renamed
+        self.logger.info("Variable %s renamed to %s after statistic %s", var, newname, self.stat)
+        data = data.rename(newname)
+        data.attrs.update(attributes)
+        return data, newname
+
     def _apply_region(self, data):
         """Apply regional selection if requested."""
         if data is None:
@@ -619,6 +648,9 @@ class Drop:
         if temp_data is None:
             self.logger.warning("No data to write for variable %s, skipping...", var)
             return
+
+        # Rename the variable if the statistic changes its meaning (e.g. 2t -> max_2t)
+        temp_data, var = self._rename_for_stat(temp_data, var)
 
         # Apply history once to the dataset (xarray preserves it during slicing)
         temp_data = self.append_history(temp_data)

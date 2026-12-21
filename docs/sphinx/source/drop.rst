@@ -81,9 +81,10 @@ DROP automatically generates catalog source names following a consistent pattern
   - ``r100-daily`` (1° resolution, daily frequency)
   - ``r25-monthly`` (0.25° resolution, monthly frequency)
 
-**Default LRA source:**
+**Default LRA sources:**
 
 - ``lra-r100-monthly``
+- ``lra-r050-monthly``
 
 **Zarr variants:**
 All sources have corresponding Zarr reference versions with ``-zarr`` suffix:
@@ -98,8 +99,9 @@ All sources have corresponding Zarr reference versions with ``-zarr`` suffix:
 - ``native`` = original model grid
 
 **Source grid:**
-A new catalog entry gets the ``lon-lat-r100-skipna`` grid for ``r100``, ``lon-lat-skipna`` for the other
-regular lon-lat resolutions and the grid of the original source for ``native``.
+A new global catalog entry gets the ``lon-lat-r100-skipna`` grid for ``r100`` and the ``lon-lat-<resolution>``
+grid file when defined (``lon-lat-r050``). Regional subsets and the other regular lon-lat resolutions get
+``lon-lat-skipna``, ``native`` the grid of the original source.
 
 **Parameter-based access:**
 Different processing options can be accessed via Reader kwargs:
@@ -268,6 +270,10 @@ The ``target`` section defines the primary output characteristics for the DROP p
   - ``min``: Minimum value
   - ``sum``: Sum of values
   - ``histogram``: Compute histogram (requires ``stat_kwargs`` to specify the `range` argument)
+
+  For ``max``, ``min`` and ``std`` the variable is renamed according to the ``stats`` block of the
+  convention (e.g. ``2t`` becomes ``max_2t``), with the corresponding GRIB attributes.
+  Variables without a ``stats`` block keep their name.
 
 - **stat_kwargs** (dict, optional): Additional arguments for the statistical function. Default: ``{}``
 

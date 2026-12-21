@@ -1,3 +1,4 @@
+__lazy_modules__ = ["matplotlib.pyplot"]
 from typing import Optional, Tuple
 
 import matplotlib.pyplot as plt

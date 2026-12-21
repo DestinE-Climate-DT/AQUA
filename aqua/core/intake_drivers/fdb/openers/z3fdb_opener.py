@@ -1,6 +1,7 @@
 # Derived from the fdb-xarray library
 # https://github.com/koldunovn/fdb-xarray
 
+__lazy_modules__ = ["astropy_healpix", "zarr"]
 import copyreg
 import os
 from collections import defaultdict

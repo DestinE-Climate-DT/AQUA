@@ -9,6 +9,7 @@ Author: Matteo Nurisso
 Date: Feb 2024
 """
 
+__lazy_modules__ = ["astropy_healpix", "cartopy.crs", "cartopy.feature", "matplotlib.pyplot"]
 from typing import Optional
 
 import cartopy.crs as ccrs

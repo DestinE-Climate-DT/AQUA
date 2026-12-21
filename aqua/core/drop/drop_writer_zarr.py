@@ -7,6 +7,7 @@ and metadata consolidation. Optimized for large time-series datasets.
 Requires Zarr v3+.
 """
 
+__lazy_modules__ = ["zarr"]
 import os
 import shutil
 

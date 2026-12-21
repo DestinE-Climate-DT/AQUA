@@ -3,11 +3,18 @@ import shutil
 import subprocess
 import sys
 
+import matplotlib
 import pytest
 
 from aqua import show_catalog_content
 from aqua.core.configurer import ConfigCatalog, ConfigContext
 from aqua.core.util import dump_yaml
+
+
+def isolated_env(tmp_path):
+    """Subprocess environment with AQUA config and HOME in tmp_path, reusing the matplotlib font cache."""
+    # An empty HOME alone makes every subprocess rebuild the font cache, which is slow enough to hit the timeout
+    return {**os.environ, "AQUA_CONFIG": str(tmp_path), "HOME": str(tmp_path), "MPLCONFIGDIR": matplotlib.get_configdir()}
 
 
 @pytest.mark.aqua
@@ -95,7 +102,7 @@ def test_config_defaults_at_import(tmp_path, location, overrides, first_import):
         "DEFAULT_REGRID_METHOD": "ycon",
         "DEFAULT_ENGINE": "gsv",
         "DEFAULT_NPROC": 4,
-        "DEFAULT_DROP_GRID": "lon-lat-r100",
+        "DEFAULT_DROP_GRID": "lon-lat-r100-skipna",
         "DEFAULT_DROP_CHUNK_TARGET": "128MiB",
         "DEFAULT_NA_THRES": "auto",
         "DEFAULT_REALIZATION": "r1",
@@ -116,6 +123,7 @@ for module, names in {
     "backend.backend_factory": ("DEFAULT_DATAMODEL", "DEFAULT_CONVENTION"),
     "regridder.regridder": ("DEFAULT_REGRID_METHOD", "DEFAULT_NA_THRES"),
     "console.drop": ("DEFAULT_DROP_CHUNK_TARGET",),
+    "drop.drop": ("DEFAULT_DROP_GRID",),
 }.items():
     consumer = importlib.import_module("aqua.core." + module)
     assert {name: getattr(consumer, name) for name in names} == {name: expected[name] for name in names}, module
@@ -130,7 +138,7 @@ for function, argument, name in (
     assert signature(function).parameters[argument].default == expected[name]
 """
     )
-    env = {**os.environ, "AQUA_CONFIG": str(tmp_path), "HOME": str(tmp_path)}
+    env = isolated_env(tmp_path)
     result = subprocess.run([sys.executable, "-c", script], env=env, capture_output=True, text=True, timeout=60)
     assert result.returncode == 0, result.stderr
 
@@ -150,7 +158,7 @@ for function, argument, name in (
 def test_config_defaults_reject_invalid_config(tmp_path, config, error):
     """An invalid defaults section must fail at import instead of changing unrelated constants."""
     dump_yaml(str(tmp_path / "config-aqua.yaml"), config)
-    env = {**os.environ, "AQUA_CONFIG": str(tmp_path), "HOME": str(tmp_path)}
+    env = isolated_env(tmp_path)
     result = subprocess.run([sys.executable, "-c", "import aqua"], env=env, capture_output=True, text=True, timeout=60)
     assert result.returncode != 0
     last_line = result.stderr.strip().splitlines()[-1]

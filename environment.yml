@@ -10,7 +10,7 @@ channels:
 # please note that some of these dependencies are made explicit on purpose, but are not directly required by conda/mamba
 dependencies:
   # binaries
-  - python>=3.12,<3.15
+  - python>=3.12,<3.16
   # smmregrid brings CDO on Linux; on macOS install CDO with Homebrew (brew install cdo)
   # keep the version aligned with the smmregrid pin in pyproject.toml
   - smmregrid==0.3.0
