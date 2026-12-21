@@ -12,6 +12,7 @@ Example:
     >>> run_cdo(["-f", "nc4", "copy", "in.nc", "out.nc"])
 """
 
+__lazy_modules__ = ["smmregrid", "smmregrid.cdobinary"]
 import shutil
 import subprocess
 

@@ -1,5 +1,6 @@
 """AQUA class for field statitics"""
 
+__lazy_modules__ = ["smmregrid"]
 import numpy as np
 import regionmask
 import xarray as xr
@@ -247,10 +248,11 @@ class FldStat:
 
     def sum_area(self, data: xr.Dataset | xr.DataArray, areacell: xr.DataArray, dims: list):
         """
-        Compute the sum of area cells where masked data is not null.
+        Compute the sum of area cells where masked data is not null and not zero.
 
         This is useful for computing field such as sea ice extent, by summing
-        the area of cells that contain data not null.
+        the area of cells that contain data not null. Both a field masked with
+        NaN and a boolean mask are accepted.
 
         Note: if data is not masked might return incorrect results. If irrelevant regions (e.g., low level or land
         in sea-ice data) are not masked beforehand, their area will be incorrectly included in the sum.
@@ -263,7 +265,7 @@ class FldStat:
         Returns:
             xr.DataArray or xr.Dataset: The sum of area cells
         """
-        summed_area = areacell.where(data).sum(skipna=True, min_count=1, dim=dims)
+        summed_area = areacell.where(data.notnull() & (data != 0)).sum(skipna=True, min_count=1, dim=dims)
 
         if self.grid_name is not None:
             log_history(summed_area, f"Area summed from {self.grid_name} grid")

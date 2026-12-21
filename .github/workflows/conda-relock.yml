@@ -52,11 +52,13 @@ jobs:
 
       - name: Relock with FDB
         shell: bash -l {0}
+        # The lock file is solved for Python 3.15 through a throwaway spec file (environment.yml keeps the wider range for users)
         # --filter-extras: solve only the requested extras. Otherwise the self-referencing 'all' extra
         # (aqua-core[fdb], ...) is resolved against aqua-core from PyPI, whose pins can conflict with ours
         run: |
           cp conda-linux-64.lock "$RUNNER_TEMP/old.lock"
-          conda-lock lock --file environment.yml --file pyproject.toml -p linux-64 -k explicit -e tests -e fdb --filter-extras
+          printf 'channels:\n  - conda-forge\ndependencies:\n  - python=3.15\n' > "$RUNNER_TEMP/python-pin.yml"
+          conda-lock lock --file environment.yml --file pyproject.toml --file "$RUNNER_TEMP/python-pin.yml" -p linux-64 -k explicit -e tests -e fdb --filter-extras
 
       # From main, not ./: older target branches may not have the action yet
       - name: Summarize package changes

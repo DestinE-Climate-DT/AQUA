@@ -1,3 +1,4 @@
+__lazy_modules__ = ["matplotlib.pyplot"]
 import matplotlib.pyplot as plt
 import xarray as xr
 

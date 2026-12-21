@@ -4,6 +4,7 @@
 AQUA files operations mixin
 """
 
+__lazy_modules__ = ["aqua.core.gridbuilder"]
 import os
 import shutil
 import sys

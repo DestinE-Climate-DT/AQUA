@@ -1,5 +1,6 @@
 """Utility module for DROP"""
 
+__lazy_modules__ = ["smmregrid", "zarr"]
 import math
 import os
 import shutil

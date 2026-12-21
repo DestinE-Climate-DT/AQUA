@@ -21,13 +21,13 @@ jobs:
       max-parallel: 3
       matrix:
         platform: [ubuntu-latest, macos-latest]
-        python-version: ['3.12', '3.13', '3.14']
+        python-version: ['3.12', '3.13', '3.14', '3.15']
     name: AQUA Conda (${{ matrix.platform }}, py${{ matrix.python-version }})
     uses: ./.github/workflows/aqua-test-reusable.yml
     with:
       platform: ${{ matrix.platform }}
       python-version: ${{ matrix.python-version }}
-      pytest-markers: 'aqua or console or graphics or catgen'
+      pytest-markers: 'aqua or console or graphics or catgen or stac'
       enable-parallel: true
       enable-coverage: false
       install-mode: 'conda'

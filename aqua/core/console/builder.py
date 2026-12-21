@@ -2,6 +2,7 @@
 This module contains the CLI for the GridBuilder.
 """
 
+__lazy_modules__ = ["aqua"]
 import argparse
 import json
 

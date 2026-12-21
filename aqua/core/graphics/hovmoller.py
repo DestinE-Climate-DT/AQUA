@@ -4,6 +4,7 @@ Their main purpose is to provide a simple interface for plotting
 hovmoller diagrams with xarray DataArrays.
 """
 
+__lazy_modules__ = ["matplotlib.colors", "matplotlib.pyplot"]
 import matplotlib.pyplot as plt
 import numpy as np
 import xarray as xr

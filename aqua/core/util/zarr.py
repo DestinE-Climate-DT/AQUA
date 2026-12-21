@@ -1,5 +1,6 @@
 """Zarr reference module"""
 
+__lazy_modules__ = ["kerchunk.combine", "kerchunk.hdf"]
 import json
 import os
 

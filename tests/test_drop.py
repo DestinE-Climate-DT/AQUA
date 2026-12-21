@@ -317,6 +317,56 @@ class TestDROP:
         assert "regridded" in history, "Regridding information not found in history"
         assert "resampled" in history, "Frequency resampling information not found in history"
 
+    def test_stat_varname(self, drop_arguments, tmp_path):
+        """A statistic changing the meaning of the variable renames it, with the GRIB attributes of the new name."""
+        stat, name, paramid = "max", "max_2t", "237167"
+        test = Drop(
+            catalog="ci",
+            **drop_arguments,
+            tmpdir=str(tmp_path),
+            resolution="r100",
+            frequency="monthly",
+            stat=stat,
+            definitive=True,
+            loglevel=LOGLEVEL,
+        )
+
+        test.retrieve()
+        test.data = test.data.sel(time="2020-01")
+        test.drop_generator()
+
+        file_path = os.path.join(
+            drop_arguments["outdir"],
+            f"ci/IFS/test-tco79/r1/r100/monthly/{stat}/global",
+            f"{name}_ci_IFS_test-tco79_r1_r100_monthly_{stat}_global_202001.nc",
+        )
+        assert os.path.isfile(file_path)
+        file = xr.open_dataset(file_path)
+        assert list(file.data_vars) == [name]
+        assert file[name].attrs["paramId"] == paramid
+        assert file[name].attrs["units"] == "K"
+
+    def test_stat_no_frequency(self, drop_arguments, tmp_path):
+        """Without frequency no statistic is applied, so the variable is not renamed."""
+        test = Drop(
+            catalog="ci",
+            **drop_arguments,
+            tmpdir=str(tmp_path),
+            resolution="r100",
+            frequency=None,
+            stat="max",
+            definitive=True,
+            loglevel=LOGLEVEL,
+        )
+        test.retrieve()
+        test.data = test.data.sel(time="2020-01")
+        test.drop_generator()
+
+        pattern = os.path.join(drop_arguments["outdir"], "**", "*.nc")
+        written = [os.path.basename(path) for path in glob.glob(pattern, recursive=True)]
+        assert written
+        assert all(name.startswith("2t_") for name in written), written
+
     def test_regional_subset(self, drop_arguments, tmp_path):
         """Test DROP with regional subset."""
         region = {"name": "europe", "lon": [-10, 30], "lat": [35, 70]}
