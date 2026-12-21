@@ -11,7 +11,7 @@ ClimateDT workflow modifications:
 - DROP writes `max`, `min` and `std` outputs under the renamed variable (e.g. `max_2t`): existing archives of these statistics must be regenerated or their old files removed (#3452).
 
 Complete list:
-- `aqua push`: an `exclude` list in the grouping configuration leaves figures out of the push (#XXXX)
+- `aqua push`: an `exclude` list in the grouping configuration leaves figures out of the push (#3496)
 - FldStat: `areasum` no longer counts the NaN cells of a masked field or the cells outside the area selection (#3486)
 - Allow Python 3.15 (`requires-python`, environment files and docs); the nightly and the operational (lock file) tests run on 3.15, the conda/PyPI/release matrices include it, and the relock solves the lock file for 3.15 through an extra Python spec in the workflow (#3209)
 - Experimental lazy imports (PEP 810) on Python 3.15 through `__lazy_modules__`, ignored by older Python: the heavy libraries (smmregrid, matplotlib, cartopy, scipy, metpy, zarr, ...), the public names of `aqua` and `aqua.core`, and what the console commands need are loaded when first used. `import aqua` and `aqua --version` go from about 2.7 s to 0.7 s (#3209)
