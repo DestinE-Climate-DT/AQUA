@@ -2,6 +2,8 @@
 
 import numpy as np
 import pytest
+import xarray as xr
+from dask.base import is_dask_collection
 
 from aqua.core.histogram import histogram
 
@@ -274,6 +276,60 @@ class TestTimstatAnyCalendar:
         daily = reader.timmax(data_2t["2t"], freq="daily")
         assert daily.attrs["units"] == "K"
         assert "resampled from frequency <Hour> to frequency daily by AQUA timmax" in daily.attrs["history"]
+
+    @pytest.mark.parametrize("freq", [None, "3h"])
+    @pytest.mark.parametrize("as_dataset", [False, True])
+    @pytest.mark.parametrize(
+        "stat, options",
+        [
+            ("mean", {"skipna": False}),
+            ("std", {"ddof": 1}),
+            ("sum", {"min_count": 6}),
+        ],
+    )
+    def test_timstat_reduction_kwargs(self, reader, ifs_tco79_long_fixfalse_data, freq, as_dataset, stat, options):
+        """Named statistics honour reduction options for both total and grouped reductions."""
+        data = ifs_tco79_long_fixfalse_data[["2t"]].isel(time=slice(0, 6), lat=0, lon=slice(0, 2))
+        data = data.where(data.time != data.time[0])
+        if not as_dataset:
+            data = data["2t"]
+
+        reference = data.compute()
+        if freq is None:
+            expected = getattr(reference, stat)(dim="time", **options)
+        else:
+            expected = getattr(reference.resample(time=freq), stat)(**options)
+
+        if as_dataset:
+            result = reader.timstat(data, stat=stat, freq=freq, func_kwargs=options)
+        else:
+            data.aqua.set_default(reader)
+            result = data.aqua.timstat(stat=stat, freq=freq, **options)
+
+        assert is_dask_collection(result)
+        assert result.aqua.instance is reader
+        field = result["2t"] if as_dataset else result
+        assert field.attrs["AQUA_model"] == "IFS"
+        assert field.attrs["units"] == "K"
+        assert f"by AQUA tim{stat}" in result.attrs["history"]
+        xr.testing.assert_allclose(result.compute(), expected)
+
+    @pytest.mark.parametrize("stat, index", [("first", 0), ("last", -1)])
+    def test_timstat_first_last_skipna(self, reader, ifs_tco79_long_fixfalse_data, stat, index):
+        """Selecting a missing boundary record with skipna=False retains its value and timestamp."""
+        data = ifs_tco79_long_fixfalse_data["2t"].isel(time=slice(0, 3), lat=0, lon=0)
+        data = data.where(data.time != data.time[index])
+        result = reader.timstat(data, stat=stat, freq="3h", skipna=False)
+        assert result.sizes["time"] == 1
+        assert result.time[0] == data.time[index]
+        assert np.isnan(result.compute().item())
+
+    @pytest.mark.parametrize("freq", [None, "3h"])
+    def test_timstat_conflicting_kwargs(self, reader, ifs_tco79_long_fixfalse_data, freq):
+        """Duplicate reduction options raise an error."""
+        data = ifs_tco79_long_fixfalse_data["2t"].isel(time=slice(0, 3), lat=0)
+        with pytest.raises(TypeError, match="multiple values for keyword argument 'skipna'"):
+            reader.timmean(data, freq=freq, skipna=False, func_kwargs={"skipna": True})
 
     @pytest.mark.parametrize("stat", ["first", "last"])
     def test_timstat_first_last_no_freq(self, reader, data_2t, stat):

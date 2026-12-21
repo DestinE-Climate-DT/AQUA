@@ -346,6 +346,33 @@ class TestDROP:
         assert file[name].attrs["paramId"] == paramid
         assert file[name].attrs["units"] == "K"
 
+    def test_stat_kwargs(self, drop_arguments, tmp_path):
+        """DROP writes sample standard deviations when stat_kwargs specifies ddof=1."""
+        test = Drop(
+            catalog="ci",
+            **drop_arguments,
+            tmpdir=str(tmp_path),
+            resolution="native",
+            frequency="monthly",
+            stat="std",
+            stat_kwargs={"ddof": 1},
+            definitive=True,
+            loglevel=LOGLEVEL,
+        )
+        test.retrieve()
+        test.data = test.data.isel(time=slice(0, 3))
+        expected = test.data["2t"].isel(lon=0, lat=0).std(dim="time", ddof=1).compute().item()
+        test.drop_generator()
+
+        file_path = os.path.join(
+            drop_arguments["outdir"],
+            "ci/IFS/test-tco79/r1/native/monthly/std/global",
+            "std_2t_ci_IFS_test-tco79_r1_native_monthly_std_global_202001.nc",
+        )
+        with xr.open_dataset(file_path) as file:
+            assert file["std_2t"].isel(time=0, lon=0, lat=0).item() == pytest.approx(expected)
+            assert "by AQUA timstd" in file.attrs["history"]
+
     def test_stat_no_frequency(self, drop_arguments, tmp_path):
         """Without frequency no statistic is applied, so the variable is not renamed."""
         test = Drop(
