@@ -1,5 +1,6 @@
 """Test cases for the Trender class."""
 
+import dask
 import numpy as np
 import pandas as pd
 import pytest
@@ -61,6 +62,18 @@ class TestTrender:
         slope = coeffs.sel(degree=1).values
         days = (times - times[0]).days.values.astype(float)
         assert float(slope) == pytest.approx(np.polyfit(days, da.values, 1)[0] * 366 / 12)
+
+    def test_coeffs_dask_chunks_within_chunk_size(self, reader):
+        """Fails if the fit merges dask chunks spanning the whole horizontal grid (as in the zarr LRA) into one chunk."""
+        times = pd.date_range("2000-01-01", periods=24, freq="MS")
+        data = xr.DataArray(
+            np.random.default_rng(0).random((24, 90, 180)), coords={"time": times}, dims=("time", "lat", "lon")
+        )
+        with dask.config.set({"array.chunk-size": "1MiB"}):
+            coeffs = reader.trender.coeffs(data.chunk(time=1), skipna=True)
+        lat, lon = coeffs.data.chunksize[1:]
+        assert 24 * lat * lon * 8 <= 2**20  # time series of a chunk (the whole grid without rechunking, ~3 MiB)
+        xr.testing.assert_allclose(coeffs, reader.trender.coeffs(data, skipna=True))
 
     def test_trend_dataarray(self, reader, data):
         """Trivial test for trend on DataArray"""
