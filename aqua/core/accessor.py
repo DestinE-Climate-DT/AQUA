@@ -104,7 +104,7 @@ class AquaAccessor:
         return self.instance.fldintg(self._obj, **kwargs)
 
     def fldarea(self, **kwargs):
-        """Return the sum of area cells where data is not null."""
+        """Return the sum of area cells where data is not null and not zero."""
         return self.instance.fldarea(self._obj, **kwargs)
 
     # Other operations
