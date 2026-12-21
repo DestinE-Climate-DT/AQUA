@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 Unreleased in the current development version (target v1.3.1):
 
 Complete list:
+- `aqua push`: an `exclude` list in the grouping configuration leaves figures out of the push (#XXXX)
 - DROP: r050 is a default LRA resolution `lra-r050-monthly`. New global r050 and r100 entries use the `lon-lat-r050`/`lon-lat-r100` grid files from aqua-dvc (#3457)
 
 ## [v1.3.0]

@@ -116,6 +116,15 @@ The file ``config.grouping.yaml`` in the AQUA analysis configuration describes h
 It is used by the ``make_contents`` module to create the ``content.yaml`` files for each experiment.
 A custom config file can be passed with the ``-c`` option.
 
+An optional ``exclude`` list leaves figures out of the push: they are neither transferred nor listed in ``content.yaml``.
+Its patterns have the same syntax as those of the ``diagnostics`` block and are matched on
+``catalog/model/experiment/realization/filename``, for example:
+
+.. code-block:: yaml
+
+    exclude:
+        - "/ensemble/*.annual_climatology."
+
 
 AWS credentials file
 ^^^^^^^^^^^^^^^^^^^^

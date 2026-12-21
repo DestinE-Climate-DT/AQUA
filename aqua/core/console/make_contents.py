@@ -60,8 +60,22 @@ def has_valid_key(d, key):
     return key in d and d[key] is not None
 
 
+def is_excluded(path, exclude):
+    """Tell if a figure path matches any pattern of the ``exclude`` list of the grouping config."""
+    return any(fnmatch(path, f"*{pattern}*") for pattern in exclude or [])
+
+
 def make_content(
-    catalog, model, exp, realization, diagnostics, config_experiments, force, content_dir=".", loglevel="WARNING"
+    catalog,
+    model,
+    exp,
+    realization,
+    diagnostics,
+    config_experiments,
+    force,
+    content_dir=".",
+    loglevel="WARNING",
+    exclude=None,
 ):
     """
     Create content.yaml and content.json files for a specific experiment.
@@ -76,6 +90,7 @@ def make_content(
         force (bool): Create content.yaml and content.json even if they exist already
         content_dir (str or path-like): Directory containing experiment folders, defaulting to the current directory.
         loglevel (str): AQUA logging level. Defaults to WARNING.
+        exclude (list[str], optional): Figure path patterns left out of the content. Defaults to None.
     """
     logger = log_configure(log_level=loglevel, log_name="make_contents")
 
@@ -187,6 +202,9 @@ def make_content(
                 fn_line = f"{catalog}/{model}/{exp}/{realization}/{fn}"
             else:
                 fn_line = f"{catalog}/{model}/{exp}/{fn}"
+            if is_excluded(fn_line, exclude):
+                logger.debug("Excluding %s", fn_line)
+                continue
 
             if fn.endswith(".png"):
                 with Image.open(os.path.join(experiment_dir, fn)) as img:
@@ -294,6 +312,7 @@ def main(force=False, experiment=None, configfile="config.yaml", ensemble=True, 
     if not diagnostics:
         logger.warning("No 'diagnostics' section found in config file.")
     config_experiments = config.get("experiments", {})
+    exclude = config.get("exclude", [])
 
     if experiment:
         parts = experiment.split("/")
@@ -306,7 +325,18 @@ def main(force=False, experiment=None, configfile="config.yaml", ensemble=True, 
         else:
             raise ValueError("Experiment must be in the format $catalog/$model/$experiment[/realization]")
 
-        make_content(catalog, model, exp, realization, diagnostics, config_experiments, force, content_dir, loglevel=loglevel)
+        make_content(
+            catalog,
+            model,
+            exp,
+            realization,
+            diagnostics,
+            config_experiments,
+            force,
+            content_dir,
+            loglevel=loglevel,
+            exclude=exclude,
+        )
     else:  # run through all subdirs
         experiments_file = os.path.join(os.path.dirname(content_dir), "experiments.yaml")
         if os.path.exists(experiments_file):  # Let's start fresh
@@ -345,11 +375,21 @@ def main(force=False, experiment=None, configfile="config.yaml", ensemble=True, 
                                 force,
                                 content_dir,
                                 loglevel=loglevel,
+                                exclude=exclude,
                             )
                     else:
                         logger.debug("Processing experiment: %s/%s/%s", catalog, model, exp)
                         make_content(
-                            catalog, model, exp, None, diagnostics, config_experiments, force, content_dir, loglevel=loglevel
+                            catalog,
+                            model,
+                            exp,
+                            None,
+                            diagnostics,
+                            config_experiments,
+                            force,
+                            content_dir,
+                            loglevel=loglevel,
+                            exclude=exclude,
                         )
 
 
