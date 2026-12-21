@@ -13,6 +13,7 @@ import xarray as xr
 from utils_tests import LOGLEVEL
 
 from aqua import Drop
+from aqua.core.configurer import ConfigContext
 from aqua.core.drop.catalog_entry_builder import CatalogEntryBuilder
 from aqua.core.drop.drop import available_stats
 from aqua.core.drop.drop_writer_icechunk import IcechunkWriter
@@ -381,8 +382,6 @@ class TestDROP:
             loglevel=LOGLEVEL,
             region=region,
         )
-        # a regional subset does not match the global grid files: the grid is read from the data
-        assert test._define_source_grid_name() == "lon-lat-skipna"
 
         test.retrieve()
         test.data = test.data.sel(time="2020-01-20")
@@ -400,6 +399,24 @@ class TestDROP:
         assert xfield.lat.max() < 70
         assert "AQUA_regridded" not in xfield.attrs
         assert "AQUA_regridded" not in xfield["2t"].attrs
+
+    @pytest.mark.parametrize(
+        "resolution, region, expected",
+        [
+            ("r100", None, "lon-lat-r100-skipna"),
+            ("r050", None, "lon-lat-r050-skipna"),
+            ("r100", {"name": "europe"}, "lon-lat-skipna"),
+            ("r200", None, "lon-lat-skipna"),
+            ("r360x180", None, "lon-lat-skipna"),
+            ("F256", None, "F256"),
+        ],
+    )
+    def test_define_source_grid_name(self, resolution, region, expected):
+        """Global r100/r050: grid files; regional and regular grids: grid from the data; other CDO grids: their name."""
+        drop = Drop.__new__(Drop)
+        drop.default_grids = load_yaml(os.path.join(ConfigContext().get_layered_folders("grids")[0], "default.yaml"))
+        drop.resolution, drop.region = resolution, region
+        assert drop._define_source_grid_name() == expected
 
     def test_remove_regridded(self):
         """Test that _remove_regridded removes AQUA_regridded from attributes."""
@@ -421,7 +438,7 @@ class TestDROP:
         assert drop._remove_regridded(None) is None
 
     def test_catalog_entry_r050(self, drop_arguments, tmp_path):
-        """A global r050 entry is lra-r050-monthly and opens with the lon-lat-r050 grid file:
+        """A global r050 entry is lra-r050-monthly and opens with the lon-lat-r050-skipna grid file:
         a wrong grid name or a missing grid file gives another grid or no cell areas."""
         test = Drop(
             catalog="ci", **drop_arguments, tmpdir=str(tmp_path), resolution="r050", frequency="monthly", loglevel=LOGLEVEL
@@ -445,7 +462,7 @@ class TestDROP:
             source="lra-r050-monthly",
             loglevel=LOGLEVEL,
         )
-        assert reader.src_grid_name == "lon-lat-r050"
+        assert reader.src_grid_name == "lon-lat-r050-skipna"
         # the cell areas are computed from the grid file
         assert dict(reader.src_grid_area.cell_area.sizes) == {"lat": 360, "lon": 720}
 
