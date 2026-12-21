@@ -5,10 +5,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
-Unreleased in the current development version (target v1.3.1):
+Unreleased in the current development version (target v1.3.2):
+
+## [v1.3.1]
 
 ClimateDT workflow modifications:
 - DROP writes `max`, `min` and `std` outputs under the renamed variable (e.g. `max_2t`): existing archives of these statistics must be regenerated or their old files removed (#3452).
+
+Main changes:
+- Python 3.15 supported, with experimental lazy imports (`import aqua` from about 2.7 s to 0.7 s)
+- DROP: new `lra-r050-monthly` default resolution
+- FldStat: `areasum` ignores NaN cells
 
 Complete list:
 - Time statistics honour reduction keyword arguments through Reader, the accessor and DROP (#3491)
