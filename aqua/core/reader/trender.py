@@ -126,13 +126,17 @@ class Trender:
 
         return coeffs.polyfit_coefficients
 
-    def _polyfit(self, data: xr.DataArray, dim: str, degree: int, skipna: bool) -> xr.Dataset:
-        """Polynomial fit along dim, with dim in a single chunk and the other dimensions split by dask."""
+    def _rechunk(self, data: xr.DataArray, dim: str) -> xr.DataArray:
+        """Put dim in a single chunk and let dask split the other dimensions. NumPy data are returned as they are."""
         # polyfit merges all the chunks of dim and keeps the others: with chunks spanning the whole
         # horizontal grid (e.g. DROP zarr) the merged chunks can exceed the memory of a dask worker
         if data.chunks:
-            data = data.chunk({d: -1 if d == dim else "auto" for d in data.dims})
-        return data.polyfit(dim=dim, deg=degree, skipna=skipna)
+            return data.chunk({d: -1 if d == dim else "auto" for d in data.dims})
+        return data
+
+    def _polyfit(self, data: xr.DataArray, dim: str, degree: int, skipna: bool) -> xr.Dataset:
+        """Polynomial fit along dim, on the data rechunked by _rechunk."""
+        return self._rechunk(data, dim).polyfit(dim=dim, deg=degree, skipna=skipna)
 
     def _apply_trend_or_detrend(self, data, func, dim, degree, skipna, **kwargs):
         """
@@ -184,6 +188,9 @@ class Trender:
             skipna (bool): Whether to skip NaNs.
 
         Returns:
-            DataArray: Detrended data.
+            DataArray: Detrended data, with dask data chunked as by _rechunk.
         """
+        # fit and subtraction on the same rechunked array: each block is detrended on its own,
+        # without keeping the original chunks in memory until the whole fit is done
+        data = self._rechunk(data, dim)
         return data - self._trend(data, dim=dim, degree=degree, skipna=skipna)
