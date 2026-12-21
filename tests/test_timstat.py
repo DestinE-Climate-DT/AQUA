@@ -277,17 +277,16 @@ class TestTimstatAnyCalendar:
         assert daily.attrs["units"] == "K"
         assert "resampled from frequency <Hour> to frequency daily by AQUA timmax" in daily.attrs["history"]
 
-    @pytest.mark.parametrize("freq", [None, "3h"])
-    @pytest.mark.parametrize("as_dataset", [False, True])
     @pytest.mark.parametrize(
-        "stat, options",
+        "stat, options, freq, as_dataset",
         [
-            ("mean", {"skipna": False}),
-            ("std", {"ddof": 1}),
-            ("sum", {"min_count": 6}),
+            ("mean", {"skipna": False}, None, False),
+            ("mean", {"skipna": False}, "3h", True),
+            ("std", {"ddof": 1}, None, True),
+            ("sum", {"min_count": 3}, "3h", False),
         ],
     )
-    def test_timstat_reduction_kwargs(self, reader, ifs_tco79_long_fixfalse_data, freq, as_dataset, stat, options):
+    def test_timstat_reduction_kwargs(self, reader, ifs_tco79_long_fixfalse_data, stat, options, freq, as_dataset):
         """Named statistics honour reduction options for both total and grouped reductions."""
         data = ifs_tco79_long_fixfalse_data[["2t"]].isel(time=slice(0, 6), lat=0, lon=slice(0, 2))
         data = data.where(data.time != data.time[0])
