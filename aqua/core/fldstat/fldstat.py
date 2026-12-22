@@ -144,7 +144,7 @@ class FldStat:
         if self.area is None:
             self.logger.warning("No area provided, no area-weighted stat can be provided.")
             self.logger.info("Computing unweighted %s on %s dimensions", stat, dims)
-            out = getattr(data, stat)(dim=dims, keep_attrs=True)
+            out = getattr(data, stat)(dim=dims)
             log_history(out, f"Unweighted {stat} computed on {dims} dimensions")
             return out
 
