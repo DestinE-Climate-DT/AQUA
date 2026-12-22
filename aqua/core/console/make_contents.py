@@ -14,6 +14,7 @@ from PIL import Image
 from pypdf import PdfReader
 
 from aqua.core.logger import log_configure
+from aqua.core.util import to_list
 
 
 def deep_merge_dicts(d1, d2):
@@ -61,8 +62,8 @@ def has_valid_key(d, key):
 
 
 def is_excluded(path, exclude):
-    """Tell if a figure path matches any pattern of the ``exclude`` list of the grouping config."""
-    return any(fnmatch(path, f"*{pattern}*") for pattern in exclude or [])
+    """Tell if a figure path matches any pattern of the ``exclude`` list (or single pattern) of the grouping config."""
+    return any(fnmatch(path, f"*{pattern}*") for pattern in to_list(exclude))
 
 
 def make_content(

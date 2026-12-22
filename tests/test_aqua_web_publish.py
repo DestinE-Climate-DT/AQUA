@@ -524,7 +524,7 @@ def test_content_generation_scans_all_experiments(tmp_path, ensemble):
     index = root / "content" / "experiments.yaml"
     index.write_text("stale: value\n")
     config = tmp_path / "grouping.yaml"
-    config.write_text("diagnostics: {Figures: figure}\nexclude: [.climatology.]\n")
+    config.write_text("diagnostics: {Figures: figure}\nexclude: .climatology.\n")
 
     make_contents.main(configfile=config, root=root, format="svg", ensemble=ensemble)
 
