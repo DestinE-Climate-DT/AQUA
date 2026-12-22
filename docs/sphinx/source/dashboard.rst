@@ -125,6 +125,9 @@ Its patterns have the same syntax as those of the ``diagnostics`` block and are 
     exclude:
         - "/ensemble/*.annual_climatology."
 
+Excluded figures already on the remote site (bucket or rsync target) are not deleted:
+they stop being listed in ``content.yaml`` at the next push of that experiment.
+
 
 AWS credentials file
 ^^^^^^^^^^^^^^^^^^^^
