@@ -460,27 +460,41 @@ class Drop:
 
     def _define_source_grid_name(self):
         """
-        Define the source grid name based on the resolution. Global data: DEFAULT_DROP_GRID for r100,
-        else the lon-lat-<resolution>-skipna grid file if defined (e.g. lon-lat-r050-skipna).
-        Regional subsets and the other regular lon-lat grids (rNxM, given directly or through default.yaml,
-        e.g. r200: r180x90): lon-lat-skipna, grid read from the data. Native: the grid of the original source.
-        Any other CDO grid (e.g. F256): the grid name itself.
+        Define the source grid name of a new catalog entry based on the resolution:
+
+        - global r050 data: DEFAULT_DROP_GRID (lon-lat-r050-skipna, unless overridden in config-aqua.yaml);
+        - other global data: the lon-lat-<resolution>-skipna grid file if defined (e.g. lon-lat-r100-skipna);
+        - regular lon-lat grids (rNxM, given directly or through default.yaml, e.g. r200: r180x90),
+          regional subsets included: lon-lat-skipna, grid read from the data;
+        - native: the grid of the original source;
+        - any other grid (e.g. F256, hpz7-nested): the resolution itself.
         """
         if self.region is None:
-            if self.resolution == "r100":
+            if self.resolution == "r050":
                 return DEFAULT_DROP_GRID
+            # global data with their own grid file, regridded with skipna (e.g. lon-lat-r100-skipna)
             lonlat_grid = f"lon-lat-{self.resolution}-skipna"
             if lonlat_grid in self.default_grids["grids"]:
                 return lonlat_grid
-        cdo_grid = self.default_grids["grids"].get(self.resolution, self.resolution)
-        if isinstance(cdo_grid, str) and re.fullmatch(r"r\d+x\d+", cdo_grid):
+
+        # Definition of the resolution in default.yaml: a CDO grid string for the shortcuts (e.g. r200: r180x90),
+        # a dictionary for the AQUA grids (e.g. lon-lat-r100). A resolution not defined there is kept as it is:
+        # a CDO grid (e.g. r360x180, F256) or a grid of another grids file (e.g. hpz7-nested).
+        grid_definition = self.default_grids["grids"].get(self.resolution, self.resolution)
+
+        # Regular lon-lat CDO grid, r<nlon>x<nlat>: the grid is read from the data, which works for regional subsets too
+        if isinstance(grid_definition, str) and re.fullmatch(r"r\d+x\d+", grid_definition):
             return "lon-lat-skipna"
+
+        # Native data keep the grid of the original source, known only after retrieve()
         if self.resolution == "native":
             try:
-                return self.reader.source_grid_name
+                return self.reader.src_grid_name
             except AttributeError:
-                self.logger.warning("No source grid name defined in the reader, using resolution as source grid name")
+                self.logger.warning("No reader available to get the native grid, source grid name set to False")
                 return False
+
+        # Any other grid (e.g. F256 or hpz7-nested): its own name
         return self.resolution
 
     def create_catalog_entry(self):
