@@ -13,7 +13,6 @@ import xarray as xr
 from utils_tests import LOGLEVEL
 
 from aqua import Drop
-from aqua.core.configurer import ConfigContext
 from aqua.core.drop.catalog_entry_builder import CatalogEntryBuilder
 from aqua.core.drop.drop import available_stats
 from aqua.core.drop.drop_writer_icechunk import IcechunkWriter
@@ -405,18 +404,22 @@ class TestDROP:
         [
             ("r100", None, "lon-lat-r100-skipna"),
             ("r050", None, "lon-lat-r050-skipna"),
-            ("r100", {"name": "europe"}, "lon-lat-skipna"),
+            ("r100", {"name": "europe", "lon": [-10, 30], "lat": [35, 70]}, "lon-lat-skipna"),
             ("r200", None, "lon-lat-skipna"),
             ("r360x180", None, "lon-lat-skipna"),
             ("F256", None, "F256"),
+            ("native", None, "lon-lat"),
         ],
     )
-    def test_define_source_grid_name(self, resolution, region, expected):
-        """Global r100/r050: grid files; regional and regular grids: grid from the data; other CDO grids: their name."""
-        drop = Drop.__new__(Drop)
-        drop.default_grids = load_yaml(os.path.join(ConfigContext().get_layered_folders("grids")[0], "default.yaml"))
-        drop.resolution, drop.region = resolution, region
-        assert drop._define_source_grid_name() == expected
+    def test_define_source_grid_name(self, drop_arguments, tmp_path, resolution, region, expected):
+        """Global r100/r050: grid files; regional and regular grids: grid from the data; native: grid of the source;
+        other CDO grids: their name."""
+        test = Drop(
+            catalog="ci", **drop_arguments, tmpdir=str(tmp_path), resolution=resolution, region=region, loglevel=LOGLEVEL
+        )
+        if resolution == "native":
+            test.retrieve()  # the native grid comes from the reader
+        assert test._define_source_grid_name() == expected
 
     def test_remove_regridded(self):
         """Test that _remove_regridded removes AQUA_regridded from attributes."""

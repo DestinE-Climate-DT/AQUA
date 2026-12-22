@@ -102,7 +102,7 @@ def test_config_defaults_at_import(tmp_path, location, overrides, first_import):
         "DEFAULT_REGRID_METHOD": "ycon",
         "DEFAULT_ENGINE": "gsv",
         "DEFAULT_NPROC": 4,
-        "DEFAULT_DROP_GRID": "lon-lat-r100-skipna",
+        "DEFAULT_DROP_GRID": "lon-lat-r050-skipna",
         "DEFAULT_DROP_CHUNK_TARGET": "128MiB",
         "DEFAULT_NA_THRES": "auto",
         "DEFAULT_REALIZATION": "r1",
