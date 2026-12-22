@@ -12,6 +12,7 @@ ClimateDT workflow modifications:
 
 Complete list:
 - `aqua push`: an `exclude` list in the grouping configuration leaves figures out of the push (#3496)
+- DROP: new global r100 and r050 entries use the new `lon-lat-r100-skipna`/`lon-lat-r050-skipna` grids (grid file with skipna regridding), r050 through `DEFAULT_DROP_GRID`, now `lon-lat-r050-skipna`; regional subsets and the other regular lon-lat grids use `lon-lat-skipna`, any other CDO grid its own name; native entries get the grid of the original source instead of `False` (#3461)
 - FldStat: `areasum` no longer counts the NaN cells of a masked field or the cells outside the area selection (#3486)
 - Allow Python 3.15 (`requires-python`, environment files and docs); the nightly and the operational (lock file) tests run on 3.15, the conda/PyPI/release matrices include it, and the relock solves the lock file for 3.15 through an extra Python spec in the workflow (#3209)
 - Experimental lazy imports (PEP 810) on Python 3.15 through `__lazy_modules__`, ignored by older Python: the heavy libraries (smmregrid, matplotlib, cartopy, scipy, metpy, zarr, ...), the public names of `aqua` and `aqua.core`, and what the console commands need are loaded when first used. `import aqua` and `aqua --version` go from about 2.7 s to 0.7 s (#3209)

@@ -399,6 +399,28 @@ class TestDROP:
         assert "AQUA_regridded" not in xfield.attrs
         assert "AQUA_regridded" not in xfield["2t"].attrs
 
+    @pytest.mark.parametrize(
+        "resolution, region, expected",
+        [
+            ("r100", None, "lon-lat-r100-skipna"),
+            ("r050", None, "lon-lat-r050-skipna"),
+            ("r100", {"name": "europe", "lon": [-10, 30], "lat": [35, 70]}, "lon-lat-skipna"),
+            ("r200", None, "lon-lat-skipna"),
+            ("r360x180", None, "lon-lat-skipna"),
+            ("F256", None, "F256"),
+            ("native", None, "lon-lat"),
+        ],
+    )
+    def test_define_source_grid_name(self, drop_arguments, tmp_path, resolution, region, expected):
+        """Global r100/r050: grid files; regional and regular grids: grid from the data; native: grid of the source;
+        other CDO grids: their name."""
+        test = Drop(
+            catalog="ci", **drop_arguments, tmpdir=str(tmp_path), resolution=resolution, region=region, loglevel=LOGLEVEL
+        )
+        if resolution == "native":
+            test.retrieve()  # the native grid comes from the reader
+        assert test._define_source_grid_name() == expected
+
     def test_remove_regridded(self):
         """Test that _remove_regridded removes AQUA_regridded from attributes."""
         drop = Drop.__new__(Drop)
@@ -419,7 +441,7 @@ class TestDROP:
         assert drop._remove_regridded(None) is None
 
     def test_catalog_entry_r050(self, drop_arguments, tmp_path):
-        """A global r050 entry is lra-r050-monthly and opens with the lon-lat-r050 grid file:
+        """A global r050 entry is lra-r050-monthly and opens with the lon-lat-r050-skipna grid file:
         a wrong grid name or a missing grid file gives another grid or no cell areas."""
         test = Drop(
             catalog="ci", **drop_arguments, tmpdir=str(tmp_path), resolution="r050", frequency="monthly", loglevel=LOGLEVEL
@@ -443,7 +465,7 @@ class TestDROP:
             source="lra-r050-monthly",
             loglevel=LOGLEVEL,
         )
-        assert reader.src_grid_name == "lon-lat-r050"
+        assert reader.src_grid_name == "lon-lat-r050-skipna"
         # the cell areas are computed from the grid file
         assert dict(reader.src_grid_area.cell_area.sizes) == {"lat": 360, "lon": 720}
 
@@ -574,8 +596,8 @@ class TestDROP:
         # monthly files hold a single time step, horizontal dims are kept whole
         cat_file = load_yaml(os.path.join(test.configdir, "catalogs", test.catalog, "catalog", test.model, test.exp + ".yaml"))
         assert cat_file["sources"][source_name]["args"]["chunks"] == {"time": 1, "lat": -1, "lon": -1}
-        # global r100 entries read their grid from the lon-lat-r100 grid file
-        assert cat_file["sources"][source_name]["metadata"]["source_grid_name"] == "lon-lat-r100"
+        # global r100 entries read their grid from the r100 grid file, with skipna regridding
+        assert cat_file["sources"][source_name]["metadata"]["source_grid_name"] == "lon-lat-r100-skipna"
 
         # Use Reader to access the newly created source through intake
         reader = Reader(
