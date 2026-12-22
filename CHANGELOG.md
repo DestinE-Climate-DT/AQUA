@@ -7,6 +7,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 Unreleased in the current development version (target v1.3.2):
 
+Complete list:
+- CI: the conda relock no longer pins Python (the `python` range of `environment.yml` is enough) and the test runner fails when the environment has another Python than the requested one (#PR)
+
 ## [v1.3.1]
 
 ClimateDT workflow modifications:
