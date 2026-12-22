@@ -27,6 +27,11 @@ to use ``timstat()`` and its sibilings ``timmean()``, ``timmin()``, ``timmax()``
 Data have now been averaged at the desired daily timescale. Similarly operations can be performed with others methods.
 ``timfirst()`` and ``timlast()`` can be used to select the first and last record in each group after resampling the data at a given frequency.
 
+Additional keyword arguments supported by the selected xarray statistic are passed to it directly,
+both for resampled and full-period statistics. For example, ``reader.timmean(data, freq="daily", skipna=False)``
+propagates missing values, and ``reader.timstd(data, ddof=1)`` computes the sample standard deviation over time.
+Named statistics use the time dimension by default.
+
 .. note::
     The ``TimStat()`` class supposes that the input data has a time coordinate and converts it to a Gregorian calendar if needed.
 
