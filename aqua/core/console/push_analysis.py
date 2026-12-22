@@ -14,12 +14,14 @@ import subprocess
 import tempfile
 
 import pandas as pd
+import yaml
 from dateutil.tz import tzlocal
 
 from aqua import __version__ as aqua_version
 from aqua.core.configurer import ConfigContext
 from aqua.core.logger import log_configure
 
+from .make_contents import is_excluded
 from .make_contents import main as make_contents
 from .push_s3 import S3TransferError, create_client, get_file_from_s3, upload_directory_to_s3, upload_file_to_s3
 
@@ -89,8 +91,8 @@ def _experiments(exps, ensemble):
     return ["/".join(parts)]
 
 
-def _collect_figures(indir, workspace, experiment, formats):
-    """Copy analysis output and experiment metadata into publishable content."""
+def _collect_figures(indir, workspace, experiment, formats, exclude=None):
+    """Copy analysis output and experiment metadata into publishable content, leaving out excluded figures."""
     source = os.path.join(indir, experiment)
     if not os.path.isdir(source):
         raise FileNotFoundError(f"Experiment directory does not exist: {source}")
@@ -99,7 +101,7 @@ def _collect_figures(indir, workspace, experiment, formats):
         os.makedirs(dest, exist_ok=True)
         for root, _, files in os.walk(source):
             for figure in files:
-                if figure.endswith(f".{fmt}"):
+                if figure.endswith(f".{fmt}") and not is_excluded(f"{experiment}/{figure}", exclude):
                     shutil.copy2(os.path.join(root, figure), os.path.join(dest, figure))
         stamp = f"{pd.Timestamp.now(tz=tzlocal()).isoformat()} {getpass.getuser()} @ {socket.gethostname()}\n"
         with open(os.path.join(dest, "last_update.txt"), "w") as file:
@@ -194,6 +196,8 @@ def push_analysis(
     experiments = _experiments(exps, ensemble)
     if not experiments:
         raise ValueError("No experiments to publish")
+    with open(config) as file:
+        exclude = (yaml.safe_load(file) or {}).get("exclude", [])
     for experiment in experiments:
         catalog, model, exp, *members = experiment.split("/")
         logger.info(
@@ -207,7 +211,7 @@ def push_analysis(
         workspace = tmp
         client = None if rsync_target else create_client()
         for experiment in experiments:
-            _collect_figures(indir, workspace, experiment, formats)
+            _collect_figures(indir, workspace, experiment, formats, exclude=exclude)
             _get_experiments_file(workspace, bucket, rsync_target, client, logger, loglevel)
             for fmt in formats:
                 make_contents(

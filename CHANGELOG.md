@@ -11,6 +11,7 @@ ClimateDT workflow modifications:
 - DROP writes `max`, `min` and `std` outputs under the renamed variable (e.g. `max_2t`): existing archives of these statistics must be regenerated or their old files removed (#3452).
 
 Complete list:
+- `aqua push`: an `exclude` list in the grouping configuration leaves figures out of the push (#3496)
 - Time statistics honour reduction keyword arguments through Reader, the accessor and DROP (#3491)
 - Console: `aqua check` follow the explicit installation path in `aqua install` and `AQUA_CONFIG` (#3489)
 - DROP: new global r100 and r050 entries use the new `lon-lat-r100-skipna`/`lon-lat-r050-skipna` grids (grid file with skipna regridding), r050 through `DEFAULT_DROP_GRID`, now `lon-lat-r050-skipna`; regional subsets and the other regular lon-lat grids use `lon-lat-skipna`, any other CDO grid its own name; native entries get the grid of the original source instead of `False` (#3461)
