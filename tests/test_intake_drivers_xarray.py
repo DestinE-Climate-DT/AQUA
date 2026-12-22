@@ -2,6 +2,8 @@
 
 import json
 import os
+import subprocess
+import sys
 from copy import deepcopy
 from functools import partial
 
@@ -9,8 +11,10 @@ import intake
 import numpy as np
 import pytest
 import xarray as xr
+from intake.readers.readers import XArrayDatasetReader
 from intake.source import get_plugin_class
 
+from aqua.core.exceptions import NoDataError
 from aqua.core.intake_drivers import IntakeSTACSource
 from aqua.core.intake_drivers.xarray import IntakeNetCDFSource, IntakeZarrSource
 
@@ -170,6 +174,37 @@ class TestIntakeZarrSource:
         sample_dataset.to_zarr(store)
         source = IntakeZarrSource(str(store), combine="by_coords")
         xr.testing.assert_equal(source.reader.read()["tas"], sample_dataset["tas"])
+
+    def test_missing_kerchunk_extra_raises_nodataerror(self, monkeypatch):
+        # reference:: stores need the optional kerchunk extra (#3315): a missing backend
+        # is reported as a NoDataError naming the extra, not as a bare ImportError
+        def _no_backend(self, data, **kw):
+            raise ImportError("fastparquet is required for parquet support")
+
+        monkeypatch.setattr(XArrayDatasetReader, "_read", _no_backend)
+        with pytest.raises(NoDataError, match=r"pip install aqua-core\[kerchunk\]"):
+            IntakeZarrSource("reference::/elsewhere/combined.parq", consolidated=False).reader.read()
+
+    def test_import_error_of_other_sources_is_kept(self, monkeypatch, tmp_path):
+        def _no_backend(self, data, **kw):
+            raise ImportError("some other missing module")
+
+        monkeypatch.setattr(XArrayDatasetReader, "_read", _no_backend)
+        with pytest.raises(ImportError, match="some other missing module"):
+            IntakeZarrSource(str(tmp_path / "sample.zarr")).reader.read()
+
+
+@pytest.mark.aqua
+def test_aqua_core_imports_without_kerchunk_extra():
+    """``kerchunk``, ``fastparquet`` and ``h5py`` are an optional extra: aqua.core imports without them."""
+    code = (
+        "import sys\n"
+        "for name in ('kerchunk', 'fastparquet', 'h5py'):\n"
+        "    sys.modules[name] = None\n"
+        "import aqua.core\n"
+        "from aqua.core.util import create_zarr_reference\n"
+    )
+    subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
 
 
 @pytest.mark.aqua
