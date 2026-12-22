@@ -12,6 +12,7 @@ ClimateDT workflow modifications:
 
 Complete list:
 - Console: `aqua check` follow the explicit installation path in `aqua install` and `AQUA_CONFIG` (#3489)
+- FldStat: `areasum` no longer counts the NaN cells of a masked field or the cells outside the area selection (#3486)
 - Allow Python 3.15 (`requires-python`, environment files and docs); the nightly and the operational (lock file) tests run on 3.15, the conda/PyPI/release matrices include it, and the relock solves the lock file for 3.15 through an extra Python spec in the workflow (#3209)
 - Experimental lazy imports (PEP 810) on Python 3.15 through `__lazy_modules__`, ignored by older Python: the heavy libraries (smmregrid, matplotlib, cartopy, scipy, metpy, zarr, ...), the public names of `aqua` and `aqua.core`, and what the console commands need are loaded when first used. `import aqua` and `aqua --version` go from about 2.7 s to 0.7 s (#3209)
 - DROP: r050 is a default LRA resolution `lra-r050-monthly`. New global r050 and r100 entries use the `lon-lat-r050`/`lon-lat-r100` grid files from aqua-dvc (#3457)
