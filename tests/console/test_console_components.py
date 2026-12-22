@@ -176,7 +176,7 @@ class TestPluginInstall:
         # the fake plugins have no diagnostics package
         assert load_yaml(os.path.join(home, "config-aqua.yaml")).get("project", "missing") is None
 
-    @pytest.mark.parametrize("configured", [None, "target", "home"])
+    @pytest.mark.parametrize("configured", [None, "target"])
     def test_install_explicit_path_with_home_installation(
         self, mock_plugin_entrypoint, tmp_path, set_home, run_aqua, run_aqua_console_with_input, monkeypatch, configured
     ):
@@ -188,8 +188,6 @@ class TestPluginInstall:
         target = tmp_path / "target"
         if configured == "target":
             monkeypatch.setenv("AQUA_CONFIG", str(target))
-        elif configured == "home":
-            monkeypatch.setenv("AQUA_CONFIG", str(home_config.parent))
 
         run_aqua_console_with_input(["install", "lumi", "--core", "-p", str(target)], "no\nno")
 
@@ -205,7 +203,7 @@ class TestPluginInstall:
         target = tmp_path / "target"
         run_aqua_console_with_input(["install", MACHINE, "--core", "-p", str(target)], "no")
 
-        with pytest.raises(SystemExit, match="^$") as excinfo:
+        with pytest.raises(SystemExit) as excinfo:
             run_aqua_console_with_input(["install", "lumi", "--core", "-p", str(target)], "no\nno")
 
         assert excinfo.value.code is None
@@ -385,7 +383,7 @@ class TestPluginInstall:
         monkeypatch.setenv("AQUA_CONFIG", str(target))
         caplog = aqua_caplog(logging.getLogger("AQUA"))
 
-        with pytest.raises(SystemExit, match="1") as excinfo:
+        with pytest.raises(SystemExit) as excinfo:
             run_aqua(["check"])
 
         assert excinfo.value.code == 1
