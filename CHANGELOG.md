@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 Unreleased in the current development version (target v1.3.2):
 
+- Reader: time statistics work when the grid metadata is disabled (#3500)
+
 ## [v1.3.1]
 
 ClimateDT workflow modifications:
