@@ -100,7 +100,8 @@ All sources have corresponding Zarr reference versions with ``-zarr`` suffix:
 
 **Source grid:**
 A new global catalog entry gets the ``lon-lat-<resolution>-skipna`` grid file when defined
-(``lon-lat-r100-skipna``, ``lon-lat-r050-skipna``). Regional subsets and the other regular lon-lat resolutions
+(``lon-lat-r100-skipna``, ``lon-lat-r050-skipna``); for r050 the name is ``DEFAULT_DROP_GRID``, which can be
+changed in ``config-aqua.yaml`` (see :ref:`config-file`). Regional subsets and the other regular lon-lat resolutions
 get ``lon-lat-skipna``, ``native`` the grid of the original source and any other CDO grid its own name.
 
 **Parameter-based access:**
