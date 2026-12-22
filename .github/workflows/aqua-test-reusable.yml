@@ -260,6 +260,19 @@ jobs:
             python=${{ inputs.python-version }}
             ${{ steps.resolve.outputs.extra-args }}
 
+      # An explicit lock file is a list of URLs: micromamba installs it as is and silently ignores the
+      # python=<version> spec above, so a lock solved for another Python would run under the wrong job name
+      - name: Check the Python version of the environment
+        env:
+          EXPECTED: ${{ inputs.python-version }}
+        run: |
+          FOUND=$(python -c "import sys; print('%d.%d' % sys.version_info[:2])")
+          echo "Python requested: $EXPECTED, installed: $FOUND"
+          if [ "$FOUND" != "$EXPECTED" ]; then
+            echo "::error::The environment has Python $FOUND instead of $EXPECTED: relock conda-linux-64.lock"
+            exit 1
+          fi
+
       # ========================================
       # 4. INSTALL AQUA ON TOP OF THE ENVIRONMENT
       # ========================================

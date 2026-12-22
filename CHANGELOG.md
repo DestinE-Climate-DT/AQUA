@@ -7,7 +7,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 Unreleased in the current development version (target v1.3.2):
 
+Complete list:
 - Reader: time statistics work when the grid metadata is disabled (#3500)
+- CI: the conda relock no longer pins Python (the `python` range of `environment.yml` is enough) and the test runner fails when the environment has another Python than the requested one (#3501)
 
 ## [v1.3.1]
 
@@ -20,6 +22,7 @@ Main changes:
 - FldStat: `areasum` ignores NaN cells
 
 Complete list:
+- FldStat: Respect requested dimensions and regional selections in unweighted field statistics (#3490)
 - `aqua push`: an `exclude` list in the grouping configuration leaves figures out of the push (#3496)
 - Time statistics honour reduction keyword arguments through Reader, the accessor and DROP (#3491)
 - Console: `aqua check` follow the explicit installation path in `aqua install` and `AQUA_CONFIG` (#3489)
@@ -1793,7 +1796,9 @@ This is mostly built on the `AQUA` `Reader` class which support for climate mode
 This is the AQUA pre-release to be sent to internal reviewers.
 Documentations is completed and notebooks are working.
 
-[unreleased]: https://github.com/DestinE-Climate-DT/AQUA/compare/v1.2.4...HEAD
+[unreleased]: https://github.com/DestinE-Climate-DT/AQUA/compare/v1.3.1...HEAD
+[v1.3.1]: https://github.com/DestinE-Climate-DT/AQUA/compare/v1.3.0...v1.3.1
+[v1.3.0]: https://github.com/DestinE-Climate-DT/AQUA/compare/v1.2.4...v1.3.0
 [v1.2.4]: https://github.com/DestinE-Climate-DT/AQUA/compare/v1.2.3...v1.2.4
 [v1.2.3]: https://github.com/DestinE-Climate-DT/AQUA/compare/v1.2.2...v1.2.3
 [v1.2.2]: https://github.com/DestinE-Climate-DT/AQUA/compare/v1.2.1...v1.2.2

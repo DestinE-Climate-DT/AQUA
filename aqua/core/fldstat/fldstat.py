@@ -78,7 +78,7 @@ class FldStat:
 
         Args:
             data (xr.DataArray or xarray.DataDataset):  the input data
-            stat (str):  the statistic to compute, only supported is "mean"
+            stat (str): The statistic to compute. Integral and areasum require cell areas.
             region (regionmask.Regions, optional): A regionmask Regions object defining a class regions.
             region_sel (str, int or list, optional): The region(s) to select by name or number from the region object.
             mask_kwargs (dict, optional): Additional keyword arguments passed to region.mask().
@@ -121,20 +121,12 @@ class FldStat:
                 if dim not in self.horizontal_dims:
                     raise ValueError(f"Dimension {dim} not found in horizontal dimensions: {self.horizontal_dims}")
 
-        # If area is not provided, return the raw mean
-        if self.area is None:
-            self.logger.warning("No area provided, no area-weighted stat can be provided.")
-            # compact call, equivalent of "out = data.mean()"
-            if stat in self.available_fldstats["standard"]:
-                self.logger.info("Computing unweighted %s on %s dimensions", stat, self.horizontal_dims)
-                log_history(data, f"Unweighted {stat} computed on {self.horizontal_dims} dimensions")
-                return getattr(data, stat)(dim=self.horizontal_dims)
-
-        # align dimensions naming of area to match data
-        self.area = self.align_area_dimensions(data, area=self.area)
-
-        # align coordinates values of area to match data
-        self.area = self.align_area_coordinates(data, area=self.area)
+        # Align the area to the full grid before any regional selection can drop cells.
+        if self.area is not None:
+            self.area = self.align_area_dimensions(data, area=self.area)
+            self.area = self.align_area_coordinates(data, area=self.area)
+        elif stat not in self.available_fldstats["standard"]:
+            raise ValueError(f"Statistic {stat} requires cell areas.")
 
         if lon_limits is not None or lat_limits is not None or region is not None:
             self.logger.debug("Selecting area for field stat calculation.")
@@ -148,6 +140,13 @@ class FldStat:
                 to_180=False,
                 **kwargs,
             )
+
+        if self.area is None:
+            self.logger.warning("No area provided, no area-weighted stat can be provided.")
+            self.logger.info("Computing unweighted %s on %s dimensions", stat, dims)
+            out = getattr(data, stat)(dim=dims)
+            log_history(out, f"Unweighted {stat} computed on {dims} dimensions")
+            return out
 
         # cleaning coordinates which have "multiple" coordinates in their own definition
         # grid_area = self._clean_spourious_coords(grid_area, name = "area")
