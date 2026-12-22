@@ -1791,7 +1791,9 @@ This is mostly built on the `AQUA` `Reader` class which support for climate mode
 This is the AQUA pre-release to be sent to internal reviewers.
 Documentations is completed and notebooks are working.
 
-[unreleased]: https://github.com/DestinE-Climate-DT/AQUA/compare/v1.2.4...HEAD
+[unreleased]: https://github.com/DestinE-Climate-DT/AQUA/compare/v1.3.1...HEAD
+[v1.3.1]: https://github.com/DestinE-Climate-DT/AQUA/compare/v1.3.0...v1.3.1
+[v1.3.0]: https://github.com/DestinE-Climate-DT/AQUA/compare/v1.2.4...v1.3.0
 [v1.2.4]: https://github.com/DestinE-Climate-DT/AQUA/compare/v1.2.3...v1.2.4
 [v1.2.3]: https://github.com/DestinE-Climate-DT/AQUA/compare/v1.2.2...v1.2.3
 [v1.2.2]: https://github.com/DestinE-Climate-DT/AQUA/compare/v1.2.1...v1.2.2
