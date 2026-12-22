@@ -278,6 +278,7 @@ The ``target`` section defines the primary output characteristics for the DROP p
 
 - **stat_kwargs** (dict, optional): Additional arguments for the statistical function. Default: ``{}``
 
+  - For built-in statistics e.g.: ``{skipna: false}`` for mean or ``{ddof: 1}`` for standard deviation
   - For ``histogram`` e.g.: ``{bins: 20, range: [0, 100]}``
   - Empty dict or missing line for other statistics that don't require additional arguments
 
