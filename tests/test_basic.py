@@ -225,6 +225,9 @@ class TestAqua:
         data = reader.retrieve(var="2t")
         assert reader.tgt_fldstat is None
         assert reader.regridder is None
+        # time statistics do not depend on the grid
+        assert reader.timmean(data, freq="YS").sizes["time"] > 0
+        assert data.aqua.timmean(freq="YS").sizes["time"] > 0
         with pytest.raises(NoRegridError):
             reader.regrid(data)
 
