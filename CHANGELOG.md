@@ -5,13 +5,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
-Unreleased in the current development version (target v1.3.1):
+Unreleased in the current development version (target v1.3.2):
+
+## [v1.3.1]
 
 ClimateDT workflow modifications:
 - DROP writes `max`, `min` and `std` outputs under the renamed variable (e.g. `max_2t`): existing archives of these statistics must be regenerated or their old files removed (#3452).
 
+Main changes:
+- Python 3.15 supported, with experimental lazy imports (`import aqua` from about 2.7 s to 0.7 s)
+- DROP: new `lra-r050-monthly` default resolution
+- FldStat: `areasum` ignores NaN cells
+
 Complete list:
 - FldStat: Respect requested dimensions and regional selections in unweighted field statistics (#3490)
+- `aqua push`: an `exclude` list in the grouping configuration leaves figures out of the push (#3496)
+- Time statistics honour reduction keyword arguments through Reader, the accessor and DROP (#3491)
+- Console: `aqua check` follow the explicit installation path in `aqua install` and `AQUA_CONFIG` (#3489)
+- DROP: new global r100 and r050 entries use the new `lon-lat-r100-skipna`/`lon-lat-r050-skipna` grids (grid file with skipna regridding), r050 through `DEFAULT_DROP_GRID`, now `lon-lat-r050-skipna`; regional subsets and the other regular lon-lat grids use `lon-lat-skipna`, any other CDO grid its own name; native entries get the grid of the original source instead of `False` (#3461)
+- FldStat: `areasum` no longer counts the NaN cells of a masked field or the cells outside the area selection (#3486)
 - Allow Python 3.15 (`requires-python`, environment files and docs); the nightly and the operational (lock file) tests run on 3.15, the conda/PyPI/release matrices include it, and the relock solves the lock file for 3.15 through an extra Python spec in the workflow (#3209)
 - Experimental lazy imports (PEP 810) on Python 3.15 through `__lazy_modules__`, ignored by older Python: the heavy libraries (smmregrid, matplotlib, cartopy, scipy, metpy, zarr, ...), the public names of `aqua` and `aqua.core`, and what the console commands need are loaded when first used. `import aqua` and `aqua --version` go from about 2.7 s to 0.7 s (#3209)
 - DROP: r050 is a default LRA resolution `lra-r050-monthly`. New global r050 and r100 entries use the `lon-lat-r050`/`lon-lat-r100` grid files from aqua-dvc (#3457)
@@ -1780,7 +1792,9 @@ This is mostly built on the `AQUA` `Reader` class which support for climate mode
 This is the AQUA pre-release to be sent to internal reviewers.
 Documentations is completed and notebooks are working.
 
-[unreleased]: https://github.com/DestinE-Climate-DT/AQUA/compare/v1.2.4...HEAD
+[unreleased]: https://github.com/DestinE-Climate-DT/AQUA/compare/v1.3.1...HEAD
+[v1.3.1]: https://github.com/DestinE-Climate-DT/AQUA/compare/v1.3.0...v1.3.1
+[v1.3.0]: https://github.com/DestinE-Climate-DT/AQUA/compare/v1.2.4...v1.3.0
 [v1.2.4]: https://github.com/DestinE-Climate-DT/AQUA/compare/v1.2.3...v1.2.4
 [v1.2.3]: https://github.com/DestinE-Climate-DT/AQUA/compare/v1.2.2...v1.2.3
 [v1.2.2]: https://github.com/DestinE-Climate-DT/AQUA/compare/v1.2.1...v1.2.2

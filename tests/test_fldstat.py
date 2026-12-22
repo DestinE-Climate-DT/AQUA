@@ -384,6 +384,23 @@ class TestFldStatWrappers:
         asumval = reader_ifs.fldarea(data_ifs["2t"])
         assert asumval[0].values == pytest.approx(5.0997329e14)
 
+    @pytest.mark.parametrize(
+        "mask_nan,kwargs,expected",
+        [
+            (True, {}, 2.0),  # field masked with NaN
+            (False, {}, 2.0),  # boolean mask
+            (False, {"lat_limits": [0, 90]}, 1.0),  # boolean mask with area selection
+        ],
+    )
+    def test_areasum_ignores_nan_and_false(self, mask_nan, kwargs, expected):
+        """Fails if areasum counts the cells that are NaN, False or outside the area selection"""
+        coords = {"lat": [-45.0, 45.0], "lon": [90.0, 270.0]}
+        area = xr.DataArray(np.ones((2, 2)), coords=coords, dims=("lat", "lon"), name="cell_area")
+        sic = xr.DataArray([[0.9, np.nan], [0.0, 0.5]], coords=coords, dims=("lat", "lon"), name="siconc")
+        data = sic.where(sic > 0.15) if mask_nan else sic > 0.15
+        fldstat = FldStat(area=area, horizontal_dims=["lat", "lon"], loglevel=LOGLEVEL)
+        assert fldstat.fldstat(data, stat="areasum", **kwargs).item() == pytest.approx(expected)
+
     def test_fldstat_attrs(self, reader_ifs, data_ifs):
         """The statistics keep the AQUA attributes and set units and history consistently"""
         data = data_ifs["2t"]

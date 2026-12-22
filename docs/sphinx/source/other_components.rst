@@ -27,6 +27,11 @@ to use ``timstat()`` and its sibilings ``timmean()``, ``timmin()``, ``timmax()``
 Data have now been averaged at the desired daily timescale. Similarly operations can be performed with others methods.
 ``timfirst()`` and ``timlast()`` can be used to select the first and last record in each group after resampling the data at a given frequency.
 
+Additional keyword arguments supported by the selected xarray statistic are passed to it directly,
+both for resampled and full-period statistics. For example, ``reader.timmean(data, freq="daily", skipna=False)``
+propagates missing values, and ``reader.timstd(data, ddof=1)`` computes the sample standard deviation over time.
+Named statistics use the time dimension by default.
+
 .. note::
     The ``TimStat()`` class supposes that the input data has a time coordinate and converts it to a Gregorian calendar if needed.
 
@@ -176,6 +181,16 @@ This will internally use the ``AreaSelection()`` class described in the :ref:`sp
 
     Also, if you do not specify the ``dims`` argument (e.g. ``dims=['lon']``), the statistical operation will be operated on both
     the (automatically found) horizontal dimensions of the dataset!
+
+The ``areasum`` statistic (``fldarea()``) sums the area of the cells where the data are neither NaN nor zero (or ``False``),
+so the field has to be masked first. The cells outside ``lon_limits``, ``lat_limits`` or ``region`` are not counted.
+For example, the sea ice extent is the area of the cells with a concentration larger than 15%:
+
+.. code-block:: python
+
+    siconc = data['siconc']
+    extent = reader.fldarea(siconc.where(siconc > 0.15))  # same result with the boolean mask siconc > 0.15
+    arctic_extent = reader.fldarea(siconc.where(siconc > 0.15), lat_limits=[40, 90])
 
 The same field statistics methods are also available through the ``aqua`` accessor on
 ``xarray`` objects, mirroring the behaviour of the ``Reader`` methods. For example:
