@@ -18,6 +18,7 @@ Main changes:
 - FldStat: `areasum` ignores NaN cells
 
 Complete list:
+- FldStat: Respect requested dimensions and regional selections in unweighted field statistics (#3490)
 - `aqua push`: an `exclude` list in the grouping configuration leaves figures out of the push (#3496)
 - Time statistics honour reduction keyword arguments through Reader, the accessor and DROP (#3491)
 - Console: `aqua check` follow the explicit installation path in `aqua install` and `AQUA_CONFIG` (#3489)
