@@ -240,10 +240,7 @@ def _load_index(target):
 )
 @pytest.mark.parametrize("remote", ["missing", "empty", "no-index"])
 def test_rsync_first_publication_creates_site(tmp_path, monkeypatch, exps, flags, published, index, remote):
-    """A first real rsync push must create the figure tree and a new index, whatever rsync says about the absent one.
-
-    Needs an rsync accepting ``--chmod=D775,F664``: it fails with the macOS system openrsync (issue #3468).
-    """
+    """A first real rsync push must create the figure tree and a new index, whatever rsync says about the absent one."""
     if remote != "missing":
         os.makedirs(tmp_path / "site" / ("content" if remote == "no-index" else ""))
 
@@ -262,10 +259,7 @@ def test_rsync_first_publication_creates_site(tmp_path, monkeypatch, exps, flags
 
 
 def test_rsync_later_publication_merges_index(tmp_path, monkeypatch):
-    """A later real rsync push from a list file must extend the published index, not replace or duplicate it.
-
-    Fails with the macOS system openrsync, as the first publication (issue #3468).
-    """
+    """A later real rsync push from a list file must extend the published index, not replace or duplicate it."""
     assert _aqua_push_rsync(tmp_path, monkeypatch, "cat/model/exp/r1", figures=["cat/model/exp/r1"])[0] == 0
     listing = os.path.join(tmp_path, "experiments.txt")
     with open(listing, "w") as file:
