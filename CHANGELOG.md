@@ -9,6 +9,7 @@ Unreleased in the current development version (target v1.3.2):
 
 Complete list:
 - Dependencies: `kerchunk`, `fastparquet` and `h5py` move to the optional `kerchunk` extra (included in `all`); sources pointing to a kerchunk reference store (`reference::` urlpath) raise a `NoDataError` asking for `pip install aqua-core[kerchunk]` when it is missing (#3502)
+- Reader: time statistics work when the grid metadata is disabled (#3500)
 - CI: the conda relock no longer pins Python (the `python` range of `environment.yml` is enough) and the test runner fails when the environment has another Python than the requested one (#3501)
 
 ## [v1.3.1]
