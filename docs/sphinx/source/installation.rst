@@ -91,6 +91,11 @@ You can install them with the following command:
     pip install aqua-core[tests]
     pip install aqua-core[style]
     pip install aqua-core[fdb]
+    pip install aqua-core[kerchunk]
+
+The ``kerchunk`` extra is needed only to read the catalog sources based on parquet reference files
+(``urlpath: reference::.../combined.parq``, such as the nextGEMS ICON sources) and to use ``create_zarr_reference``.
+Without it, opening one of these sources stops with an error asking to install the extra.
 
 Or to install all the extra dependencies:
 

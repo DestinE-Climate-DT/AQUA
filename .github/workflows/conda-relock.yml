@@ -58,7 +58,7 @@ jobs:
         # (aqua-core[fdb], ...) is resolved against aqua-core from PyPI, whose pins can conflict with ours
         run: |
           cp conda-linux-64.lock "$RUNNER_TEMP/old.lock"
-          conda-lock lock --file environment.yml --file pyproject.toml -p linux-64 -k explicit -e tests -e fdb --filter-extras
+          conda-lock lock --file environment.yml --file pyproject.toml -p linux-64 -k explicit -e tests -e fdb -e kerchunk --filter-extras
 
       # From main, not ./: older target branches may not have the action yet
       - name: Summarize package changes
