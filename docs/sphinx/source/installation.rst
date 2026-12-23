@@ -93,9 +93,9 @@ You can install them with the following command:
     pip install aqua-core[fdb]
     pip install aqua-core[kerchunk]
 
-The ``kerchunk`` extra (``kerchunk``, ``fastparquet`` and ``h5py``) is needed only by the catalog sources
-which point to a kerchunk reference store (``urlpath: reference::...``, as the nextGEMS parquet sources)
-and by ``create_zarr_reference``. Without it, these sources raise a ``NoDataError`` asking for the extra.
+The ``kerchunk`` extra is needed only to read the catalog sources based on parquet reference files
+(``urlpath: reference::.../combined.parq``, such as the nextGEMS ICON sources) and to use ``create_zarr_reference``.
+Without it, opening one of these sources stops with an error asking to install the extra.
 
 Or to install all the extra dependencies:
 
