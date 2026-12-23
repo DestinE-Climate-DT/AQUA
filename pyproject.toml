@@ -103,7 +103,7 @@ tests = [
 ]
 style = [
     "pre-commit",
-    "ruff==0.17.7"
+    "ruff==0.17.8"
 ]
 all = [
     "aqua-core[docs]",
