@@ -198,15 +198,18 @@ class TestIntakeZarrSource:
 @pytest.mark.aqua
 def test_aqua_core_imports_without_kerchunk_extra():
     """aqua.core imports without the kerchunk extra, also with the lazy imports of Python >= 3.15 turned off."""
+    # Python >= 3.15: a filter returning False makes every import eager, so that a module-level
+    # import listed in __lazy_modules__ cannot pass unnoticed (-X lazy_imports has no "off" value)
     code = (
         "import sys\n"
+        "if hasattr(sys, 'set_lazy_imports_filter'):\n"
+        "    sys.set_lazy_imports_filter(lambda *args: False)\n"
         "for name in ('kerchunk', 'fastparquet', 'h5py'):\n"
         "    sys.modules[name] = None\n"
         "import aqua.core\n"
         "from aqua.core.util import create_zarr_reference\n"
     )
-    # lazy_imports=none: a module-level import listed in __lazy_modules__ would otherwise pass unnoticed on 3.15
-    result = subprocess.run([sys.executable, "-X", "lazy_imports=none", "-c", code], capture_output=True, text=True)
+    result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
 
 
