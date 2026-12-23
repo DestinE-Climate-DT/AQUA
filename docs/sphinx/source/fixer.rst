@@ -200,7 +200,7 @@ AQUA variables convention
 Based on the convention file described in :ref:`convention-structure`, we have defined a convention for the AQUA variables.
 This means that all the experiments maintained by the AQUA project will have the same target variable names if the fixer is activated.
 
-The convention file is named ``convention-eccodes.yaml`` and is placed in the ``aqua/core/config/fixes`` folder or available at `this link <https://github.com/DestinE-Climate-DT/AQUA/blob/main/aqua/core/config/fixes/convention-eccodes.yaml>`_.
+The convention file is named ``convention-eccodes.yaml`` and is placed in the ``aqua/core/config/fixes`` folder or available at `this link <https://github.com/DestinE-Climate-DT/AQUA/blob/main/src/aqua/core/config/fixes/convention-eccodes.yaml>`_.
 All the diagnostics are supposed to work with the AQUA convention, so that any other experiment following the AQUA convention will be compatible with the diagnostics.
 
 .. _metadata-fix:

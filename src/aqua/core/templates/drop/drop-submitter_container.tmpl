@@ -30,7 +30,7 @@ singularity exec   \
 --env PYTHONPATH=/opt/conda/lib/python3.10/site-packages \
 --env ESMFMKFILE=/opt/conda/lib/esmf.mk  \
 --env AQUA=$AQUA \
---env PYTHONPATH=$AQUA \
+--env PYTHONPATH=$AQUA/src \
 --env WORKERS=8 \
 --bind /pfs/lustrep3/ \
 --bind /projappl/ \

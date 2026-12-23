@@ -208,7 +208,7 @@ def test_catgen_expid_metadata(tmp_path, stream, num_of_realizations):
         "grid": "hpz10-nested",
         **AquaFDBGenerator.get_time("monthly" if stream == "clmn" else "hourly", "sfc"),
     }
-    source = load_yaml("aqua/core/config/catgen/catalog_entry.j2", definitions=definitions, catgen=True)["test-source"]
+    source = load_yaml("src/aqua/core/config/catgen/catalog_entry.j2", definitions=definitions, catgen=True)["test-source"]
 
     assert source["metadata"]["expid"] == config["expid"]
     assert "expid" not in source["args"]["request"]
