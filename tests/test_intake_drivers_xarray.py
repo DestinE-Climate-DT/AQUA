@@ -17,6 +17,7 @@ from intake.source import get_plugin_class
 from aqua.core.exceptions import NoDataError
 from aqua.core.intake_drivers import IntakeSTACSource
 from aqua.core.intake_drivers.xarray import IntakeNetCDFSource, IntakeZarrSource
+from aqua.core.util import create_zarr_reference
 
 
 @pytest.fixture
@@ -196,7 +197,7 @@ class TestIntakeZarrSource:
 
 @pytest.mark.aqua
 def test_aqua_core_imports_without_kerchunk_extra():
-    """``kerchunk``, ``fastparquet`` and ``h5py`` are an optional extra: aqua.core imports without them."""
+    """aqua.core imports without the kerchunk extra, also with the lazy imports of Python >= 3.15 turned off."""
     code = (
         "import sys\n"
         "for name in ('kerchunk', 'fastparquet', 'h5py'):\n"
@@ -204,7 +205,17 @@ def test_aqua_core_imports_without_kerchunk_extra():
         "import aqua.core\n"
         "from aqua.core.util import create_zarr_reference\n"
     )
-    subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
+    # lazy_imports=none: a module-level import listed in __lazy_modules__ would otherwise pass unnoticed on 3.15
+    result = subprocess.run([sys.executable, "-X", "lazy_imports=none", "-c", code], capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+
+
+@pytest.mark.aqua
+def test_create_zarr_reference_without_kerchunk_names_the_extra(monkeypatch, tmp_path):
+    """Without kerchunk, create_zarr_reference raises an ImportError naming the extra to install."""
+    monkeypatch.setitem(sys.modules, "kerchunk.combine", None)
+    with pytest.raises(ImportError, match=r"pip install aqua-core\[kerchunk\]"):
+        create_zarr_reference([], tmp_path / "ref.json")
 
 
 @pytest.mark.aqua
