@@ -2,6 +2,8 @@
 
 import json
 import os
+import subprocess
+import sys
 from copy import deepcopy
 from functools import partial
 
@@ -9,10 +11,12 @@ import intake
 import numpy as np
 import pytest
 import xarray as xr
+from intake.readers.readers import XArrayDatasetReader
 from intake.source import get_plugin_class
 
 from aqua.core.intake_drivers import IntakeSTACSource
 from aqua.core.intake_drivers.xarray import IntakeNetCDFSource, IntakeZarrSource
+from aqua.core.util import create_zarr_reference
 
 
 @pytest.fixture
@@ -170,6 +174,50 @@ class TestIntakeZarrSource:
         sample_dataset.to_zarr(store)
         source = IntakeZarrSource(str(store), combine="by_coords")
         xr.testing.assert_equal(source.reader.read()["tas"], sample_dataset["tas"])
+
+    def test_missing_kerchunk_extra_names_the_extra(self, monkeypatch):
+        # reference:: stores need the optional kerchunk extra (#3315): a missing backend
+        # is reported as an ImportError naming the extra to install
+        def _no_backend(self, data, **kw):
+            raise ImportError("fastparquet is required for parquet support")
+
+        monkeypatch.setattr(XArrayDatasetReader, "_read", _no_backend)
+        with pytest.raises(ImportError, match=r"pip install aqua-core\[kerchunk\]"):
+            IntakeZarrSource("reference::/elsewhere/combined.parq", consolidated=False).reader.read()
+
+    def test_import_error_of_other_sources_is_kept(self, monkeypatch, tmp_path):
+        def _no_backend(self, data, **kw):
+            raise ImportError("some other missing module")
+
+        monkeypatch.setattr(XArrayDatasetReader, "_read", _no_backend)
+        with pytest.raises(ImportError, match="some other missing module"):
+            IntakeZarrSource(str(tmp_path / "sample.zarr")).reader.read()
+
+
+@pytest.mark.aqua
+def test_aqua_core_imports_without_kerchunk_extra():
+    """aqua.core imports without the kerchunk extra, also with the lazy imports of Python >= 3.15 turned off."""
+    # Python >= 3.15: a filter returning False makes every import eager, so that a module-level
+    # import listed in __lazy_modules__ cannot pass unnoticed (-X lazy_imports has no "off" value)
+    code = (
+        "import sys\n"
+        "if hasattr(sys, 'set_lazy_imports_filter'):\n"
+        "    sys.set_lazy_imports_filter(lambda *args: False)\n"
+        "for name in ('kerchunk', 'fastparquet', 'h5py'):\n"
+        "    sys.modules[name] = None\n"
+        "import aqua.core\n"
+        "from aqua.core.util import create_zarr_reference\n"
+    )
+    result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+
+
+@pytest.mark.aqua
+def test_create_zarr_reference_without_kerchunk_names_the_extra(monkeypatch, tmp_path):
+    """Without kerchunk, create_zarr_reference raises an ImportError naming the extra to install."""
+    monkeypatch.setitem(sys.modules, "kerchunk.combine", None)
+    with pytest.raises(ImportError, match=r"pip install aqua-core\[kerchunk\]"):
+        create_zarr_reference([], tmp_path / "ref.json")
 
 
 @pytest.mark.aqua

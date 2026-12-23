@@ -98,6 +98,12 @@ All sources have corresponding Zarr reference versions with ``-zarr`` suffix:
 - ``r25`` = 0.25° (25km approximately)
 - ``native`` = original model grid
 
+**Source grid:**
+A new global catalog entry gets the ``lon-lat-<resolution>-skipna`` grid file when defined
+(``lon-lat-r100-skipna``, ``lon-lat-r050-skipna``); for r050 the name is ``DEFAULT_DROP_GRID``, which can be
+changed in ``config-aqua.yaml`` (see :ref:`config-file`). Regional subsets and the other regular lon-lat resolutions
+get ``lon-lat-skipna``, ``native`` the grid of the original source and any other CDO grid its own name.
+
 **Parameter-based access:**
 Different processing options can be accessed via Reader kwargs:
 
@@ -272,6 +278,7 @@ The ``target`` section defines the primary output characteristics for the DROP p
 
 - **stat_kwargs** (dict, optional): Additional arguments for the statistical function. Default: ``{}``
 
+  - For built-in statistics e.g.: ``{skipna: false}`` for mean or ``{ddof: 1}`` for standard deviation
   - For ``histogram`` e.g.: ``{bins: 20, range: [0, 100]}``
   - Empty dict or missing line for other statistics that don't require additional arguments
 

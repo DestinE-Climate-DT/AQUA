@@ -28,7 +28,7 @@ AQUA supports a variety of climate data file input formats:
 - **Zarr**
 - **FDB** GRIB
 - **ARCO** files
-- **Parquet**
+- **Parquet** kerchunk reference stores (they need the ``kerchunk`` extra: ``pip install aqua-core[kerchunk]``)
 
 After the data are retrieved, the ``Reader`` class returns an xarray object,
 specifically an ``xarray.Dataset``, where only the metadata are loaded in memory.

@@ -1,7 +1,10 @@
 """Testing if fldmean method works"""
 
+import dask.array as da
 import numpy as np
 import pytest
+import regionmask
+import xarray as xr
 from utils_tests import LOGLEVEL
 
 from aqua import FldStat, Reader
@@ -73,6 +76,18 @@ def data_ifs(ifs_tco79_short_data_2t):
     return ifs_tco79_short_data_2t
 
 
+@pytest.fixture
+def regular_field():
+    """Small regular grid with known north/south and east/west values."""
+    return xr.DataArray(
+        da.from_array(np.array([[1.0, 2.0], [3.0, 4.0]]), chunks=(1, 2)),
+        dims=("lat", "lon"),
+        coords={"lat": [-45.0, 45.0], "lon": [0.0, 90.0]},
+        name="temperature",
+        attrs={"units": "K", "history": "Input history"},
+    )
+
+
 # Test classes
 @pytest.mark.aqua
 class TestFldModule:
@@ -108,6 +123,63 @@ class TestFldModule:
         """test Fldmean class raise error if no area provided"""
         with pytest.raises(ValueError, match="Area must be an xarray DataArray or Dataset."):
             FldStat(loglevel=LOGLEVEL, area="pippo")
+
+    @pytest.mark.parametrize("stat", ["mean", "std", "min", "max", "sum"])
+    @pytest.mark.parametrize(
+        "options, indexers, dims",
+        [
+            ({"dims": ["lat"]}, {}, ["lat"]),
+            ({"lat_limits": [0, 90]}, {"lat": slice(1, None)}, ["lat", "lon"]),
+            ({"lon_limits": [0, 10]}, {"lon": slice(0, 1)}, ["lat", "lon"]),
+            ({"lat_limits": [0, 90], "dims": ["lat"]}, {"lat": slice(1, None)}, ["lat"]),
+        ],
+        ids=["dims", "latitude", "longitude", "latitude-and-dims"],
+    )
+    def test_unweighted_fldstat_selection(self, regular_field, stat, options, indexers, dims):
+        """Fails if statistics without cell areas ignore the requested dimensions or bounds (AQUA-010)."""
+        result = FldStat(horizontal_dims=["lat", "lon"], loglevel=LOGLEVEL).fldstat(regular_field, stat=stat, **options)
+        expected = getattr(regular_field.isel(indexers), stat)(dim=dims)
+
+        assert isinstance(result.data, da.Array)
+        xr.testing.assert_allclose(result, expected)
+        assert result.attrs["units"] == "K"
+        assert "Input history" in result.attrs["history"]
+        assert f"Unweighted {stat} computed on {dims} dimensions" in result.attrs["history"]
+
+    @pytest.mark.parametrize("unstructured", [False, True], ids=["lat-lon", "cell"])
+    def test_unweighted_fldstat_regionmask(self, regular_field, unstructured):
+        """Fails if an unweighted Dataset mean ignores its regionmask selection (AQUA-010)."""
+        region = regionmask.Regions([[[-10, 0], [100, 0], [100, 80], [-10, 80]]], names=["north"])
+        data = regular_field.to_dataset()
+        data.attrs["history"] = "Input history"
+        expected = data.isel(lat=slice(1, None)).mean(dim=["lat", "lon"])
+        if unstructured:
+            data = data.stack(cell=("lat", "lon")).reset_index("cell")
+        fldstat = FldStat(horizontal_dims=list(data.dims), loglevel=LOGLEVEL)
+        result = fldstat.fldstat(data, stat="mean", region=region, region_sel="north", mask_kwargs={"wrap_lon": False})
+
+        xr.testing.assert_allclose(result, expected)
+        assert result["temperature"].attrs["units"] == "K"
+        assert "Input history" in result.attrs["history"]
+        assert "Regionmask selection: north" in result.attrs["history"]
+        with pytest.raises(ValueError, match="region_sel.*must be specified"):
+            fldstat.fldstat(data, region=region)
+
+    def test_weighted_fldstat_selection_drop(self, regular_field):
+        """Fails if dropping excluded cells invalidates alignment with the full grid-cell areas."""
+        area = xr.DataArray([[1.0, 2.0], [3.0, 4.0]], dims=regular_field.dims, coords=regular_field.coords, name="cell_area")
+        result = FldStat(area=area, horizontal_dims=["lat", "lon"], loglevel=LOGLEVEL).fldstat(
+            regular_field, lat_limits=[0, 90], drop=True
+        )
+
+        assert result.compute().item() == pytest.approx((3.0 * 3.0 + 4.0 * 4.0) / (3.0 + 4.0))
+
+    @pytest.mark.parametrize("stat", ["integral", "areasum"])
+    def test_fldstat_requires_areas(self, regular_field, stat):
+        """Fails if requesting an area-dependent statistic without areas reaches the weighted path."""
+        fldstat = FldStat(horizontal_dims=["lat", "lon"], loglevel=LOGLEVEL)
+        with pytest.raises(ValueError, match=f"Statistic {stat} requires cell areas"):
+            fldstat.fldstat(regular_field, stat=stat)
 
 
 @pytest.mark.aqua
@@ -206,10 +278,16 @@ class TestFldmean:
         assert avg_reg.values == pytest.approx(285.426661)  # verify fldmean value
 
     def test_areasel_areasfalse(self, reader_ifs_noarea):
-        """Area selection test for IFS long source with areas=False"""
+        """Area selection and field statistics respect bounds with areas=False (AQUA-010)."""
         data_ifs = reader_ifs_noarea.retrieve(var="2t")
         area_sel = reader_ifs_noarea.select_area(data_ifs, lon=[0, 360], lat=[-80, 80], drop=True)
         assert area_sel.lat.min().values == pytest.approx(-67.5)
+
+        result = reader_ifs_noarea.fldmean(data_ifs, lat_limits=[0, 90], dims=["lat"])
+        expected = data_ifs.where(data_ifs.lat >= 0).mean(dim="lat")
+        xr.testing.assert_allclose(result, expected)
+        xr.testing.assert_allclose(data_ifs.aqua.fldmean(lat_limits=[0, 90], dims=["lat"]), expected)
+        assert result.aqua.instance is reader_ifs_noarea
 
 
 @pytest.mark.aqua
@@ -305,6 +383,23 @@ class TestFldStatWrappers:
         """Test fldsum wrapper method"""
         asumval = reader_ifs.fldarea(data_ifs["2t"])
         assert asumval[0].values == pytest.approx(5.0997329e14)
+
+    @pytest.mark.parametrize(
+        "mask_nan,kwargs,expected",
+        [
+            (True, {}, 2.0),  # field masked with NaN
+            (False, {}, 2.0),  # boolean mask
+            (False, {"lat_limits": [0, 90]}, 1.0),  # boolean mask with area selection
+        ],
+    )
+    def test_areasum_ignores_nan_and_false(self, mask_nan, kwargs, expected):
+        """Fails if areasum counts the cells that are NaN, False or outside the area selection"""
+        coords = {"lat": [-45.0, 45.0], "lon": [90.0, 270.0]}
+        area = xr.DataArray(np.ones((2, 2)), coords=coords, dims=("lat", "lon"), name="cell_area")
+        sic = xr.DataArray([[0.9, np.nan], [0.0, 0.5]], coords=coords, dims=("lat", "lon"), name="siconc")
+        data = sic.where(sic > 0.15) if mask_nan else sic > 0.15
+        fldstat = FldStat(area=area, horizontal_dims=["lat", "lon"], loglevel=LOGLEVEL)
+        assert fldstat.fldstat(data, stat="areasum", **kwargs).item() == pytest.approx(expected)
 
     def test_fldstat_attrs(self, reader_ifs, data_ifs):
         """The statistics keep the AQUA attributes and set units and history consistently"""

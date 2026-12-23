@@ -1,12 +1,9 @@
 """Zarr reference module"""
 
-__lazy_modules__ = ["kerchunk.combine", "kerchunk.hdf"]
 import json
 import os
 
 import xarray as xr
-from kerchunk.combine import MultiZarrToZarr
-from kerchunk.hdf import SingleHdf5ToZarr
 
 from aqua.core.logger import log_configure
 
@@ -22,7 +19,17 @@ def create_zarr_reference(filelist, outfile, loglevel="WARNING"):
 
     Returns:
         None
+
+    Raises:
+        ImportError: if the optional ``kerchunk`` extra is not installed.
     """
+
+    # optional dependency: imported here so that aqua.core imports without the kerchunk extra
+    try:
+        from kerchunk.combine import MultiZarrToZarr
+        from kerchunk.hdf import SingleHdf5ToZarr
+    except ImportError as err:
+        raise ImportError("create_zarr_reference needs kerchunk: install it with `pip install aqua-core[kerchunk]`") from err
 
     logger = log_configure(log_level=loglevel, log_name="Zarr reference creator")
     data = xr.open_mfdataset(filelist, combine="by_coords")
