@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 ## [Unreleased]
 
 Unreleased in the current development version (target v1.3.3):
+- Fix: `aqua push --rsync` works with the macOS system `rsync` (#3487)
+- Tests: `aqua push --rsync` is tested with the real `rsync` on a local target (#3469)
 
 ## [v1.3.2]
 
