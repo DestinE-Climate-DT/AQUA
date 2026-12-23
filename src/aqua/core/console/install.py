@@ -141,11 +141,13 @@ class InstallMixin:
         Returns:
             str: Absolute path to the component config directory
         """
-        actual_source = os.path.join(os.path.abspath(custom_path), "aqua", component, "config")
-        if not os.path.exists(actual_source):
-            self.logger.error(f"{actual_source} does not exist for {component}")
-            sys.exit(1)
-        return actual_source
+        # the repository holds the package in src/ (as aqua-core) or in its root
+        for layout in ("src", ""):
+            actual_source = os.path.join(os.path.abspath(custom_path), layout, "aqua", component, "config")
+            if os.path.exists(actual_source):
+                return actual_source
+        self.logger.error("%s does not exist for %s", actual_source, component)
+        sys.exit(1)
 
     def _copy_component(self, component, source_path, link=False, update=False):
         """

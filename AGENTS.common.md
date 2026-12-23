@@ -111,7 +111,7 @@ Catalog → Reader → Fixer → DataModel → Regridder → Statistics → Outp
 - **Coding rules**: follow [Preferred Tools and Coding Rules](#preferred-tools-and-coding-rules) for paths, dates, logging, imports and type hints
 
 - **Start-up time and the CLI**: the `aqua` command must start fast. `import aqua`, `aqua --version`, `aqua --help` and the light console commands (`catalog`, `grids`, `check`, ...) must not import `Reader`, `Drop`, the graphics, `dask.array` or the heavy libraries; they are loaded by the command that needs them.
-  - Code in `aqua/__init__.py`, `aqua/core/__init__.py`, `aqua/core/console/`, the accessor and `aqua/core/util/` is on the import path of every command: new module-level imports there need `__lazy_modules__` or a good reason.
+  - Code in `src/aqua/__init__.py`, `src/aqua/core/__init__.py`, `src/aqua/core/console/`, the accessor and `src/aqua/core/util/` is on the import path of every command: new module-level imports there need `__lazy_modules__` or a good reason.
   - When a change touches that code, or adds a module-level import of a heavy library anywhere, measure before and after on the same machine, Python version and environment, and report both numbers in the pull request: `python -X importtime -c "import aqua" 2> imports.txt` (find the heavy imports in the cumulative column), plus the median of several runs of `aqua --version` and `python -c "import aqua"`. Do not regress them without saying why. On Python 3.15 the reference is about 0.5 s for `import aqua` and 0.7 s for `aqua --version`, against about 2.7 s without lazy imports.
   - Keep `tests/test_lazy_imports.py` passing: it checks that `import aqua` and the console import do not load `Reader`, the graphics or the heavy libraries.
 

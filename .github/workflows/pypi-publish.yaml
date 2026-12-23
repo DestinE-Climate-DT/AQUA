@@ -82,7 +82,7 @@ jobs:
         env:
           TAG: ${{ needs.validate-tag.outputs.tag }}
         run: |
-          PACKAGE_VERSION=$(python -c "exec(open('aqua/core/version.py').read()); print(__version__)")
+          PACKAGE_VERSION=$(python -c "exec(open('src/aqua/core/version.py').read()); print(__version__)")
           TAG_VERSION="${TAG#v}"
 
           echo "Package version: $PACKAGE_VERSION"

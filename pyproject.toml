@@ -127,10 +127,10 @@ repository = "https://github.com/DestinE-Climate-DT/AQUA/"
 issues = "https://github.com/DestinE-Climate-DT/AQUA/issues/"
 
 [tool.setuptools.packages.find]
-where = ["."]
+where = ["src"]
 include = ["aqua*"]
 
-# Include non-Python files inside aqua/config and aqua/templates
+# Include non-Python files inside aqua/core/config and aqua/core/templates
 [tool.setuptools.package-data]
 "aqua" = [
     "core/config/**/*",
@@ -160,7 +160,7 @@ markers = [
 [tool.coverage.run]
 branch = true
 command_line = '-m pytest tests'
-source = ["aqua/core"]
+source = ["src/aqua/core"]
 omit = [
     "tests/*",
     "**/__init__.py",
