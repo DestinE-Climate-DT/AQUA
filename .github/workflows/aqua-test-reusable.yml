@@ -233,7 +233,7 @@ jobs:
               ;;
             conda)
               ENV_FILE=""
-              EXTRA_ARGS="aqua-core dvc dvc-s3 pytest pytest-cov 'pytest-xdist>=3.9.0' pytest-timeout coverage"
+              EXTRA_ARGS="aqua-core dvc dvc-s3 pytest pytest-cov pytest-xdist>=3.9.0 pytest-timeout coverage"
               ;;
             *)
               echo "::error::Unknown install-mode '$MODE'"
