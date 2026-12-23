@@ -11,6 +11,8 @@ Complete list:
 - Dependencies: `kerchunk`, `fastparquet` and `h5py` move to the optional `kerchunk` extra (included in `all`); sources pointing to a kerchunk reference store (`reference::` urlpath) raise an `ImportError` asking for `pip install aqua-core[kerchunk]` when it is missing (#3502)
 - Reader: time statistics work when the grid metadata is disabled (#3500)
 - CI: the conda relock no longer pins Python (the `python` range of `environment.yml` is enough) and the test runner fails when the environment has another Python than the requested one (#3501)
+- Dependencies: the `tests` extra drops the temporary `pytest<9.2` pin and requires `pytest-xdist>=3.9.0` (#3473, #3509)
+- `Trender` rechunks dask data before the polynomial fit, so trends of sources with large chunks (e.g. DROP LRA) no longer exhaust dask workers' memory (#3488)
 
 ## [v1.3.1]
 
@@ -71,7 +73,6 @@ Complete list:
 - `aqua check` validates the installation; `aqua update` stops before any change if the package of an installed project is missing; `aqua grids|fixes|styles add` exits 1 on a file that cannot be added (#3412, #3414)
 - Installations that predate project support are refused by `aqua update` and the project verbs, with a message asking to run `aqua install` (#3414)
 - Notebooks refreshed to the current AQUA version (#3449)
-- Remove the temporary `pytest<9.2` pin from the `tests` extra and require `pytest-xdist>=3.9.0`, which fixes `--dist loadgroup` with pytest 9.2 (#3473, #3509)
 - CI: a manually launched conda relock relocks the branch selected in the Actions tab instead of always `main` (#3419)
 - Tests: polytope tests fall back from the MN5 to the LUMI data bridge when one is unavailable (#3465)
 - New `lon-lat-r100-skipna` grid: skipna regridding of r100 data from the grid file, without reading the data (#3458)

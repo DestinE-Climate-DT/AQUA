@@ -1,5 +1,6 @@
 """Test cases for the Trender class."""
 
+import dask
 import numpy as np
 import pandas as pd
 import pytest
@@ -61,6 +62,23 @@ class TestTrender:
         slope = coeffs.sel(degree=1).values
         days = (times - times[0]).days.values.astype(float)
         assert float(slope) == pytest.approx(np.polyfit(days, da.values, 1)[0] * 366 / 12)
+
+    @pytest.mark.parametrize("method, time_chunks", [("coeffs", None), ("trend", (24,)), ("detrend", (24,))])
+    def test_dask_chunks_within_chunk_size(self, reader, method, time_chunks):
+        """Fails if a fit, or the detrend subtraction, runs on dask chunks spanning the whole horizontal grid (zarr LRA)."""
+        times = pd.date_range("2000-01-01", periods=24, freq="MS")
+        data = xr.DataArray(
+            np.random.default_rng(0).random((24, 90, 180)), coords={"time": times}, dims=("time", "lat", "lon")
+        )
+        func = getattr(reader.trender, method)
+        with dask.config.set({"array.chunk-size": "1MiB"}):
+            result = func(data.chunk(time=1), skipna=True)
+        chunks = result.chunksizes
+        # time series of a horizontal chunk (the whole grid without rechunking, ~3 MiB)
+        assert 24 * max(chunks["lat"]) * max(chunks["lon"]) * 8 <= 2**20
+        # time in one chunk: detrend subtracts on the array it fitted (the coefficients have no time)
+        assert chunks.get("time") == time_chunks
+        xr.testing.assert_allclose(result, func(data, skipna=True))
 
     def test_trend_dataarray(self, reader, data):
         """Trivial test for trend on DataArray"""
