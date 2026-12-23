@@ -5,7 +5,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
-Unreleased in the current development version (target v1.3.2):
+Unreleased in the current development version (target v1.3.3):
+
+## [v1.3.2]
 
 Complete list:
 - Dependencies: `kerchunk`, `fastparquet` and `h5py` move to the optional `kerchunk` extra (included in `all`); sources pointing to a kerchunk reference store (`reference::` urlpath) raise an `ImportError` asking for `pip install aqua-core[kerchunk]` when it is missing (#3502)
@@ -1799,7 +1801,8 @@ This is mostly built on the `AQUA` `Reader` class which support for climate mode
 This is the AQUA pre-release to be sent to internal reviewers.
 Documentations is completed and notebooks are working.
 
-[unreleased]: https://github.com/DestinE-Climate-DT/AQUA/compare/v1.3.1...HEAD
+[unreleased]: https://github.com/DestinE-Climate-DT/AQUA/compare/v1.3.2...HEAD
+[v1.3.2]: https://github.com/DestinE-Climate-DT/AQUA/compare/v1.3.1...v1.3.2
 [v1.3.1]: https://github.com/DestinE-Climate-DT/AQUA/compare/v1.3.0...v1.3.1
 [v1.3.0]: https://github.com/DestinE-Climate-DT/AQUA/compare/v1.2.4...v1.3.0
 [v1.2.4]: https://github.com/DestinE-Climate-DT/AQUA/compare/v1.2.3...v1.2.4
