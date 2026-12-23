@@ -1,3 +1,4 @@
+__lazy_modules__ = ["cartopy.crs"]
 import cartopy.crs as ccrs
 
 projections_maps = {

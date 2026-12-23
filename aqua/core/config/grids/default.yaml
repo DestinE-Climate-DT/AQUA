@@ -49,6 +49,15 @@ grids:
     path:
       skipna: "{{ grids }}/lonlat/r100_grid.nc"
     space_coord: ["lon", "lat"]
+  lon-lat-r050:
+    path:
+      2d: "{{ grids }}/lonlat/r050_grid.nc"
+    space_coord: ["lon", "lat"]
+  # As lon-lat-skipna for r050 data, but from the grid file: no data read to set up the regridder
+  lon-lat-r050-skipna:
+    path:
+      skipna: "{{ grids }}/lonlat/r050_grid.nc"
+    space_coord: ["lon", "lat"]
 
   # Regular lon-lat target grids: rXXXs are staggered (poles included)
   r005s: r7200x3601

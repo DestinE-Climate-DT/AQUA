@@ -3,6 +3,7 @@ Module to plot multiple maps
 
 """
 
+__lazy_modules__ = ["cartopy.crs", "matplotlib.pyplot"]
 import cartopy.crs as ccrs
 import matplotlib.pyplot as plt
 import numpy as np

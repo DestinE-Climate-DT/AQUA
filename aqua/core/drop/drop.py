@@ -15,6 +15,7 @@ Main features:
 """
 
 import os
+import re
 import shutil
 from time import time
 
@@ -23,7 +24,7 @@ import pandas as pd
 
 from aqua.core.configurer import ConfigContext
 from aqua.core.daskcluster import DaskCluster
-from aqua.core.default import DEFAULT_DROP_CHUNK_TARGET
+from aqua.core.default import DEFAULT_DROP_CHUNK_TARGET, DEFAULT_DROP_GRID
 from aqua.core.lock import SafeFileLock
 from aqua.core.logger import log_configure, log_history
 from aqua.core.reader import Reader
@@ -458,17 +459,42 @@ class Drop:
         self.logger.info("Finished generating DROP output.")
 
     def _define_source_grid_name(self):
-        """ "
-        Define the source grid name based on the resolution
         """
-        if self.resolution in self.default_grids:
-            return "lon-lat"
+        Define the source grid name of a new catalog entry based on the resolution:
+
+        - global r050 data: DEFAULT_DROP_GRID (lon-lat-r050-skipna, unless overridden in config-aqua.yaml);
+        - other global data: the lon-lat-<resolution>-skipna grid file if defined (e.g. lon-lat-r100-skipna);
+        - regular lon-lat grids (rNxM, given directly or through default.yaml, e.g. r200: r180x90),
+          regional subsets included: lon-lat-skipna, grid read from the data;
+        - native: the grid of the original source;
+        - any other grid (e.g. F256, hpz7-nested): the resolution itself.
+        """
+        if self.region is None:
+            if self.resolution == "r050":
+                return DEFAULT_DROP_GRID
+            # global data with their own grid file, regridded with skipna (e.g. lon-lat-r100-skipna)
+            lonlat_grid = f"lon-lat-{self.resolution}-skipna"
+            if lonlat_grid in self.default_grids["grids"]:
+                return lonlat_grid
+
+        # Definition of the resolution in default.yaml: a CDO grid string for the shortcuts (e.g. r200: r180x90),
+        # a dictionary for the AQUA grids (e.g. lon-lat-r100). A resolution not defined there is kept as it is:
+        # a CDO grid (e.g. r360x180, F256) or a grid of another grids file (e.g. hpz7-nested).
+        grid_definition = self.default_grids["grids"].get(self.resolution, self.resolution)
+
+        # Regular lon-lat CDO grid, r<nlon>x<nlat>: the grid is read from the data, which works for regional subsets too
+        if isinstance(grid_definition, str) and re.fullmatch(r"r\d+x\d+", grid_definition):
+            return "lon-lat-skipna"
+
+        # Native data keep the grid of the original source, known only after retrieve()
         if self.resolution == "native":
             try:
-                return self.reader.source_grid_name
+                return self.reader.src_grid_name
             except AttributeError:
-                self.logger.warning("No source grid name defined in the reader, using resolution as source grid name")
+                self.logger.warning("No reader available to get the native grid, source grid name set to False")
                 return False
+
+        # Any other grid (e.g. F256 or hpz7-nested): its own name
         return self.resolution
 
     def create_catalog_entry(self):
@@ -580,6 +606,30 @@ class Drop:
                 return None
         return data
 
+    def _rename_for_stat(self, data, var):
+        """
+        Rename a variable after a time statistic when the convention defines its name
+        (e.g. 2t becomes max_2t for stat max), setting the corresponding attributes.
+
+        Args:
+            data (xr.DataArray): data after the time statistic
+            var (str): original variable name
+
+        Returns:
+            The data and the name to be used to write them
+        """
+        fixer = self.reader.fixer
+        if not self.frequency or fixer is None:
+            return data, var
+        renamed = fixer.get_stat_varname(var, self.stat)
+        if renamed is None:
+            return data, var
+        newname, attributes = renamed
+        self.logger.info("Variable %s renamed to %s after statistic %s", var, newname, self.stat)
+        data = data.rename(newname)
+        data.attrs.update(attributes)
+        return data, newname
+
     def _apply_region(self, data):
         """Apply regional selection if requested."""
         if data is None:
@@ -616,6 +666,9 @@ class Drop:
         if temp_data is None:
             self.logger.warning("No data to write for variable %s, skipping...", var)
             return
+
+        # Rename the variable if the statistic changes its meaning (e.g. 2t -> max_2t)
+        temp_data, var = self._rename_for_stat(temp_data, var)
 
         # Apply history once to the dataset (xarray preserves it during slicing)
         temp_data = self.append_history(temp_data)

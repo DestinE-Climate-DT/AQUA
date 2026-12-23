@@ -94,18 +94,20 @@ def test_publish_without_git_repository(tmp_path, monkeypatch, capfd, experiment
 
 
 def test_publish_list_merges_existing_experiments(tmp_path, monkeypatch):
-    """Publishing several realizations preserves the remote experiment index."""
+    """Publishing several realizations preserves the remote index and leaves out only the excluded figures."""
     output = tmp_path / "output"
     for realization in ("r1", "r2"):
         source = output / "catalog" / "model" / "experiment" / realization
         source.mkdir(parents=True)
-        (source / f"figure-{realization}.svg").write_text('<svg xmlns="http://www.w3.org/2000/svg"/>')
+        for name in (f"figure-{realization}", "map.climatology"):
+            (source / f"{name}.svg").write_text('<svg xmlns="http://www.w3.org/2000/svg"/>')
     listing = tmp_path / "experiments.txt"
     listing.write_text("catalog model experiment r1 default\ncatalog model experiment r2 default\n")
     config = tmp_path / "grouping.yaml"
-    config.write_text("diagnostics: {}\n")
+    config.write_text("diagnostics: {}\nexclude: [/r2/map.climatology.]\n")
     remote = {"catalog": {"model": ["previous"]}}
     published = {}
+    uploaded = {}
 
     def download(client, bucket, key, destination, **kwargs):
         with open(destination, "w") as file:
@@ -120,6 +122,7 @@ def test_publish_list_merges_existing_experiments(tmp_path, monkeypatch):
     def upload_figures(client, bucket, path, prefix, **kwargs):
         with open(os.path.join(path, "content.yaml")) as file:
             published[prefix] = yaml.safe_load(file)
+        uploaded[prefix] = sorted(name for name in os.listdir(path) if name.endswith(".svg"))
 
     monkeypatch.setattr(push_analysis, "create_client", Mock(return_value=object()))
     monkeypatch.setattr(push_analysis, "get_file_from_s3", download)
@@ -136,6 +139,11 @@ def test_publish_list_merges_existing_experiments(tmp_path, monkeypatch):
     for realization in ("r1", "r2"):
         key = f"content/svg/catalog/model/experiment/{realization}"
         assert f"catalog/model/experiment/{realization}/figure-{realization}.svg" in published[key]["files"]
+    assert uploaded == {
+        "content/svg/catalog/model/experiment/r1": ["figure-r1.svg", "map.climatology.svg"],
+        "content/svg/catalog/model/experiment/r2": ["figure-r2.svg"],
+    }
+    assert list(published["content/svg/catalog/model/experiment/r2"]["files"]) == ["catalog/model/experiment/r2/figure-r2.svg"]
 
 
 @pytest.mark.parametrize("figure_status", [0, 23])
@@ -573,16 +581,17 @@ def test_content_generation_has_one_startup_message(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("ensemble", [True, False])
 def test_content_generation_scans_all_experiments(tmp_path, ensemble):
-    """A full scan rebuilds the index and content for both layout styles."""
+    """A full scan rebuilds the index and content for both layout styles, without the excluded figures."""
     root = tmp_path / "site"
     experiment = "catalog/model/experiment/r1" if ensemble else "catalog/model/experiment"
     source = root / "content" / "svg" / experiment
     source.mkdir(parents=True)
-    (source / "figure.svg").write_text('<svg xmlns="http://www.w3.org/2000/svg"/>')
+    for name in ("figure", "figure.climatology"):
+        (source / f"{name}.svg").write_text('<svg xmlns="http://www.w3.org/2000/svg"/>')
     index = root / "content" / "experiments.yaml"
     index.write_text("stale: value\n")
     config = tmp_path / "grouping.yaml"
-    config.write_text("diagnostics: {Figures: figure}\n")
+    config.write_text("diagnostics: {Figures: figure}\nexclude: .climatology.\n")
 
     make_contents.main(configfile=config, root=root, format="svg", ensemble=ensemble)
 
@@ -590,6 +599,7 @@ def test_content_generation_scans_all_experiments(tmp_path, ensemble):
     assert yaml.safe_load(index.read_text()) == expected
     content = yaml.safe_load((source / "content.yaml").read_text())
     assert content["diagnostics"] == ["Figures"]
+    assert list(content["files"]) == [f"{experiment}/figure.svg"]
     assert json.loads((source / "content.json").read_text()) == content
 
 

@@ -1,5 +1,15 @@
 """Graphics utilities for Aqua."""
 
+__lazy_modules__ = [
+    "astropy_healpix",
+    "cartopy.crs",
+    "cartopy.mpl.ticker",
+    "cartopy.util",
+    "matplotlib.patches",
+    "matplotlib.path",
+    "matplotlib.pyplot",
+    "scipy.interpolate",
+]
 import math
 
 import cartopy.crs as ccrs

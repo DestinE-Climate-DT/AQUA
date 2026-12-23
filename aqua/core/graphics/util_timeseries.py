@@ -1,5 +1,6 @@
 """Functions to plot monthly and annual data, as well as reference data."""
 
+__lazy_modules__ = ["matplotlib.pyplot"]
 import matplotlib.pyplot as plt
 import xarray as xr
 

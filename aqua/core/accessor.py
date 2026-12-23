@@ -1,5 +1,7 @@
 "Module defining a new aqua accessor to extend xarray"
 
+__lazy_modules__ = ["aqua.core.graphics", "aqua.core.reader"]
+
 import xarray as xr
 
 from .graphics import plot_single_map
@@ -102,7 +104,7 @@ class AquaAccessor:
         return self.instance.fldintg(self._obj, **kwargs)
 
     def fldarea(self, **kwargs):
-        """Return the sum of area cells where data is not null."""
+        """Return the sum of area cells where data is not null and not zero."""
         return self.instance.fldarea(self._obj, **kwargs)
 
     # Other operations

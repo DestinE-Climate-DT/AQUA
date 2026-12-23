@@ -17,7 +17,7 @@ on:
         description: 'Pytest markers to run (e.g., "aqua or console")'
         required: true
         type: string
-        default: 'aqua or console or fdb or graphics or catgen'
+        default: 'aqua or console or fdb or graphics or catgen or stac'
       pytest-timeout-seconds:
         description: Per-test pytest timeout in seconds
         required: false
@@ -90,7 +90,7 @@ defaults:
 
 jobs:
   aqua_test:
-    # Keeps the name of the former Python matrix: 'aqua-tests / aqua_test (3.14)' is a required check
+    # Keeps the name of the former Python matrix: 'aqua-tests / aqua_test (3.15)' is a required check (aqua.yml)
     name: aqua_test (${{ inputs.python-version }})
     runs-on: ${{ inputs.platform }}
     continue-on-error: false
@@ -234,8 +234,7 @@ jobs:
               ;;
             conda)
               ENV_FILE=""
-              # pytest=9.1 (i.e. <9.2): remove with the pytest<9.2 pin in pyproject.toml
-              EXTRA_ARGS="aqua-core dvc dvc-s3 pytest=9.1 pytest-cov pytest-xdist pytest-timeout coverage"
+              EXTRA_ARGS="aqua-core dvc dvc-s3 pytest pytest-cov pytest-xdist>=3.9.0 pytest-timeout coverage"
               ;;
             *)
               echo "::error::Unknown install-mode '$MODE'"
@@ -260,6 +259,19 @@ jobs:
           create-args: >-
             python=${{ inputs.python-version }}
             ${{ steps.resolve.outputs.extra-args }}
+
+      # An explicit lock file is a list of URLs: micromamba installs it as is and silently ignores the
+      # python=<version> spec above, so a lock solved for another Python would run under the wrong job name
+      - name: Check the Python version of the environment
+        env:
+          EXPECTED: ${{ inputs.python-version }}
+        run: |
+          FOUND=$(python -c "import sys; print('%d.%d' % sys.version_info[:2])")
+          echo "Python requested: $EXPECTED, installed: $FOUND"
+          if [ "$FOUND" != "$EXPECTED" ]; then
+            echo "::error::The environment has Python $FOUND instead of $EXPECTED: relock conda-linux-64.lock"
+            exit 1
+          fi
 
       # ========================================
       # 4. INSTALL AQUA ON TOP OF THE ENVIRONMENT

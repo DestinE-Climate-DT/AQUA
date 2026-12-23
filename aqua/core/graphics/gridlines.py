@@ -1,5 +1,6 @@
 """Module to handle gridlines in Cartopy maps"""
 
+__lazy_modules__ = ["cartopy.crs"]
 import cartopy.crs as ccrs
 import numpy as np
 

@@ -3,6 +3,7 @@ Function to plot timeseries and reference data,
 both with monthly and annual aggregation options
 """
 
+__lazy_modules__ = ["matplotlib.pyplot"]
 import textwrap
 from typing import Optional
 

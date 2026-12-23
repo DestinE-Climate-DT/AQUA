@@ -1,5 +1,6 @@
 """AQUA analysis command line interface."""
 
+__lazy_modules__ = ["aqua.core.analysis"]
 import argparse
 import os
 import sys

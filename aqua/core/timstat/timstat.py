@@ -60,8 +60,9 @@ class TimStat:
             exclude_incomplete (bool): If True, exclude incomplete chunks from the output.
             time_bounds (bool): If True, add time bounds to the output data.
             center_time (bool): If True, center the time axis of the output data.
-            func_kwargs (dict): Additional keyword arguments to pass to the custom function if stat is callable.
+            func_kwargs (dict): Additional keyword arguments to pass to the custom statistic function if stat is callable.
             kwargs (dict): Additional keyword arguments to pass to the statistic function.
+                Named statistics use the time dimension by default.
 
         Returns:
             xarray.Dataset: Output data with the required statistic computed at the desired frequency.
@@ -123,10 +124,10 @@ class TimStat:
 
         # compact call, equivalent of "out = resample_data.mean()""
         if isinstance(stat, str):  # we already checked if it is one of the allowable stats
-            self.logger.info(f"Resampling to %s frequency and computing {stat}...", str(resample_freq))
-            # use the kwargs to feed the time dimension to define the method and its options
+            self.logger.info("Resampling to %s frequency and computing %s...", resample_freq, stat)
+            # Apply the statistic with its additional keyword arguments
             extra_kwargs = {} if resample_freq is not None else {"dim": "time"}
-            out = getattr(resample_data, stat)(**extra_kwargs)
+            out = getattr(resample_data, stat)(**extra_kwargs, **func_kwargs, **kwargs)
 
             # This is needed because first and last resample the data but label them with the group label
             if stat in ["first", "last"]:
