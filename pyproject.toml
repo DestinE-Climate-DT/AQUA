@@ -126,6 +126,11 @@ documentation = "https://aqua.readthedocs.io/en/latest/index.html"
 repository = "https://github.com/DestinE-Climate-DT/AQUA/"
 issues = "https://github.com/DestinE-Climate-DT/AQUA/issues/"
 
+[tool.setuptools]
+# Editable installs add the repository to sys.path (static .pth file) instead of using an import finder:
+# packages sharing the aqua namespace without aqua/__init__.py (e.g. aqua-diagnostics) would otherwise hide aqua-core
+package-dir = {"" = "."}
+
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["aqua*"]

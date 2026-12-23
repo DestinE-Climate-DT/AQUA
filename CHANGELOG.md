@@ -7,6 +7,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 Unreleased in the current development version (target v1.3.3):
 
+Complete list:
+- Packaging: editable installs of aqua-core put the repository on `sys.path`, so that it is not hidden by an editable aqua-diagnostics (#3511)
+
 ## [v1.3.2]
 
 Complete list:
