@@ -191,30 +191,18 @@ def test_aqua_push_rsync_status(tmp_path, monkeypatch, figure_status):
         assert logger.info.call_args_list[-1].args == ("Transfer completed successfully",)
 
 
-@pytest.mark.parametrize(
-    "stderr,expected_status",
-    [
-        ('rsync: [sender] link_stat "/site/content/experiments.yaml" failed: No such file or directory (2)', 0),
-        ("rsync: permission denied", 23),
-        ("rsync: connection unexpectedly closed", 12),
-    ],
-)
-def test_rsync_index_read_only_ignores_missing_file(tmp_path, monkeypatch, stderr, expected_status):
-    """A failed index read must stop publishing unless the remote file is absent."""
+@pytest.mark.parametrize("stderr,status", [("rsync: permission denied", 23), ("rsync: connection unexpectedly closed", 12)])
+def test_rsync_index_read_failure_stops_publishing(tmp_path, monkeypatch, stderr, status):
+    """A failed index read must stop publishing; an absent remote index is tested with the real rsync below."""
     command = ("rsync", "-avz", "remote/content/experiments.yaml", "local")
-    status = 12 if "connection" in stderr else 23
     monkeypatch.setattr(
         push_analysis,
         "_rsync",
         Mock(return_value=subprocess.CompletedProcess(command, status, stdout="", stderr=stderr)),
     )
-    args = (tmp_path, "bucket", "remote", None, Mock(), "INFO")
-    if expected_status:
-        with pytest.raises(subprocess.CalledProcessError) as exc:
-            push_analysis._get_experiments_file(*args)
-        assert exc.value.returncode == expected_status
-    else:
-        push_analysis._get_experiments_file(*args)
+    with pytest.raises(subprocess.CalledProcessError) as exc:
+        push_analysis._get_experiments_file(tmp_path, "bucket", "remote", None, Mock(), "INFO")
+    assert exc.value.returncode == status
 
 
 SVG = '<svg xmlns="http://www.w3.org/2000/svg"/>'
