@@ -2,8 +2,6 @@
 
 from intake.readers.readers import XArrayDatasetReader
 
-from aqua.core.exceptions import NoDataError
-
 # kwargs accepted by xr.open_mfdataset but not by xr.open_dataset, which is what
 # XArrayDatasetReader calls when the url resolves to a single file. They all control
 # how *multiple* datasets are combined, so they are meaningless (and safely dropped)
@@ -49,7 +47,7 @@ class TolerantXArrayDatasetReader(XArrayDatasetReader):
 
     An ``ImportError`` raised while opening a source whose protocol is served by an
     optional extra (``reference::`` stores need ``aqua-core[kerchunk]``) is re-raised
-    as :class:`~aqua.core.exceptions.NoDataError` naming the extra to install.
+    as an ``ImportError`` naming the extra to install.
     """
 
     def _read(self, data, **kw):
@@ -63,7 +61,7 @@ class TolerantXArrayDatasetReader(XArrayDatasetReader):
             extra = _missing_extra(url)
             if extra is None:
                 raise
-            raise NoDataError(
+            raise ImportError(
                 f"Cannot open {url}: a backend of this source is missing ({err}). "
                 f"Install it with `pip install aqua-core[{extra}]`"
             ) from err

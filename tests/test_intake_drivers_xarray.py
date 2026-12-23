@@ -14,7 +14,6 @@ import xarray as xr
 from intake.readers.readers import XArrayDatasetReader
 from intake.source import get_plugin_class
 
-from aqua.core.exceptions import NoDataError
 from aqua.core.intake_drivers import IntakeSTACSource
 from aqua.core.intake_drivers.xarray import IntakeNetCDFSource, IntakeZarrSource
 from aqua.core.util import create_zarr_reference
@@ -176,14 +175,14 @@ class TestIntakeZarrSource:
         source = IntakeZarrSource(str(store), combine="by_coords")
         xr.testing.assert_equal(source.reader.read()["tas"], sample_dataset["tas"])
 
-    def test_missing_kerchunk_extra_raises_nodataerror(self, monkeypatch):
+    def test_missing_kerchunk_extra_names_the_extra(self, monkeypatch):
         # reference:: stores need the optional kerchunk extra (#3315): a missing backend
-        # is reported as a NoDataError naming the extra, not as a bare ImportError
+        # is reported as an ImportError naming the extra to install
         def _no_backend(self, data, **kw):
             raise ImportError("fastparquet is required for parquet support")
 
         monkeypatch.setattr(XArrayDatasetReader, "_read", _no_backend)
-        with pytest.raises(NoDataError, match=r"pip install aqua-core\[kerchunk\]"):
+        with pytest.raises(ImportError, match=r"pip install aqua-core\[kerchunk\]"):
             IntakeZarrSource("reference::/elsewhere/combined.parq", consolidated=False).reader.read()
 
     def test_import_error_of_other_sources_is_kept(self, monkeypatch, tmp_path):
