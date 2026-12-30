@@ -40,7 +40,7 @@ dependencies = [
     # python bindings only: the ecCodes library comes from conda (environment.yml), keep the versions aligned.
     # eccodeslib is not required on purpose: its eckitlib (>=2.3) bundles PROJ and sqlite, which clash with
     # the conda ones used by cartopy and crash the interpreter on Linux (#3163)
-    "eccodes>=2.50.0,<2.51",
+    "eccodes>=2.50.0,<2.52",
     "findlibs>=0.1.4", # 0.1.3 and older make eccodes/z3fdb and cartopy crash when loaded together on Linux
     "netcdf4",
     # shared with conda
